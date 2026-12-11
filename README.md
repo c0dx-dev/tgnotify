@@ -8,14 +8,6 @@ Current plugin version: **2.3.0**.
 
 The plugin supports multiple named recipients, configurable message templates, HTML and MarkdownV2 formatting, background delivery, retries, test sends and compact diagnostics.
 
-## Project status
-
-Version 2.3.0 is the current public working baseline. The recipient interface, settings flow and Contact Form 7 test delivery have been verified in practical use.
-
-WooCommerce order delivery and duplicate-protection logic are implemented, but complex repeated status transitions should still be tested against the workflow of each store before production use.
-
-Further changes are made when they are justified by real use, testing or compatibility requirements.
-
 ## Features
 
 - Notifications for new WooCommerce orders and order status changes.
@@ -26,7 +18,7 @@ Further changes are made when they are justified by real use, testing or compati
 - Separate message templates for WooCommerce and Contact Form 7.
 - HTML and MarkdownV2 parse modes.
 - Background queue with a limited number of retries.
-- Failed destinations are retried without resending to successful recipients.
+- In background queue mode, failed destinations are retried without resending to successful recipients.
 - Test order, Contact Form 7 and custom-message actions.
 - Compact queue and error diagnostics.
 - WooCommerce HPOS compatibility through the order CRUD API.
@@ -54,7 +46,7 @@ The current baseline has been manually tested with:
 - successful and failed Telegram recipient checks
 - named recipients and bulk recipient import
 
-Other supported WordPress, PHP, database and extension versions may work but have not all been tested in every delivery scenario.
+Other supported WordPress, PHP, database and extension versions may work but have not all been tested in every delivery scenario. Verify delivery for the store's actual workflows before production use.
 
 ## Installation
 
@@ -150,17 +142,6 @@ Dynamic order and form values are escaped automatically. Static MarkdownV2 text 
 
 Review the fields included in notification templates and apply the privacy rules relevant to the website and its jurisdiction.
 
-## Known testing area
-
-Protection against duplicate WooCommerce status notifications remains intentionally conservative. Before production use, test:
-
-- creation of a new order;
-- payment-driven `pending → processing` transitions;
-- manual status changes;
-- returning an order to a previously used status;
-- background delivery enabled and disabled;
-- recovery after a temporary Telegram API error.
-
 ## Documentation
 
 - [Russian documentation](README.ru.md)
@@ -179,8 +160,6 @@ Bug reports and focused improvement proposals are welcome through GitHub Issues.
 - expected and actual behavior;
 - relevant logs with tokens, customer data and private URLs removed.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before preparing a pull request.
-
 ## Security
 
 Do not publish bot tokens, credentials, private URLs, customer data, database exports or complete production logs in issues. See [SECURITY.md](SECURITY.md) for the reporting policy.
@@ -192,7 +171,6 @@ README.md
 README.ru.md
 LICENSE
 CHANGELOG.md
-CONTRIBUTING.md
 SECURITY.md
 .gitattributes
 .gitignore
