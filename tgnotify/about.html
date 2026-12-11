@@ -2,16 +2,16 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8" />
-    <title>c0dx: Telegram Notify Enhanced — инструкция</title>
+    <title>c0dx: TGNotify — инструкция</title>
 </head>
 <body>
 <main>
-    <h1>c0dx: Telegram Notify Enhanced</h1>
+    <h1>c0dx: TGNotify</h1>
 
     <section>
         <p><strong>Версия 2.3.0.</strong></p>
         <p>Плагин отправляет уведомления о заказах WooCommerce и сообщениях Contact Form 7 в один или несколько Telegram-чатов, групп или каналов.</p>
-        <p>Настройки доступны через отдельный пункт <strong>Telegram Notify</strong> в главном меню админки. На странице установленных плагинов также добавлена ссылка <strong>Настройки</strong>.</p>
+        <p>Настройки доступны через отдельный пункт <strong>TGNotify</strong> в главном меню админки. На странице установленных плагинов также добавлена ссылка <strong>Настройки</strong>.</p>
         <p>Уведомления WooCommerce и Contact Form 7 можно включать отдельно. Для CF7 также можно ограничить отправку выбранными формами.</p>
     </section>
 
@@ -53,7 +53,7 @@
             <li>Скопируйте выданный токен и вставьте его в поле <em>Bot Token</em> в настройках плагина.</li>
         </ol>
         <p>Токен можно хранить вне базы WordPress, добавив в <code>wp-config.php</code>:</p>
-        <pre><code>define( 'TN_TELEGRAM_BOT_TOKEN', '123456:ABC-DEF...' );</code></pre>
+        <pre><code>define( 'TGNOTIFY_BOT_TOKEN', '123456:ABC-DEF...' );</code></pre>
         <p>Если константа определена, токен не выводится в интерфейсе и не перезаписывается при сохранении настроек.</p>
     </section>
 
@@ -83,8 +83,8 @@
         <p>После нажатия <strong>Преобразовать в строки</strong> значения появятся в отдельных полях. Уже существующие ID повторно не добавляются.</p>
 
         <h3>Chat ID через wp-config.php</h3>
-        <pre><code>define( 'TN_TELEGRAM_CHAT_IDS', '-1002987209369,@channelusername' );</code></pre>
-        <p>Если определена константа <code>TN_TELEGRAM_CHAT_IDS</code>, для отправки используется список из неё. Получатели, сохранённые в админке, остаются резервной конфигурацией и могут использоваться как подписи.</p>
+        <pre><code>define( 'TGNOTIFY_CHAT_IDS', '-1002987209369,@channelusername' );</code></pre>
+        <p>Если определена константа <code>TGNOTIFY_CHAT_IDS</code>, для отправки используется список из неё. Получатели, сохранённые в админке, остаются резервной конфигурацией и могут использоваться как подписи.</p>
     </section>
 
     <section>

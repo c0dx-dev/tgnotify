@@ -1,12 +1,13 @@
 <?php
 /**
- * Plugin Name: c0dx: Telegram Notify Enhanced
+ * Plugin Name: c0dx: TGNotify
  * Plugin URI:  https://github.com/c0dx-dev/tgnotify
+ * Update URI:  https://github.com/c0dx-dev/tgnotify
  * Description: Sends WooCommerce order and Contact Form 7 submission notifications to Telegram. Supports message templates with placeholders, multiple chat IDs, parse mode selection (HTML / MarkdownV2), asynchronous dispatching, i18n, and customization filters. Compatible with WP 6+ and PHP 8+.
  * Version:     2.3.0
- * Author:      c0dx-dev (c0dx.ru)
+ * Author:      c0dx
  * Author URI:  https://c0dx.ru/
- * Text Domain: telegram-notify
+ * Text Domain: tgnotify
  * Domain Path: /languages
  * License:     MIT
  * License URI: https://opensource.org/licenses/MIT
@@ -26,14 +27,14 @@ add_action( 'before_woocommerce_init', static function() {
     }
 } );
 
-class TN_Telegram_Notify_Enhanced {
-    private string $option_prefix = 'tn_enh_';
-    private string $settings_group = 'tn_enh_settings';
-    private string $settings_page_slug = 'tn-enh-telegram-notify';
-    private string $queue_transient_key = 'tn_enh_queue';
-    private string $queue_lock_transient_key = 'tn_enh_queue_lock';
-    private string $debug_transient_key = 'tn_enh_last_debug';
-    private string $notice_transient_key = 'tn_enh_admin_notice';
+class C0DX_TGNotify {
+    private string $option_prefix = 'tgnotify_';
+    private string $settings_group = 'tgnotify_settings';
+    private string $settings_page_slug = 'tgnotify';
+    private string $queue_transient_key = 'tgnotify_queue';
+    private string $queue_lock_transient_key = 'tgnotify_queue_lock';
+    private string $debug_transient_key = 'tgnotify_last_debug';
+    private string $notice_transient_key = 'tgnotify_admin_notice';
     private string $about_file_path;
     private int $queue_limit = 50;
     private int $queue_job_ttl = 6 * HOUR_IN_SECONDS;
@@ -48,10 +49,10 @@ class TN_Telegram_Notify_Enhanced {
         add_action( 'admin_menu', [ $this, 'add_admin_menu' ] );
         add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), [ $this, 'plugin_action_links' ] );
         add_action( 'admin_init', [ $this, 'register_settings' ] );
-        add_action( 'admin_post_tn_enh_save_test_message', [ $this, 'handle_test_message' ] );
-        add_action( 'admin_post_tn_enh_clear_queue', [ $this, 'handle_clear_queue' ] );
-        add_action( 'admin_post_tn_enh_send_test_order', [ $this, 'handle_send_test_order' ] );
-        add_action( 'admin_post_tn_enh_send_test_cf7', [ $this, 'handle_send_test_cf7' ] );
+        add_action( 'admin_post_tgnotify_save_test_message', [ $this, 'handle_test_message' ] );
+        add_action( 'admin_post_tgnotify_clear_queue', [ $this, 'handle_clear_queue' ] );
+        add_action( 'admin_post_tgnotify_send_test_order', [ $this, 'handle_send_test_order' ] );
+        add_action( 'admin_post_tgnotify_send_test_cf7', [ $this, 'handle_send_test_cf7' ] );
         add_action( 'admin_notices', [ $this, 'render_stored_admin_notice' ] );
 
         add_action( 'woocommerce_order_status_changed', [ $this, 'on_order_status_changed' ], 10, 4 );
@@ -62,7 +63,7 @@ class TN_Telegram_Notify_Enhanced {
             add_action( 'woocommerce_new_order', [ $this, 'on_order_created_fallback' ], 10, 1 );
         }
 
-        add_action( 'tn_enh_send_queued_messages', [ $this, 'process_message_queue' ] );
+        add_action( 'tgnotify_send_queued_messages', [ $this, 'process_message_queue' ] );
     }
 
     private function set_admin_notice( string $message, string $type = 'success' ): void {
@@ -74,13 +75,13 @@ class TN_Telegram_Notify_Enhanced {
 
     private function get_send_result_summary( $result, string $success_message ): string {
         if ( is_array( $result ) && ! empty( $result['queued'] ) ) {
-            return __( 'Сообщение добавлено в очередь отправки.', 'telegram-notify' );
+            return __( 'Сообщение добавлено в очередь отправки.', 'tgnotify' );
         }
 
         if ( is_array( $result ) && isset( $result['sent'] ) ) {
             return sprintf(
                 /* translators: 1: success message, 2: number of destination chats */
-                __( '%1$s Доставлено в чатов: %2$d.', 'telegram-notify' ),
+                __( '%1$s Доставлено в чатов: %2$d.', 'tgnotify' ),
                 $success_message,
                 (int) $result['sent']
             );
@@ -90,13 +91,13 @@ class TN_Telegram_Notify_Enhanced {
     }
 
     public function load_textdomain() {
-        load_plugin_textdomain( 'telegram-notify', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+        load_plugin_textdomain( 'tgnotify', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
     }
 
     public function add_admin_menu() {
         add_menu_page(
-            __( 'Telegram Notify', 'telegram-notify' ),
-            __( 'Telegram Notify', 'telegram-notify' ),
+            __( 'c0dx: TGNotify', 'tgnotify' ),
+            __( 'TGNotify', 'tgnotify' ),
             'manage_options',
             $this->settings_page_slug,
             [ $this, 'settings_page' ],
@@ -113,7 +114,7 @@ class TN_Telegram_Notify_Enhanced {
         $settings_link = sprintf(
             '<a href="%1$s">%2$s</a>',
             esc_url( $this->get_settings_page_url() ),
-            esc_html__( 'Настройки', 'telegram-notify' )
+            esc_html__( 'Настройки', 'tgnotify' )
         );
 
         array_unshift( $links, $settings_link );
@@ -192,94 +193,94 @@ class TN_Telegram_Notify_Enhanced {
         ] );
 
         add_settings_section(
-            'tn_enh_general_section',
-            __( 'Основные настройки', 'telegram-notify' ),
+            'tgnotify_general_section',
+            __( 'Основные настройки', 'tgnotify' ),
             '__return_null',
             $this->settings_page_slug
         );
 
         add_settings_field(
-            'tn_enh_bot_token',
-            __( 'Bot Token', 'telegram-notify' ),
+            'tgnotify_bot_token',
+            __( 'Bot Token', 'tgnotify' ),
             [ $this, 'render_bot_token_field' ],
             $this->settings_page_slug,
-            'tn_enh_general_section'
+            'tgnotify_general_section'
         );
 
         add_settings_field(
-            'tn_enh_chat_ids',
-            __( 'Chat ID(s)', 'telegram-notify' ),
+            'tgnotify_chat_ids',
+            __( 'Chat ID(s)', 'tgnotify' ),
             [ $this, 'render_chat_ids_field' ],
             $this->settings_page_slug,
-            'tn_enh_general_section'
+            'tgnotify_general_section'
         );
 
         add_settings_field(
-            'tn_enh_parse_mode',
-            __( 'Parse Mode', 'telegram-notify' ),
+            'tgnotify_parse_mode',
+            __( 'Parse Mode', 'tgnotify' ),
             [ $this, 'render_parse_mode_field' ],
             $this->settings_page_slug,
-            'tn_enh_general_section'
+            'tgnotify_general_section'
         );
 
         add_settings_field(
-            'tn_enh_send_async',
-            __( 'Асинхронная отправка', 'telegram-notify' ),
+            'tgnotify_send_async',
+            __( 'Асинхронная отправка', 'tgnotify' ),
             [ $this, 'render_send_async_field' ],
             $this->settings_page_slug,
-            'tn_enh_general_section'
+            'tgnotify_general_section'
         );
 
         add_settings_field(
-            'tn_enh_enable_wc_notifications',
-            __( 'Уведомления WooCommerce', 'telegram-notify' ),
+            'tgnotify_enable_wc_notifications',
+            __( 'Уведомления WooCommerce', 'tgnotify' ),
             [ $this, 'render_enable_wc_field' ],
             $this->settings_page_slug,
-            'tn_enh_general_section'
+            'tgnotify_general_section'
         );
 
         add_settings_field(
-            'tn_enh_enable_cf7_notifications',
-            __( 'Уведомления Contact Form 7', 'telegram-notify' ),
+            'tgnotify_enable_cf7_notifications',
+            __( 'Уведомления Contact Form 7', 'tgnotify' ),
             [ $this, 'render_enable_cf7_field' ],
             $this->settings_page_slug,
-            'tn_enh_general_section'
+            'tgnotify_general_section'
         );
 
         add_settings_field(
-            'tn_enh_cf7_forms_filter',
-            __( 'Выберите формы CF7 для уведомлений', 'telegram-notify' ),
+            'tgnotify_cf7_forms_filter',
+            __( 'Выберите формы CF7 для уведомлений', 'tgnotify' ),
             [ $this, 'render_cf7_forms_field' ],
             $this->settings_page_slug,
-            'tn_enh_general_section'
+            'tgnotify_general_section'
         );
 
         add_settings_section(
-            'tn_enh_templates_section',
-            __( 'Шаблоны сообщений', 'telegram-notify' ),
+            'tgnotify_templates_section',
+            __( 'Шаблоны сообщений', 'tgnotify' ),
             [ $this, 'render_templates_section_intro' ],
             $this->settings_page_slug
         );
 
         add_settings_field(
-            'tn_enh_order_template',
-            __( 'Шаблон для заказов WooCommerce', 'telegram-notify' ),
+            'tgnotify_order_template',
+            __( 'Шаблон для заказов WooCommerce', 'tgnotify' ),
             [ $this, 'render_order_template_field' ],
             $this->settings_page_slug,
-            'tn_enh_templates_section'
+            'tgnotify_templates_section'
         );
 
         add_settings_field(
-            'tn_enh_cf7_template',
-            __( 'Шаблон для сообщений CF7', 'telegram-notify' ),
+            'tgnotify_cf7_template',
+            __( 'Шаблон для сообщений CF7', 'tgnotify' ),
             [ $this, 'render_cf7_template_field' ],
             $this->settings_page_slug,
-            'tn_enh_templates_section'
+            'tgnotify_templates_section'
         );
     }
 
     public function sanitize_bot_token( $value ): string {
-        if ( '__TN_KEEP_EXISTING__' === $value ) {
+        if ( '__TGNOTIFY_KEEP_EXISTING__' === $value ) {
             return (string) get_option( $this->option_prefix . 'bot_token', '' );
         }
 
@@ -424,8 +425,8 @@ class TN_Telegram_Notify_Enhanced {
     }
 
     private function get_configured_chat_ids(): array {
-        if ( defined( 'TN_TELEGRAM_CHAT_IDS' ) && TN_TELEGRAM_CHAT_IDS ) {
-            return $this->parse_chat_id_list( TN_TELEGRAM_CHAT_IDS );
+        if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
+            return $this->parse_chat_id_list( TGNOTIFY_CHAT_IDS );
         }
 
         $recipients = $this->get_chat_recipients();
@@ -499,27 +500,27 @@ class TN_Telegram_Notify_Enhanced {
         $option_name = $this->option_prefix . 'bot_token';
         $value = (string) get_option( $option_name, '' );
 
-        if ( defined( 'TN_TELEGRAM_BOT_TOKEN' ) && TN_TELEGRAM_BOT_TOKEN ) {
+        if ( defined( 'TGNOTIFY_BOT_TOKEN' ) && TGNOTIFY_BOT_TOKEN ) {
             printf(
-                '<input type="password" id="tn_enh_bot_token" value="%1$s" class="regular-text" disabled autocomplete="new-password" />' .
-                '<input type="hidden" name="%2$s" value="__TN_KEEP_EXISTING__" />' .
+                '<input type="password" id="tgnotify-bot-token" value="%1$s" class="regular-text" disabled autocomplete="new-password" />' .
+                '<input type="hidden" name="%2$s" value="__TGNOTIFY_KEEP_EXISTING__" />' .
                 '<p class="description">%3$s</p>',
                 esc_attr( '••••••••••••' ),
                 esc_attr( $option_name ),
-                esc_html__( 'Токен задан через константу TN_TELEGRAM_BOT_TOKEN и не выводится в интерфейсе.', 'telegram-notify' )
+                esc_html__( 'Токен задан через константу TGNOTIFY_BOT_TOKEN и не выводится в интерфейсе.', 'tgnotify' )
             );
         } else {
             printf(
-                '<input type="password" id="tn_enh_bot_token" name="%1$s" value="%2$s" class="regular-text" autocomplete="new-password" />' .
+                '<input type="password" id="tgnotify-bot-token" name="%1$s" value="%2$s" class="regular-text" autocomplete="new-password" />' .
                 '<p class="description">%3$s</p>',
                 esc_attr( $option_name ),
                 esc_attr( $value ),
-                esc_html__( 'Token от BotFather, например 123456:ABC-DEF...', 'telegram-notify' )
+                esc_html__( 'Token от BotFather, например 123456:ABC-DEF...', 'tgnotify' )
             );
         }
 
         echo '<p class="description">' .
-            esc_html__( 'Создать бота и получить токен:', 'telegram-notify' ) .
+            esc_html__( 'Создать бота и получить токен:', 'tgnotify' ) .
             ' <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a>.</p>';
     }
 
@@ -534,33 +535,33 @@ class TN_Telegram_Notify_Enhanced {
             ];
         }
 
-        echo '<div id="tn-enh-chat-recipient-list" data-next-index="' .
+        echo '<div id="tgnotify-chat-recipient-list" data-next-index="' .
             esc_attr( (string) count( $recipients ) ) . '">';
 
         foreach ( $recipients as $index => $recipient ) {
             $id = (string) ( $recipient['id'] ?? '' );
             $label = (string) ( $recipient['label'] ?? '' );
 
-            echo '<div class="tn-enh-chat-recipient-row">';
+            echo '<div class="tgnotify-chat-recipient-row">';
 
             printf(
-                '<input type="text" class="regular-text tn-enh-chat-id" name="%1$s[%2$d][id]" value="%3$s" placeholder="%4$s" autocomplete="off" />',
+                '<input type="text" class="regular-text tgnotify-chat-id" name="%1$s[%2$d][id]" value="%3$s" placeholder="%4$s" autocomplete="off" />',
                 esc_attr( $option_name ),
                 (int) $index,
                 esc_attr( $id ),
-                esc_attr__( 'Chat ID', 'telegram-notify' )
+                esc_attr__( 'Chat ID', 'tgnotify' )
             );
 
             printf(
-                '<input type="text" class="regular-text tn-enh-chat-label" name="%1$s[%2$d][label]" value="%3$s" placeholder="%4$s" />',
+                '<input type="text" class="regular-text tgnotify-chat-label" name="%1$s[%2$d][label]" value="%3$s" placeholder="%4$s" />',
                 esc_attr( $option_name ),
                 (int) $index,
                 esc_attr( $label ),
-                esc_attr__( 'Описание (имя, канал и прочее)', 'telegram-notify' )
+                esc_attr__( 'Описание (имя, канал и прочее)', 'tgnotify' )
             );
 
-            echo '<button type="button" class="button button-link-delete tn-enh-remove-recipient">' .
-                esc_html__( 'Удалить', 'telegram-notify' ) .
+            echo '<button type="button" class="button button-link-delete tgnotify-remove-recipient">' .
+                esc_html__( 'Удалить', 'tgnotify' ) .
                 '</button>';
 
             echo '</div>';
@@ -568,44 +569,44 @@ class TN_Telegram_Notify_Enhanced {
 
         echo '</div>';
 
-        echo '<p><button type="button" class="button" id="tn-enh-add-recipient">' .
-            esc_html__( 'Добавить получателя', 'telegram-notify' ) .
+        echo '<p><button type="button" class="button" id="tgnotify-add-recipient">' .
+            esc_html__( 'Добавить получателя', 'tgnotify' ) .
             '</button></p>';
 
-        echo '<details class="tn-enh-bulk-import">';
-        echo '<summary>' . esc_html__( 'Массовый ввод Chat ID', 'telegram-notify' ) . '</summary>';
+        echo '<details class="tgnotify-bulk-import">';
+        echo '<summary>' . esc_html__( 'Массовый ввод Chat ID', 'tgnotify' ) . '</summary>';
         echo '<p class="description">' .
-            esc_html__( 'Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя.', 'telegram-notify' ) .
+            esc_html__( 'Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя.', 'tgnotify' ) .
             '</p>';
-        echo '<textarea id="tn-enh-chat-bulk" rows="4" class="large-text code" placeholder="200012345 | Иван&#10;-100123456789 | Рабочая группа"></textarea>';
-        echo '<p><button type="button" class="button" id="tn-enh-import-recipients">' .
-            esc_html__( 'Преобразовать в строки', 'telegram-notify' ) .
+        echo '<textarea id="tgnotify-chat-bulk" rows="4" class="large-text code" placeholder="200012345 | Иван&#10;-100123456789 | Рабочая группа"></textarea>';
+        echo '<p><button type="button" class="button" id="tgnotify-import-recipients">' .
+            esc_html__( 'Преобразовать в строки', 'tgnotify' ) .
             '</button></p>';
         echo '</details>';
 
         echo '<p class="description">' .
-            esc_html__( 'Личный Chat ID обычно выглядит как 200012345. ID группы или канала обычно отрицательный и часто начинается с -100, например -100123456789. Для публичного канала также можно указать @channelusername.', 'telegram-notify' ) .
+            esc_html__( 'Личный Chat ID обычно выглядит как 200012345. ID группы или канала обычно отрицательный и часто начинается с -100, например -100123456789. Для публичного канала также можно указать @channelusername.', 'tgnotify' ) .
             '</p>';
 
         echo '<p class="description">' .
-            esc_html__( 'Произвольное имя используется только в админке и не передаётся в Telegram.', 'telegram-notify' ) .
+            esc_html__( 'Произвольное имя используется только в админке и не передаётся в Telegram.', 'tgnotify' ) .
             '</p>';
 
-        if ( defined( 'TN_TELEGRAM_CHAT_IDS' ) && TN_TELEGRAM_CHAT_IDS ) {
+        if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
             echo '<p class="description"><strong>' .
-                esc_html__( 'Внимание:', 'telegram-notify' ) .
+                esc_html__( 'Внимание:', 'tgnotify' ) .
                 '</strong> ' .
-                esc_html__( 'При отправке используется список из константы TN_TELEGRAM_CHAT_IDS. Строки ниже сохраняются как подписи и резервная конфигурация.', 'telegram-notify' ) .
+                esc_html__( 'При отправке используется список из константы TGNOTIFY_CHAT_IDS. Строки ниже сохраняются как подписи и резервная конфигурация.', 'tgnotify' ) .
                 '</p>';
         }
 
-        echo '<div id="tn_enh_chat_ids_feedback" class="notice notice-error" style="display:none;margin-top:8px;"><p></p></div>';
+        echo '<div id="tgnotify-chat-ids-feedback" class="notice notice-error" style="display:none;margin-top:8px;"><p></p></div>';
     }
 
     public function render_parse_mode_field() {
         $value = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         printf(
-            '<select id="tn_enh_parse_mode" name="%1$s">' .
+            '<select id="tgnotify-parse-mode" name="%1$s">' .
             '<option value="HTML" %2$s>HTML</option>' .
             '<option value="MarkdownV2" %3$s>MarkdownV2</option>' .
             '</select>',
@@ -621,7 +622,7 @@ class TN_Telegram_Notify_Enhanced {
             '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
             esc_attr( $this->option_prefix . 'send_async' ),
             checked( $value, true, false ),
-            esc_html__( 'Не блокировать выполнение запроса (отправка через фон).', 'telegram-notify' )
+            esc_html__( 'Не блокировать выполнение запроса (отправка через фон).', 'tgnotify' )
         );
     }
 
@@ -631,7 +632,7 @@ class TN_Telegram_Notify_Enhanced {
             '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
             esc_attr( $this->option_prefix . 'enable_wc_notifications' ),
             checked( $value, true, false ),
-            esc_html__( 'Включить отправку уведомлений о заказах WooCommerce.', 'telegram-notify' )
+            esc_html__( 'Включить отправку уведомлений о заказах WooCommerce.', 'tgnotify' )
         );
     }
 
@@ -641,7 +642,7 @@ class TN_Telegram_Notify_Enhanced {
             '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
             esc_attr( $this->option_prefix . 'enable_cf7_notifications' ),
             checked( $value, true, false ),
-            esc_html__( 'Включить отправку уведомлений из Contact Form 7.', 'telegram-notify' )
+            esc_html__( 'Включить отправку уведомлений из Contact Form 7.', 'tgnotify' )
         );
     }
 
@@ -649,7 +650,7 @@ class TN_Telegram_Notify_Enhanced {
         $selected = $this->get_cf7_enabled_form_ids();
 
         if ( ! post_type_exists( 'wpcf7_contact_form' ) ) {
-            echo '<p>' . esc_html__( 'Contact Form 7 не установлен или не активен.', 'telegram-notify' ) . '</p>';
+            echo '<p>' . esc_html__( 'Contact Form 7 не установлен или не активен.', 'tgnotify' ) . '</p>';
             return;
         }
 
@@ -664,11 +665,11 @@ class TN_Telegram_Notify_Enhanced {
         echo '<input type="hidden" name="' . esc_attr( $this->option_prefix . 'cf7_enabled_forms' ) . '[]" value="" />';
 
         if ( empty( $forms ) ) {
-            echo '<p>' . esc_html__( 'Нет доступных форм.', 'telegram-notify' ) . '</p>';
+            echo '<p>' . esc_html__( 'Нет доступных форм.', 'tgnotify' ) . '</p>';
             return;
         }
 
-        echo '<p>' . esc_html__( 'Если не выбрано ни одной формы, то уведомления отправляются по всем формам.', 'telegram-notify' ) . '</p>';
+        echo '<p>' . esc_html__( 'Если не выбрано ни одной формы, то уведомления отправляются по всем формам.', 'tgnotify' ) . '</p>';
 
         foreach ( $forms as $form ) {
             $form_id = (int) $form->ID;
@@ -686,8 +687,8 @@ class TN_Telegram_Notify_Enhanced {
     }
 
     public function render_templates_section_intro() {
-        echo '<p>' . esc_html__( 'Используйте плейсхолдеры, которые будут заменены реальными значениями.', 'telegram-notify' ) . '</p>';
-        echo '<p><strong>' . esc_html__( 'Доступные плейсхолдеры', 'telegram-notify' ) . '</strong></p>';
+        echo '<p>' . esc_html__( 'Используйте плейсхолдеры, которые будут заменены реальными значениями.', 'tgnotify' ) . '</p>';
+        echo '<p><strong>' . esc_html__( 'Доступные плейсхолдеры', 'tgnotify' ) . '</strong></p>';
         echo '<ul>';
         echo '<li><code>{order_id}</code>, <code>{from_status}</code>, <code>{to_status}</code>, <code>{customer_name}</code>, <code>{phone}</code>, <code>{email}</code>, <code>{total}</code>, <code>{items}</code>, <code>{order_link}</code></li>';
         echo '<li><code>{form_title}</code>, <code>{all_fields}</code>, <code>{field_{field_name}}</code></li>';
@@ -698,12 +699,12 @@ class TN_Telegram_Notify_Enhanced {
         $value = get_option( $this->option_prefix . 'order_template', $this->get_default_order_template() );
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         printf(
-            '<textarea id="tn_enh_order_template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
+            '<textarea id="tgnotify-order-template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
             esc_attr( $this->option_prefix . 'order_template' ),
             esc_textarea( $value )
         );
         if ( 'MarkdownV2' === $parse_mode ) {
-            echo '<p class="description">' . esc_html__( 'В режиме MarkdownV2 экранируйте символы _ * [ ] ( ) ~ ` > # + - = | { } . ! и используйте двойной обратный слеш для \.', 'telegram-notify' ) . '</p>';
+            echo '<p class="description">' . esc_html__( 'В режиме MarkdownV2 экранируйте символы _ * [ ] ( ) ~ ` > # + - = | { } . ! и используйте двойной обратный слеш для \.', 'tgnotify' ) . '</p>';
         }
     }
 
@@ -711,12 +712,12 @@ class TN_Telegram_Notify_Enhanced {
         $value = get_option( $this->option_prefix . 'cf7_template', $this->get_default_cf7_template() );
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         printf(
-            '<textarea id="tn_enh_cf7_template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
+            '<textarea id="tgnotify-cf7-template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
             esc_attr( $this->option_prefix . 'cf7_template' ),
             esc_textarea( $value )
         );
         if ( 'MarkdownV2' === $parse_mode ) {
-            echo '<p class="description">' . esc_html__( 'В MarkdownV2 не забывайте экранировать спецсимволы _ * [ ] ( ) ~ ` > # + - = | { } . ! и вставлять \\ перед ними в статичном тексте.', 'telegram-notify' ) . '</p>';
+            echo '<p class="description">' . esc_html__( 'В MarkdownV2 не забывайте экранировать спецсимволы _ * [ ] ( ) ~ ` > # + - = | { } . ! и вставлять \\ перед ними в статичном тексте.', 'tgnotify' ) . '</p>';
         }
     }
 
@@ -760,9 +761,9 @@ class TN_Telegram_Notify_Enhanced {
 
         ?>
         <div class="wrap">
-            <h1><?php esc_html_e( 'Telegram Notify — настройки', 'telegram-notify' ); ?></h1>
+            <h1><?php esc_html_e( 'c0dx: TGNotify', 'tgnotify' ); ?></h1>
 
-            <div class="notice notice-info tn-enh-queue-summary">
+            <div class="notice notice-info tgnotify-queue-summary">
                 <?php
                 $queue_count = (int) ( $queue_overview['count'] ?? 0 );
                 $earliest_attempt = $queue_overview['earliest_attempt'] ?? null;
@@ -771,49 +772,49 @@ class TN_Telegram_Notify_Enhanced {
                 if ( $queue_count > 0 ) {
                     printf(
                         '<p><strong>%s</strong> %s</p>',
-                        esc_html__( 'Очередь сообщений:', 'telegram-notify' ),
-                        esc_html( sprintf( __( '%d задач(и) ожидают отправки.', 'telegram-notify' ), $queue_count ) )
+                        esc_html__( 'Очередь сообщений:', 'tgnotify' ),
+                        esc_html( sprintf( __( '%d задач(и) ожидают отправки.', 'tgnotify' ), $queue_count ) )
                     );
                 } else {
-                    echo '<p>' . esc_html__( 'Очередь сообщений пуста.', 'telegram-notify' ) . '</p>';
+                    echo '<p>' . esc_html__( 'Очередь сообщений пуста.', 'tgnotify' ) . '</p>';
                 }
 
                 if ( $earliest_attempt ) {
                     $formatted = wp_date( 'd.m.Y H:i:s', $earliest_attempt );
-                    echo '<p>' . sprintf( esc_html__( 'Ближайшая попытка отправки: %s', 'telegram-notify' ), esc_html( $formatted ) ) . '</p>';
+                    echo '<p>' . sprintf( esc_html__( 'Ближайшая попытка отправки: %s', 'tgnotify' ), esc_html( $formatted ) ) . '</p>';
                 } else {
-                    echo '<p>' . esc_html__( 'Ближайшая попытка отправки не запланирована.', 'telegram-notify' ) . '</p>';
+                    echo '<p>' . esc_html__( 'Ближайшая попытка отправки не запланирована.', 'tgnotify' ) . '</p>';
                 }
 
                 if ( $scheduled_time ) {
                     $formatted_schedule = wp_date( 'd.m.Y H:i:s', $scheduled_time );
-                    echo '<p>' . sprintf( esc_html__( 'Следующее cron-событие: %s', 'telegram-notify' ), esc_html( $formatted_schedule ) ) . '</p>';
+                    echo '<p>' . sprintf( esc_html__( 'Следующее cron-событие: %s', 'tgnotify' ), esc_html( $formatted_schedule ) ) . '</p>';
                 } else {
-                    echo '<p>' . esc_html__( 'Событие wp-cron для очереди не запланировано.', 'telegram-notify' ) . '</p>';
+                    echo '<p>' . esc_html__( 'Событие wp-cron для очереди не запланировано.', 'tgnotify' ) . '</p>';
                 }
                 ?>
             </div>
 
             <?php if ( $about_content ) : ?>
                 <p>
-                    <button type="button" class="button" id="tn-enh-about-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tn-enh-about-modal">
-                        <?php esc_html_e( 'Описание и примеры', 'telegram-notify' ); ?>
+                    <button type="button" class="button" id="tgnotify-about-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tgnotify-about-modal">
+                        <?php esc_html_e( 'Описание и примеры', 'tgnotify' ); ?>
                     </button>
                 </p>
-                <div id="tn-enh-about-modal" class="tn-enh-modal" role="dialog" aria-modal="true" aria-labelledby="tn-enh-about-title" style="display:none;">
-                    <div class="tn-enh-modal__backdrop" data-dismiss="modal"></div>
-                    <div class="tn-enh-modal__dialog" role="document" tabindex="-1">
-                        <div class="tn-enh-modal__header">
-                            <h2 id="tn-enh-about-title"><?php esc_html_e( 'Описание и примеры', 'telegram-notify' ); ?></h2>
-                            <button type="button" class="button-link tn-enh-modal__close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Закрыть', 'telegram-notify' ); ?>">&times;</button>
+                <div id="tgnotify-about-modal" class="tgnotify-modal" role="dialog" aria-modal="true" aria-labelledby="tgnotify-about-title" style="display:none;">
+                    <div class="tgnotify-modal__backdrop" data-dismiss="modal"></div>
+                    <div class="tgnotify-modal__dialog" role="document" tabindex="-1">
+                        <div class="tgnotify-modal__header">
+                            <h2 id="tgnotify-about-title"><?php esc_html_e( 'Описание и примеры', 'tgnotify' ); ?></h2>
+                            <button type="button" class="button-link tgnotify-modal__close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Закрыть', 'tgnotify' ); ?>">&times;</button>
                         </div>
-                        <div class="tn-enh-modal__body">
+                        <div class="tgnotify-modal__body">
                             <?php echo $about_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
                     </div>
                 </div>
                 <style>
-                    .tn-enh-modal {
+                    .tgnotify-modal {
                         position: fixed;
                         top: 0;
                         left: 0;
@@ -821,12 +822,12 @@ class TN_Telegram_Notify_Enhanced {
                         bottom: 0;
                         z-index: 100000;
                     }
-                    .tn-enh-modal__backdrop {
+                    .tgnotify-modal__backdrop {
                         position: absolute;
                         inset: 0;
                         background: rgba(0,0,0,0.5);
                     }
-                    .tn-enh-modal__dialog {
+                    .tgnotify-modal__dialog {
                         position: relative;
                         max-width: 860px;
                         margin: 60px auto;
@@ -837,44 +838,44 @@ class TN_Telegram_Notify_Enhanced {
                         display: flex;
                         flex-direction: column;
                     }
-                    .tn-enh-modal__header {
+                    .tgnotify-modal__header {
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
                         padding: 16px 20px;
                         border-bottom: 1px solid #e2e4e7;
                     }
-                    .tn-enh-modal__body {
+                    .tgnotify-modal__body {
                         padding: 0 20px 20px;
                         overflow: auto;
                     }
-                    .tn-enh-modal__close {
+                    .tgnotify-modal__close {
                         font-size: 26px;
                         line-height: 1;
                         color: #646970;
                     }
-                    .tn-enh-modal__close:hover,
-                    .tn-enh-modal__close:focus {
+                    .tgnotify-modal__close:hover,
+                    .tgnotify-modal__close:focus {
                         color: #1d2327;
                     }
-                    .tn-enh-modal .tn-enh-about-content h1,
-                    .tn-enh-modal .tn-enh-about-content h2 {
+                    .tgnotify-modal .tgnotify-about-content h1,
+                    .tgnotify-modal .tgnotify-about-content h2 {
                         margin-top: 1.2em;
                     }
-                    .tn-enh-modal .tn-enh-about-content pre {
+                    .tgnotify-modal .tgnotify-about-content pre {
                         background: #f6f7f7;
                         padding: 12px;
                         overflow: auto;
                         border-radius: 4px;
                     }
-                    .tn-enh-invalid {
+                    .tgnotify-invalid {
                         border-color: #d63638 !important;
                         box-shadow: 0 0 0 1px rgba(214, 54, 56, 0.2);
                     }
-                    #tn_enh_chat_ids_feedback {
+                    #tgnotify-chat-ids-feedback {
                         max-width: 760px;
                     }
-                    .tn-enh-chat-recipient-row {
+                    .tgnotify-chat-recipient-row {
                         display: grid;
                         grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
                         gap: 8px;
@@ -882,25 +883,25 @@ class TN_Telegram_Notify_Enhanced {
                         max-width: 900px;
                         margin-bottom: 8px;
                     }
-                    .tn-enh-chat-recipient-row .regular-text {
+                    .tgnotify-chat-recipient-row .regular-text {
                         width: 100%;
                     }
-                    .tn-enh-bulk-import {
+                    .tgnotify-bulk-import {
                         max-width: 900px;
                         margin: 12px 0;
                         padding: 10px 12px;
                         border: 1px solid #c3c4c7;
                         background: #fff;
                     }
-                    .tn-enh-bulk-import summary {
+                    .tgnotify-bulk-import summary {
                         cursor: pointer;
                         font-weight: 600;
                     }
                     @media (max-width: 782px) {
-                        .tn-enh-chat-recipient-row {
+                        .tgnotify-chat-recipient-row {
                             grid-template-columns: 1fr;
                         }
-                        .tn-enh-chat-recipient-row .tn-enh-remove-recipient {
+                        .tgnotify-chat-recipient-row .tgnotify-remove-recipient {
                             justify-self: start;
                         }
                     }
@@ -908,8 +909,8 @@ class TN_Telegram_Notify_Enhanced {
                 <script>
                 ( function( $ ) {
                     $( function() {
-                        var $modal = $( '#tn-enh-about-modal' );
-                        var $openBtn = $( '#tn-enh-about-open' );
+                        var $modal = $( '#tgnotify-about-modal' );
+                        var $openBtn = $( '#tgnotify-about-open' );
 
                         function closeModal() {
                             $modal.hide();
@@ -921,7 +922,7 @@ class TN_Telegram_Notify_Enhanced {
                             $modal.show();
                             $openBtn.attr( 'aria-expanded', 'true' );
                             $( document.body ).addClass( 'modal-open' );
-                            $modal.find( '.tn-enh-modal__dialog' ).focus();
+                            $modal.find( '.tgnotify-modal__dialog' ).focus();
                         } );
 
                         $modal.on( 'click', '[data-dismiss="modal"]', function() {
@@ -934,11 +935,11 @@ class TN_Telegram_Notify_Enhanced {
                             }
                         } );
 
-                        var $recipientList = $( '#tn-enh-chat-recipient-list' );
-                        var $feedback = $( '#tn_enh_chat_ids_feedback' );
+                        var $recipientList = $( '#tgnotify-chat-recipient-list' );
+                        var $feedback = $( '#tgnotify-chat-ids-feedback' );
                         var recipientOptionName = <?php echo wp_json_encode( $this->option_prefix . 'chat_recipients' ); ?>;
-                        var deleteMessage = <?php echo wp_json_encode( __( 'Удалить этого получателя?', 'telegram-notify' ) ); ?>;
-                        var invalidMessage = <?php echo wp_json_encode( __( 'Проверьте Chat ID. Допустимы числовой ID, отрицательный ID группы/канала или @channelusername.', 'telegram-notify' ) ); ?>;
+                        var deleteMessage = <?php echo wp_json_encode( __( 'Удалить этого получателя?', 'tgnotify' ) ); ?>;
+                        var invalidMessage = <?php echo wp_json_encode( __( 'Проверьте Chat ID. Допустимы числовой ID, отрицательный ID группы/канала или @channelusername.', 'tgnotify' ) ); ?>;
 
                         function escapeHtml( value ) {
                             return $( '<div>' ).text( value || '' ).html();
@@ -949,10 +950,10 @@ class TN_Telegram_Notify_Enhanced {
                             $recipientList.attr( 'data-next-index', index + 1 );
 
                             return $(
-                                '<div class="tn-enh-chat-recipient-row">' +
-                                '<input type="text" class="regular-text tn-enh-chat-id" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][id]" value="' + escapeHtml( id ) + '" placeholder="Chat ID" autocomplete="off" />' +
-                                '<input type="text" class="regular-text tn-enh-chat-label" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][label]" value="' + escapeHtml( label ) + '" placeholder="Описание (имя, канал и прочее)" />' +
-                                '<button type="button" class="button button-link-delete tn-enh-remove-recipient"><?php echo esc_js( __( 'Удалить', 'telegram-notify' ) ); ?></button>' +
+                                '<div class="tgnotify-chat-recipient-row">' +
+                                '<input type="text" class="regular-text tgnotify-chat-id" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][id]" value="' + escapeHtml( id ) + '" placeholder="Chat ID" autocomplete="off" />' +
+                                '<input type="text" class="regular-text tgnotify-chat-label" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][label]" value="' + escapeHtml( label ) + '" placeholder="Описание (имя, канал и прочее)" />' +
+                                '<button type="button" class="button button-link-delete tgnotify-remove-recipient"><?php echo esc_js( __( 'Удалить', 'tgnotify' ) ); ?></button>' +
                                 '</div>'
                             );
                         }
@@ -964,20 +965,20 @@ class TN_Telegram_Notify_Enhanced {
                         function validateRecipientRows() {
                             var invalid = [];
 
-                            $recipientList.find( '.tn-enh-chat-id' ).each( function() {
+                            $recipientList.find( '.tgnotify-chat-id' ).each( function() {
                                 var $field = $( this );
                                 var value = ( $field.val() || '' ).trim();
 
                                 if ( value === '' ) {
-                                    $field.removeClass( 'tn-enh-invalid' );
+                                    $field.removeClass( 'tgnotify-invalid' );
                                     return;
                                 }
 
                                 if ( ! isValidChatId( value ) ) {
                                     invalid.push( value );
-                                    $field.addClass( 'tn-enh-invalid' );
+                                    $field.addClass( 'tgnotify-invalid' );
                                 } else {
-                                    $field.removeClass( 'tn-enh-invalid' );
+                                    $field.removeClass( 'tgnotify-invalid' );
                                 }
                             } );
 
@@ -992,17 +993,17 @@ class TN_Telegram_Notify_Enhanced {
                             return true;
                         }
 
-                        $( '#tn-enh-add-recipient' ).on( 'click', function() {
+                        $( '#tgnotify-add-recipient' ).on( 'click', function() {
                             $recipientList.append( createRecipientRow( '', '' ) );
-                            $recipientList.find( '.tn-enh-chat-id' ).last().focus();
+                            $recipientList.find( '.tgnotify-chat-id' ).last().focus();
                         } );
 
-                        $recipientList.on( 'click', '.tn-enh-remove-recipient', function() {
+                        $recipientList.on( 'click', '.tgnotify-remove-recipient', function() {
                             if ( ! window.confirm( deleteMessage ) ) {
                                 return;
                             }
 
-                            $( this ).closest( '.tn-enh-chat-recipient-row' ).remove();
+                            $( this ).closest( '.tgnotify-chat-recipient-row' ).remove();
 
                             if ( ! $recipientList.children().length ) {
                                 $recipientList.append( createRecipientRow( '', '' ) );
@@ -1011,12 +1012,12 @@ class TN_Telegram_Notify_Enhanced {
                             validateRecipientRows();
                         } );
 
-                        $( '#tn-enh-import-recipients' ).on( 'click', function() {
-                            var raw = $( '#tn-enh-chat-bulk' ).val() || '';
+                        $( '#tgnotify-import-recipients' ).on( 'click', function() {
+                            var raw = $( '#tgnotify-chat-bulk' ).val() || '';
                             var parts = raw.split( /[\r\n,;]+/ );
                             var existing = {};
 
-                            $recipientList.find( '.tn-enh-chat-id' ).each( function() {
+                            $recipientList.find( '.tgnotify-chat-id' ).each( function() {
                                 var value = ( $( this ).val() || '' ).trim();
                                 if ( value ) {
                                     existing[ value ] = true;
@@ -1037,13 +1038,13 @@ class TN_Telegram_Notify_Enhanced {
                                     return;
                                 }
 
-                                var $emptyRow = $recipientList.find( '.tn-enh-chat-recipient-row' ).filter( function() {
-                                    return ( $( this ).find( '.tn-enh-chat-id' ).val() || '' ).trim() === '';
+                                var $emptyRow = $recipientList.find( '.tgnotify-chat-recipient-row' ).filter( function() {
+                                    return ( $( this ).find( '.tgnotify-chat-id' ).val() || '' ).trim() === '';
                                 } ).first();
 
                                 if ( $emptyRow.length ) {
-                                    $emptyRow.find( '.tn-enh-chat-id' ).val( id );
-                                    $emptyRow.find( '.tn-enh-chat-label' ).val( label );
+                                    $emptyRow.find( '.tgnotify-chat-id' ).val( id );
+                                    $emptyRow.find( '.tgnotify-chat-label' ).val( label );
                                 } else {
                                     $recipientList.append( createRecipientRow( id, label ) );
                                 }
@@ -1051,16 +1052,16 @@ class TN_Telegram_Notify_Enhanced {
                                 existing[ id ] = true;
                             } );
 
-                            $( '#tn-enh-chat-bulk' ).val( '' );
+                            $( '#tgnotify-chat-bulk' ).val( '' );
                             validateRecipientRows();
                         } );
 
-                        $recipientList.on( 'input blur', '.tn-enh-chat-id', validateRecipientRows );
+                        $recipientList.on( 'input blur', '.tgnotify-chat-id', validateRecipientRows );
 
                         $( 'form[action="options.php"]' ).on( 'submit', function( event ) {
                             if ( ! validateRecipientRows() ) {
                                 event.preventDefault();
-                                $recipientList.find( '.tn-enh-invalid' ).first().focus();
+                                $recipientList.find( '.tgnotify-invalid' ).first().focus();
                             }
                         } );
 
@@ -1074,46 +1075,46 @@ class TN_Telegram_Notify_Enhanced {
                 <?php
                     settings_fields( $this->settings_group );
                     do_settings_sections( $this->settings_page_slug );
-                    submit_button( __( 'Сохранить настройки', 'telegram-notify' ) );
+                    submit_button( __( 'Сохранить настройки', 'tgnotify' ) );
                 ?>
             </form>
 
             <hr />
 
-            <h2><?php esc_html_e( 'Тестовые действия', 'telegram-notify' ); ?></h2>
+            <h2><?php esc_html_e( 'Тестовые действия', 'tgnotify' ); ?></h2>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-bottom:15px;">
-                <?php wp_nonce_field( 'tn_enh_test_order', 'tn_enh_test_order_nonce' ); ?>
-                <input type="hidden" name="action" value="tn_enh_send_test_order" />
-                <?php submit_button( __( 'Отправить тестовый заказ', 'telegram-notify' ), 'secondary', 'submit', false ); ?>
-                <p class="description"><?php esc_html_e( 'Подставит пример данных заказа и отправит сообщение по текущему шаблону.', 'telegram-notify' ); ?></p>
+                <?php wp_nonce_field( 'tgnotify_test_order', 'tgnotify_test_order_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_send_test_order" />
+                <?php submit_button( __( 'Отправить тестовый заказ', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <p class="description"><?php esc_html_e( 'Подставит пример данных заказа и отправит сообщение по текущему шаблону.', 'tgnotify' ); ?></p>
             </form>
 
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-bottom:15px;">
-                <?php wp_nonce_field( 'tn_enh_test_cf7', 'tn_enh_test_cf7_nonce' ); ?>
-                <input type="hidden" name="action" value="tn_enh_send_test_cf7" />
-                <?php submit_button( __( 'Отправить тестовую форму CF7', 'telegram-notify' ), 'secondary', 'submit', false ); ?>
-                <p class="description"><?php esc_html_e( 'Сгенерирует пример отправки формы и проверит текущий шаблон CF7.', 'telegram-notify' ); ?></p>
+                <?php wp_nonce_field( 'tgnotify_test_cf7', 'tgnotify_test_cf7_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_send_test_cf7" />
+                <?php submit_button( __( 'Отправить тестовую форму CF7', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <p class="description"><?php esc_html_e( 'Сгенерирует пример отправки формы и проверит текущий шаблон CF7.', 'tgnotify' ); ?></p>
             </form>
 
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-                <?php wp_nonce_field( 'tn_enh_test', 'tn_enh_test_nonce' ); ?>
-                <input type="hidden" name="action" value="tn_enh_save_test_message" />
-                <input type="text" name="tn_test_message" class="regular-text" placeholder="<?php esc_attr_e( 'Тестовое сообщение', 'telegram-notify' ); ?>" />
-                <?php submit_button( __( 'Отправить тест', 'telegram-notify' ), 'secondary', 'submit', false ); ?>
+                <?php wp_nonce_field( 'tgnotify_test', 'tgnotify_test_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_save_test_message" />
+                <input type="text" name="tgnotify_test_message" class="regular-text" placeholder="<?php esc_attr_e( 'Тестовое сообщение', 'tgnotify' ); ?>" />
+                <?php submit_button( __( 'Отправить тест', 'tgnotify' ), 'secondary', 'submit', false ); ?>
             </form>
 
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:15px;">
-                <?php wp_nonce_field( 'tn_enh_clear_queue', 'tn_enh_clear_queue_nonce' ); ?>
-                <input type="hidden" name="action" value="tn_enh_clear_queue" />
-                <?php submit_button( __( 'Очистить очередь сообщений', 'telegram-notify' ), 'secondary', 'submit', false ); ?>
+                <?php wp_nonce_field( 'tgnotify_clear_queue', 'tgnotify_clear_queue_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_clear_queue" />
+                <?php submit_button( __( 'Очистить очередь сообщений', 'tgnotify' ), 'secondary', 'submit', false ); ?>
             </form>
 
             <?php if ( $last_error ) : ?>
-                <h3><?php esc_html_e( 'Последний результат отправки', 'telegram-notify' ); ?></h3>
+                <h3><?php esc_html_e( 'Последний результат отправки', 'tgnotify' ); ?></h3>
                 <code><?php echo esc_html( $last_error ); ?></code>
             <?php endif; ?>
 
-            <h3><?php esc_html_e( 'Отладочные логи (последние)', 'telegram-notify' ); ?></h3>
+            <h3><?php esc_html_e( 'Отладочные логи (последние)', 'tgnotify' ); ?></h3>
             <pre><?php echo esc_html( $this->get_debug_log() ); ?></pre>
         </div>
         <?php
@@ -1124,16 +1125,16 @@ class TN_Telegram_Notify_Enhanced {
             wp_die( 'Нет доступа' );
         }
 
-        check_admin_referer( 'tn_enh_test', 'tn_enh_test_nonce' );
+        check_admin_referer( 'tgnotify_test', 'tgnotify_test_nonce' );
 
-        $msg = isset( $_POST['tn_test_message'] ) ? sanitize_text_field( wp_unslash( $_POST['tn_test_message'] ) ) : 'Test message';
+        $msg = isset( $_POST['tgnotify_test_message'] ) ? sanitize_text_field( wp_unslash( $_POST['tgnotify_test_message'] ) ) : 'Test message';
         $res = $this->send_message_to_configured_chats( $msg );
 
         if ( is_wp_error( $res ) ) {
             update_option( $this->option_prefix . 'last_error', $res->get_error_message() );
             $this->set_admin_notice( $res->get_error_message(), 'error' );
         } else {
-            $summary = $this->get_send_result_summary( $res, __( 'Тест отправлен.', 'telegram-notify' ) );
+            $summary = $this->get_send_result_summary( $res, __( 'Тест отправлен.', 'tgnotify' ) );
             update_option( $this->option_prefix . 'last_error', $summary );
             $this->set_admin_notice( $summary, 'success' );
         }
@@ -1148,15 +1149,15 @@ class TN_Telegram_Notify_Enhanced {
             wp_die( 'Нет доступа' );
         }
 
-        check_admin_referer( 'tn_enh_clear_queue', 'tn_enh_clear_queue_nonce' );
+        check_admin_referer( 'tgnotify_clear_queue', 'tgnotify_clear_queue_nonce' );
 
         $deleted_queue = delete_transient( $this->queue_transient_key );
         $deleted_lock  = delete_transient( $this->queue_lock_transient_key );
 
         if ( $deleted_queue || $deleted_lock ) {
-            $this->set_admin_notice( __( 'Очередь сообщений очищена.', 'telegram-notify' ), 'success' );
+            $this->set_admin_notice( __( 'Очередь сообщений очищена.', 'tgnotify' ), 'success' );
         } else {
-            $this->set_admin_notice( __( 'Очередь уже пуста.', 'telegram-notify' ), 'info' );
+            $this->set_admin_notice( __( 'Очередь уже пуста.', 'tgnotify' ), 'info' );
         }
 
         wp_safe_redirect( $this->get_settings_page_url() );
@@ -1168,7 +1169,7 @@ class TN_Telegram_Notify_Enhanced {
             wp_die( 'Нет доступа' );
         }
 
-        check_admin_referer( 'tn_enh_test_order', 'tn_enh_test_order_nonce' );
+        check_admin_referer( 'tgnotify_test_order', 'tgnotify_test_order_nonce' );
 
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         if ( ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ) {
@@ -1201,7 +1202,7 @@ class TN_Telegram_Notify_Enhanced {
 
         $template = get_option( $this->option_prefix . 'order_template', $this->get_default_order_template() );
         $message  = strtr( $template, $placeholders );
-        $message  = $this->apply_filters_safely( 'tn_order_message', $message, null );
+        $message  = $this->apply_filters_safely( 'tgnotify_order_message', $message, null );
 
         $result = $this->send_message_to_configured_chats( $message );
 
@@ -1209,7 +1210,7 @@ class TN_Telegram_Notify_Enhanced {
             update_option( $this->option_prefix . 'last_error', $result->get_error_message() );
             $this->set_admin_notice( $result->get_error_message(), 'error' );
         } else {
-            $summary = $this->get_send_result_summary( $result, __( 'Тестовый заказ отправлен.', 'telegram-notify' ) );
+            $summary = $this->get_send_result_summary( $result, __( 'Тестовый заказ отправлен.', 'tgnotify' ) );
             update_option( $this->option_prefix . 'last_error', $summary );
             $this->set_admin_notice( $summary, 'success' );
         }
@@ -1223,7 +1224,7 @@ class TN_Telegram_Notify_Enhanced {
             wp_die( 'Нет доступа' );
         }
 
-        check_admin_referer( 'tn_enh_test_cf7', 'tn_enh_test_cf7_nonce' );
+        check_admin_referer( 'tgnotify_test_cf7', 'tgnotify_test_cf7_nonce' );
 
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         if ( ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ) {
@@ -1255,7 +1256,7 @@ class TN_Telegram_Notify_Enhanced {
             $message = str_replace( '{field_' . sanitize_key( $key ) . '}', $prepared_value, $message );
         }
 
-        $message = $this->apply_filters_safely( 'tn_cf7_message', $message, null, $fields );
+        $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, null, $fields );
 
         $result = $this->send_message_to_configured_chats( $message );
 
@@ -1263,7 +1264,7 @@ class TN_Telegram_Notify_Enhanced {
             update_option( $this->option_prefix . 'last_error', $result->get_error_message() );
             $this->set_admin_notice( $result->get_error_message(), 'error' );
         } else {
-            $summary = $this->get_send_result_summary( $result, __( 'Тестовая отправка CF7 выполнена.', 'telegram-notify' ) );
+            $summary = $this->get_send_result_summary( $result, __( 'Тестовая отправка CF7 выполнена.', 'tgnotify' ) );
             update_option( $this->option_prefix . 'last_error', $summary );
             $this->set_admin_notice( $summary, 'success' );
         }
@@ -1359,18 +1360,18 @@ class TN_Telegram_Notify_Enhanced {
         $this->mark_sent_for_status( (int) $order->get_id(), $to_status, $from_status, $order );
 
         if ( $is_new_order ) {
-            $this->update_order_meta_value( $order, '_tn_enh_sent', 1 );
-            $this->update_order_meta_value( $order, '_tn_enh_skip_once_status', $to_status );
+            $this->update_order_meta_value( $order, '_tgnotify_sent', 1 );
+            $this->update_order_meta_value( $order, '_tgnotify_skip_once_status', $to_status );
 
             if ( 'pending' === $to_status ) {
-                $this->update_order_meta_value( $order, '_tn_enh_skip_processing_once', 1 );
+                $this->update_order_meta_value( $order, '_tgnotify_skip_processing_once', 1 );
             }
             return;
         }
 
         if ( 'pending' === $to_status ) {
-            $this->update_order_meta_value( $order, '_tn_enh_skip_processing_once', 1 );
-            $this->update_order_meta_value( $order, '_tn_enh_skip_once_status', 'pending' );
+            $this->update_order_meta_value( $order, '_tgnotify_skip_processing_once', 1 );
+            $this->update_order_meta_value( $order, '_tgnotify_skip_once_status', 'pending' );
         }
     }
 
@@ -1412,17 +1413,17 @@ class TN_Telegram_Notify_Enhanced {
             return;
         }
 
-        $skip_once = $this->get_order_meta_value( $order, '_tn_enh_skip_once_status' );
+        $skip_once = $this->get_order_meta_value( $order, '_tgnotify_skip_once_status' );
         if ( $skip_once && $skip_once === $to_status ) {
-            $this->delete_order_meta_value( $order, '_tn_enh_skip_once_status' );
+            $this->delete_order_meta_value( $order, '_tgnotify_skip_once_status' );
             $this->debug_log( "on_order_status_changed: пропускаем статус {$to_status} по флагу skip_once" );
             return;
         }
 
         if ( 'pending' === $from_status && 'processing' === $to_status ) {
-            $skip_processing = $this->get_order_meta_value( $order, '_tn_enh_skip_processing_once' );
+            $skip_processing = $this->get_order_meta_value( $order, '_tgnotify_skip_processing_once' );
             if ( $skip_processing ) {
-                $this->delete_order_meta_value( $order, '_tn_enh_skip_processing_once' );
+                $this->delete_order_meta_value( $order, '_tgnotify_skip_processing_once' );
                 $this->debug_log( "on_order_status_changed: пропускаем переход pending → processing для заказа {$order_id}" );
                 return;
             }
@@ -1485,7 +1486,7 @@ class TN_Telegram_Notify_Enhanced {
         ];
 
         $message = strtr( $template, $placeholders );
-        $message = $this->apply_filters_safely( 'tn_order_message', $message, $order );
+        $message = $this->apply_filters_safely( 'tgnotify_order_message', $message, $order );
 
         $context = $this->build_order_queue_context( $order, (string) $to_status, (string) $from_status, false );
         $res = $this->send_message_to_configured_chats( $message, $context );
@@ -1519,7 +1520,7 @@ class TN_Telegram_Notify_Enhanced {
 
         $this->debug_log( "on_order_created_fallback called: order_id={$order->get_id()}, status={$to_status}" );
 
-        if ( $this->get_order_meta_value( $order, '_tn_enh_sent' ) ) {
+        if ( $this->get_order_meta_value( $order, '_tgnotify_sent' ) ) {
             $this->debug_log( "on_order_created_fallback: уже отправлено для заказа {$order->get_id()}" );
             return;
         }
@@ -1573,7 +1574,7 @@ class TN_Telegram_Notify_Enhanced {
         }
 
         $message = strtr( $template, $placeholders );
-        $message = $this->apply_filters_safely( 'tn_order_message', $message, $order );
+        $message = $this->apply_filters_safely( 'tgnotify_order_message', $message, $order );
 
         $context = $this->build_order_queue_context( $order, $to_status, null, true );
         $res = $this->send_message_to_configured_chats( $message, $context );
@@ -1662,7 +1663,7 @@ class TN_Telegram_Notify_Enhanced {
             $message = str_replace( '{field_' . $placeholder_key . '}', $prepared_value, $message );
         }
 
-        $message = $this->apply_filters_safely( 'tn_cf7_message', $message, $contact_form, $sanitized_data );
+        $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, $contact_form, $sanitized_data );
 
         $this->send_message_to_configured_chats( $message );
     }
@@ -1676,7 +1677,7 @@ class TN_Telegram_Notify_Enhanced {
         } );
 
         if ( count( $queue ) >= $this->queue_limit ) {
-            return new WP_Error( 'tn_queue_full', __( 'Очередь отправки переполнена.', 'telegram-notify' ) );
+            return new WP_Error( 'tgnotify_queue_full', __( 'Очередь отправки переполнена.', 'tgnotify' ) );
         }
 
         $queue[] = [
@@ -1781,9 +1782,9 @@ class TN_Telegram_Notify_Enhanced {
     }
 
     private function schedule_queue_processing( int $timestamp, string $context = '' ) {
-        $existing = wp_next_scheduled( 'tn_enh_send_queued_messages' );
+        $existing = wp_next_scheduled( 'tgnotify_send_queued_messages' );
         if ( ! $existing || $existing > $timestamp ) {
-            wp_schedule_single_event( $timestamp, 'tn_enh_send_queued_messages' );
+            wp_schedule_single_event( $timestamp, 'tgnotify_send_queued_messages' );
             $this->debug_log( 'queue scheduled (' . $context . ') at ' . gmdate( 'c', $timestamp ) );
         }
     }
@@ -1831,7 +1832,7 @@ class TN_Telegram_Notify_Enhanced {
             }
         }
 
-        $scheduled = wp_next_scheduled( 'tn_enh_send_queued_messages' );
+        $scheduled = wp_next_scheduled( 'tgnotify_send_queued_messages' );
 
         return [
             'count'            => $count,
@@ -1842,12 +1843,12 @@ class TN_Telegram_Notify_Enhanced {
 
     private function do_send( array $chats, string $text, string $parse_mode, bool $blocking = true ) {
         $token = get_option( $this->option_prefix . 'bot_token' );
-        if ( defined( 'TN_TELEGRAM_BOT_TOKEN' ) && TN_TELEGRAM_BOT_TOKEN ) {
-            $token = TN_TELEGRAM_BOT_TOKEN;
+        if ( defined( 'TGNOTIFY_BOT_TOKEN' ) && TGNOTIFY_BOT_TOKEN ) {
+            $token = TGNOTIFY_BOT_TOKEN;
         }
 
         if ( empty( $token ) ) {
-            return new WP_Error( 'tn_no_token', __( 'Bot token not configured', 'telegram-notify' ) );
+            return new WP_Error( 'tgnotify_no_token', __( 'Bot token not configured', 'tgnotify' ) );
         }
 
         $sent = 0;
@@ -1912,13 +1913,13 @@ class TN_Telegram_Notify_Enhanced {
         if ( ! empty( $failed_chats ) ) {
             $message = sprintf(
                 /* translators: %s: one or more Telegram delivery errors */
-                __( 'Telegram delivery failed: %s', 'telegram-notify' ),
+                __( 'Telegram delivery failed: %s', 'tgnotify' ),
                 implode( '; ', $errors )
             );
             update_option( $this->option_prefix . 'last_error', $message );
 
             return new WP_Error(
-                'tn_send_failed',
+                'tgnotify_send_failed',
                 $message,
                 [
                     'failed_chats' => array_values( array_unique( $failed_chats ) ),
@@ -2007,7 +2008,7 @@ class TN_Telegram_Notify_Enhanced {
     private function send_message_to_configured_chats( string $message, array $context = [] ) {
         $chats = $this->get_configured_chat_ids();
         if ( empty( $chats ) ) {
-            return new WP_Error( 'tn_no_chat', __( 'Chat ID(s) not configured', 'telegram-notify' ) );
+            return new WP_Error( 'tgnotify_no_chat', __( 'Chat ID(s) not configured', 'tgnotify' ) );
         }
 
         $parse_mode = get_option( $this->option_prefix . 'parse_mode' );
@@ -2031,7 +2032,7 @@ class TN_Telegram_Notify_Enhanced {
             $message = wp_kses( $message, $allowed_tags );
         }
 
-        $message = $this->apply_filters_safely( 'tn_final_message', $message );
+        $message = $this->apply_filters_safely( 'tgnotify_final_message', $message );
 
         $send_async = get_option( $this->option_prefix . 'send_async' );
         $send_async = $send_async ? true : false;
@@ -2079,7 +2080,7 @@ class TN_Telegram_Notify_Enhanced {
         $order = $this->resolve_order( $order_id, $order );
         $storage = $order ?: $order_id;
 
-        $sent = $this->get_order_meta_value( $storage, '_tn_enh_sent_statuses' );
+        $sent = $this->get_order_meta_value( $storage, '_tgnotify_sent_statuses' );
         if ( ! is_array( $sent ) ) {
             $sent = [];
         }
@@ -2109,7 +2110,7 @@ class TN_Telegram_Notify_Enhanced {
         if ( $needs_upgrade ) {
             $sent[] = $normalized_key;
             $sent = array_values( array_unique( $sent ) );
-            $this->update_order_meta_value( $storage, '_tn_enh_sent_statuses', $sent );
+            $this->update_order_meta_value( $storage, '_tgnotify_sent_statuses', $sent );
             return true;
         }
 
@@ -2120,7 +2121,7 @@ class TN_Telegram_Notify_Enhanced {
         $order = $this->resolve_order( $order_id, $order );
         $storage = $order ?: $order_id;
 
-        $sent = $this->get_order_meta_value( $storage, '_tn_enh_sent_statuses' );
+        $sent = $this->get_order_meta_value( $storage, '_tgnotify_sent_statuses' );
         if ( ! is_array( $sent ) ) {
             $sent = [];
         }
@@ -2144,7 +2145,7 @@ class TN_Telegram_Notify_Enhanced {
         if ( ! in_array( $normalized_key, $sent, true ) ) {
             $sent[] = $normalized_key;
             $sent = array_values( array_unique( $sent ) );
-            $this->update_order_meta_value( $storage, '_tn_enh_sent_statuses', $sent );
+            $this->update_order_meta_value( $storage, '_tgnotify_sent_statuses', $sent );
         }
     }
 
@@ -2191,6 +2192,5 @@ class TN_Telegram_Notify_Enhanced {
 }
 
 add_action( 'plugins_loaded', function() {
-    global $tn_telegram_notify_enh;
-    $tn_telegram_notify_enh = new TN_Telegram_Notify_Enhanced();
+    new C0DX_TGNotify();
 } );
