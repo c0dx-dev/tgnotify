@@ -65,6 +65,18 @@ Deactivate and remove builds with the previous main PHP filename before installi
 5. Configure templates, parse mode and notification types.
 6. Run test sends before enabling production notifications.
 
+## Updates
+
+TGNotify checks published GitHub releases through the native WordPress update mechanism. Normal checks are cached for 24 hours; the Check for updates link on the Plugins screen starts an explicit check. HTTPS access to GitHub is required.
+
+Only stable releases are offered by default. To opt in to pre-releases, add to wp-config.php:
+
+```php
+define( 'TGNOTIFY_UPDATE_CHANNEL', 'testing' );
+```
+
+The testing channel includes stable and pre-release versions and disables automatic installation for TGNotify. Remove the constant to return to stable; downgrades are not automatic. Update without deleting the plugin to retain settings. Back up before updating.
+
 ## Telegram bot token
 
 Create a Telegram bot and obtain its token through [@BotFather](https://t.me/BotFather).
@@ -140,7 +152,7 @@ Dynamic order and form values are escaped automatically. Static MarkdownV2 text 
 - Complete successful Telegram API responses are not stored.
 - Message text in the background queue may temporarily contain customer or form data.
 - Queue storage is limited to one day; an individual job expires after six hours.
-- Data is sent only to the Telegram API required for the plugin's stated purpose.
+- Order and form data are sent to the Telegram API; update checks contact GitHub without sending bot tokens or submission data.
 
 Review the fields included in notification templates and apply the privacy rules relevant to the website and its jurisdiction.
 
@@ -183,6 +195,7 @@ tgnotify/
   .htaccess
   about.html
   tgnotify.php
+  updater.php
 ```
 
 Installable ZIP archives are release artifacts and are not stored in the source tree.
