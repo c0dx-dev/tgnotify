@@ -67,7 +67,7 @@ Deactivate and remove builds with the previous main PHP filename before installi
 
 ## Updates
 
-TGNotify checks published GitHub releases through the native WordPress update mechanism. Normal checks are cached for 24 hours; the Check for updates link on the Plugins screen starts an explicit check. HTTPS access to GitHub is required.
+TGNotify checks published GitHub releases through the native WordPress update mechanism. Normal checks are cached for 24 hours; the Check for updates link on the Plugins screen starts an explicit check. The settings page shows the current version, update channel, last check and result. HTTPS access to GitHub is required.
 
 Only stable releases are offered by default. To opt in to pre-releases, add to wp-config.php:
 
