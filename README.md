@@ -37,7 +37,7 @@ WooCommerce and Contact Form 7 integrations can be enabled or disabled independe
 
 ## Tested environment
 
-The current baseline has been manually tested with:
+The previous 2.3.0 implementation was manually tested with:
 
 - WordPress 7.0
 - PHP 8.4
