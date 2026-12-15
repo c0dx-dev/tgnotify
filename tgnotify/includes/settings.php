@@ -60,13 +60,13 @@ trait C0DX_TGNotify_Settings {
         register_setting( $this->settings_group, $this->option_prefix . 'order_template', [
             'type'              => 'string',
             'sanitize_callback' => [ $this, 'sanitize_template' ],
-            'default'           => $this->get_default_order_template(),
+            'default'           => '',
         ] );
 
         register_setting( $this->settings_group, $this->option_prefix . 'cf7_template', [
             'type'              => 'string',
             'sanitize_callback' => [ $this, 'sanitize_template' ],
-            'default'           => $this->get_default_cf7_template(),
+            'default'           => '',
         ] );
 
         add_settings_section(
@@ -261,7 +261,10 @@ trait C0DX_TGNotify_Settings {
         if ( ! is_string( $value ) ) {
             return '';
         }
-        return wp_kses_post( $value );
+        // Store the administrator's template as text, not executable markup.
+        // The textarea is escaped; HTML is sanitized only for delivery.
+        // Do not run HTML entity normalization over MarkdownV2 source.
+        return 1 === preg_match( '//u', $value ) ? str_replace( "\0", '', $value ) : '';
     }
 
     public function sanitize_cf7_form_ids( $value ): string {
@@ -292,11 +295,17 @@ trait C0DX_TGNotify_Settings {
         return implode( "\n", $ids );
     }
 
-    public function get_default_order_template(): string {
+    public function get_default_order_template( ?string $parse_mode = null ): string {
+        if ( 'MarkdownV2' === ( $parse_mode ?? get_option( $this->option_prefix . 'parse_mode', 'HTML' ) ) ) {
+            return "*Новый заказ \\#{order_id}*\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE\\-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}";
+        }
         return "<b>Новый заказ #{order_id}</b>\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}";
     }
 
-    public function get_default_cf7_template(): string {
+    public function get_default_cf7_template( ?string $parse_mode = null ): string {
+        if ( 'MarkdownV2' === ( $parse_mode ?? get_option( $this->option_prefix . 'parse_mode', 'HTML' ) ) ) {
+            return "*Новая отправка CF7*\nФорма: {form_title}\n{all_fields}";
+        }
         return "<b>Новая отправка CF7</b>\nФорма: {form_title}\n{all_fields}";
     }
 

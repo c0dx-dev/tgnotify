@@ -26,25 +26,23 @@ trait C0DX_TGNotify_Transport {
             $parse_mode = 'HTML';
         }
 
-        // When HTML is selected, sanitize the message with wp_kses to keep only safe tags accepted by Telegram.
         if ( 'HTML' === $parse_mode ) {
-            $allowed_tags = [
-                'b' => [],
-                'strong' => [],
-                'i' => [],
-                'em' => [],
-                'u' => [],
-                'code' => [],
-                'pre' => [],
-                'a' => [ 'href' => [] ],
-                'br' => [],
-            ];
-            $message = wp_kses( $message, $allowed_tags );
+            $message = $this->prepare_html_message( $message );
         }
 
         $message = $this->apply_filters_safely( 'tgnotify_final_message', $message );
         if ( ! is_string( $message ) ) {
             return new WP_Error( 'tgnotify_message_filter', __( 'A message filter failed.', 'tgnotify' ) );
+        }
+
+        // A final filter cannot bypass the HTML contract or the size guard.
+        if ( 'HTML' === $parse_mode ) { $message = $this->prepare_html_message( $message ); }
+        $problem = C0DX_TGNotify_Telegram_Transport::message_problem( $message, $parse_mode );
+        if ( 'message_too_long' === $problem ) {
+            return new WP_Error( 'tgnotify_message_too_long', __( 'Telegram message exceeds 4096 characters after formatting. No message was sent.', 'tgnotify' ) );
+        }
+        if ( null !== $problem ) {
+            return new WP_Error( 'tgnotify_queue_invalid_message', __( 'The notification is empty or invalid.', 'tgnotify' ) );
         }
 
         $event_key = $event_key ?? bin2hex( random_bytes( 32 ) );
@@ -76,6 +74,9 @@ trait C0DX_TGNotify_Transport {
             $this->record_wc_new_metadata( $context['order_id'], 'success' === ( $result['outcome'] ?? null ) );
         }
         if ( 'success' !== ( $result['outcome'] ?? null ) ) {
+            if ( in_array( 'message_too_long', $result['reasons'] ?? [], true ) ) {
+                return new WP_Error( 'tgnotify_message_too_long', __( 'Telegram refused an oversized message (4096 characters after formatting).', 'tgnotify' ), [ 'sent' => $sent ] );
+            }
             return new WP_Error( 'tgnotify_send_failed', sprintf(
                 /* translators: %d: confirmed deliveries */
                 __( 'Telegram delivery was not fully confirmed. Delivered: %d.', 'tgnotify' ), $sent

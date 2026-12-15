@@ -11,7 +11,7 @@ trait C0DX_TGNotify_Formatter {
     }
     private function prepare_text_for_parse_mode( string $text, string $parse_mode ): string {
         if ( 'MarkdownV2' === $parse_mode ) {
-            return $this->escape_markdown_v2( sanitize_textarea_field( $text ) );
+            return $this->escape_markdown_v2( $text );
         }
 
         return esc_html( $text );
@@ -24,6 +24,22 @@ trait C0DX_TGNotify_Formatter {
         }
 
         return esc_url( $url );
+    }
+
+    /** Telegram's HTML subset, with legacy br converted to a real newline. */
+    private function prepare_html_message( string $message ): string {
+        $allowed = [
+            'b' => [], 'strong' => [], 'i' => [], 'em' => [], 'u' => [],
+            'code' => [], 'pre' => [], 'a' => [ 'href' => [] ], 'br' => [],
+        ];
+        $message = wp_kses( $message, $allowed );
+        $message = preg_replace( '/<br\s*\/?>/i', "\n", $message );
+        // Telegram accepts only lt, gt, amp and quot as named entities.
+        return preg_replace_callback( '/&[A-Za-z][A-Za-z0-9]+;/', static function( $match ) {
+            if ( in_array( $match[0], [ '&lt;', '&gt;', '&amp;', '&quot;' ], true ) ) { return $match[0]; }
+            $decoded = html_entity_decode( $match[0], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+            return htmlspecialchars( $decoded, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
+        }, $message );
     }
 
     /** Exact CF7 names take precedence; keep only unambiguous legacy aliases. */

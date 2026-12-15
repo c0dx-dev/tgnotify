@@ -333,7 +333,7 @@ final class C0DX_TGNotify_Queue_Delivery {
             '' === trim( $p['text'] ) || ! in_array( $p['parse_mode'] ?? null, [ 'HTML', 'MarkdownV2' ], true ) ||
             ! is_array( $p['recipients'] ?? null ) || ! $p['recipients'] || ! is_array( $p['context'] ?? null ) ) { return null; }
         $seen = [];
-        $reasons = [ 'accepted', 'invalid_token', 'invalid_recipient', 'invalid_message', 'transport_error', 'transport_exception',
+        $reasons = [ 'accepted', 'invalid_token', 'invalid_recipient', 'invalid_message', 'message_too_long', 'transport_error', 'transport_exception',
             'malformed_response', 'rate_limited', 'server_error', 'request_timeout', 'bad_request', 'unauthorized', 'forbidden',
             'not_found', 'client_error', 'unexpected_response', 'interrupted', 'attempts_exhausted', 'recipient_removed', 'token_changed', 'cleared' ];
         foreach ( $p['recipients'] as $r ) {

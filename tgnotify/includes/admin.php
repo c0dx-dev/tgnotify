@@ -281,6 +281,8 @@ trait C0DX_TGNotify_Admin {
 
     public function render_templates_section_intro() {
         echo '<p>' . esc_html__( 'Используйте плейсхолдеры, которые будут заменены реальными значениями.', 'tgnotify' ) . '</p>';
+        echo '<p>' . esc_html__( 'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.', 'tgnotify' ) . '</p>';
+        echo '<p>' . esc_html__( 'Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting.', 'tgnotify' ) . '</p>';
         echo '<p><strong>' . esc_html__( 'Доступные плейсхолдеры', 'tgnotify' ) . '</strong></p>';
         echo '<ul>';
         echo '<li><code>{order_id}</code>, <code>{from_status}</code>, <code>{to_status}</code>, <code>{customer_name}</code>, <code>{phone}</code>, <code>{email}</code>, <code>{total}</code>, <code>{items}</code>, <code>{order_link}</code></li>';
@@ -289,12 +291,12 @@ trait C0DX_TGNotify_Admin {
     }
 
     public function render_order_template_field() {
-        $value = get_option( $this->option_prefix . 'order_template', $this->get_default_order_template() );
+        $value = get_option( $this->option_prefix . 'order_template', '' );
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         printf(
-            '<textarea id="tgnotify-order-template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
+            '<textarea id="tgnotify-order-template" name="%1$s" rows="8" class="large-text code" placeholder="%3$s">%2$s</textarea>',
             esc_attr( $this->option_prefix . 'order_template' ),
-            esc_textarea( $value )
+            esc_textarea( $value ), esc_attr( $this->get_default_order_template( $parse_mode ) )
         );
         if ( 'MarkdownV2' === $parse_mode ) {
             echo '<p class="description">' . esc_html__( 'В режиме MarkdownV2 экранируйте символы _ * [ ] ( ) ~ ` > # + - = | { } . ! и используйте двойной обратный слеш для \.', 'tgnotify' ) . '</p>';
@@ -302,12 +304,12 @@ trait C0DX_TGNotify_Admin {
     }
 
     public function render_cf7_template_field() {
-        $value = get_option( $this->option_prefix . 'cf7_template', $this->get_default_cf7_template() );
+        $value = get_option( $this->option_prefix . 'cf7_template', '' );
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         printf(
-            '<textarea id="tgnotify-cf7-template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
+            '<textarea id="tgnotify-cf7-template" name="%1$s" rows="8" class="large-text code" placeholder="%3$s">%2$s</textarea>',
             esc_attr( $this->option_prefix . 'cf7_template' ),
-            esc_textarea( $value )
+            esc_textarea( $value ), esc_attr( $this->get_default_cf7_template( $parse_mode ) )
         );
         if ( 'MarkdownV2' === $parse_mode ) {
             echo '<p class="description">' . esc_html__( 'В MarkdownV2 не забывайте экранировать спецсимволы _ * [ ] ( ) ~ ` > # + - = | { } . ! и вставлять \\ перед ними в статичном тексте.', 'tgnotify' ) . '</p>';
@@ -389,6 +391,9 @@ trait C0DX_TGNotify_Admin {
                     }
                     if ( ! empty( $queue_overview['last_failure_reasons'] ) ) {
                         echo '<p>' . esc_html( sprintf( __( 'Last result codes: %s', 'tgnotify' ), implode( ', ', $queue_overview['last_failure_reasons'] ) ) ) . '</p>';
+                        if ( in_array( 'message_too_long', $queue_overview['last_failure_reasons'], true ) ) {
+                            echo '<p>' . esc_html__( 'Telegram refused an oversized message. Shorten the template or select fewer fields.', 'tgnotify' ) . '</p>';
+                        }
                     }
                 }
                 if ( $earliest_attempt ) {
@@ -831,7 +836,8 @@ trait C0DX_TGNotify_Admin {
             '{order_link}'    => $this->prepare_url_for_parse_mode( $sample['order_link'], $parse_mode ),
         ];
 
-        $template = get_option( $this->option_prefix . 'order_template', $this->get_default_order_template() );
+        $template = get_option( $this->option_prefix . 'order_template', '' );
+        if ( ! is_string( $template ) || '' === $template ) { $template = $this->get_default_order_template( $parse_mode ); }
         $message  = strtr( $template, $placeholders );
         $message  = $this->apply_filters_safely( 'tgnotify_order_message', $message, null );
 
@@ -867,7 +873,8 @@ trait C0DX_TGNotify_Admin {
             'message' => 'Здравствуйте! Хочу узнать про сроки доставки.',
         ];
 
-        $template = get_option( $this->option_prefix . 'cf7_template', $this->get_default_cf7_template() );
+        $template = get_option( $this->option_prefix . 'cf7_template', '' );
+        if ( ! is_string( $template ) || '' === $template ) { $template = $this->get_default_cf7_template( $parse_mode ); }
         $message = $this->format_cf7_message( $template, 'Тестовая форма', $fields, $parse_mode );
 
         $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, null, $fields );

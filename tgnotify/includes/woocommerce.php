@@ -250,8 +250,8 @@ trait C0DX_TGNotify_WooCommerce {
         ];
 
         $template = get_option( $this->option_prefix . 'order_template' );
-        if ( ! $template ) {
-            $template = $this->get_default_order_template();
+        if ( ! is_string( $template ) || '' === $template ) {
+            $template = $this->get_default_order_template( $parse_mode );
         }
 
         $message = strtr( $template, $placeholders );

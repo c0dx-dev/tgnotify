@@ -643,7 +643,7 @@ final class C0DX_TGNotify_Queue_Store {
                 );
                 if ( '' !== $this->db->last_error ) { return self::error( 'database' ); }
                 $decoded = is_string( $raw ) ? json_decode( $raw, true ) : null;
-                $allowed = [ 'invalid_token', 'invalid_recipient', 'invalid_message', 'transport_error', 'transport_exception',
+                $allowed = [ 'invalid_token', 'invalid_recipient', 'invalid_message', 'message_too_long', 'transport_error', 'transport_exception',
                     'malformed_response', 'rate_limited', 'server_error', 'request_timeout', 'bad_request', 'unauthorized',
                     'forbidden', 'not_found', 'client_error', 'unexpected_response', 'interrupted', 'attempts_exhausted',
                     'recipient_removed', 'token_changed', 'cleared', 'invalid_payload', 'cancelled_unknown', 'expired_unknown',

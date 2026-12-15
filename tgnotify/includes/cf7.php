@@ -53,10 +53,8 @@ trait C0DX_TGNotify_CF7 {
         }
 
         $template = get_option( $this->option_prefix . 'cf7_template' );
-        if ( ! $template ) {
-            $template = "<b>Новая отправка CF7</b>
-Форма: {form_title}
-{all_fields}";
+        if ( ! is_string( $template ) || '' === $template ) {
+            $template = $this->get_default_cf7_template( $parse_mode );
         }
 
         $message = $this->format_cf7_message( $template, $title, $sanitized_data, $parse_mode );

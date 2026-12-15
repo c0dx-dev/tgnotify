@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** One blocking Telegram API request, with a safe, normalized delivery result. */
 final class C0DX_TGNotify_Telegram_Transport {
     public const TIMEOUT = 15;
+    public const MAX_MESSAGE_CHARACTERS = 4096;
     private const MAX_RESPONSE_BYTES = 262144;
     // Saturation is safely beyond the queue lifetime. Never turn a huge delay into a short one.
     private const MAX_RETRY_AFTER = 2147483647;
@@ -22,9 +23,8 @@ final class C0DX_TGNotify_Telegram_Transport {
         if ( ! preg_match( '/^(?:-?\d+|@[A-Za-z0-9_]{5,})$/D', $chat ) ) {
             return self::result( 'permanent', 'invalid_recipient' );
         }
-        if ( '' === trim( $text ) || ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ) {
-            return self::result( 'permanent', 'invalid_message' );
-        }
+        $problem = self::message_problem( $text, $parse_mode );
+        if ( null !== $problem ) { return self::result( 'permanent', $problem ); }
         try {
             $body = json_encode( [
                 'chat_id' => $chat,
@@ -58,6 +58,39 @@ final class C0DX_TGNotify_Telegram_Transport {
             // HTTP hooks or the transport itself can throw. Never expose their messages or traces.
             return self::result( 'unknown', 'transport_exception' );
         }
+    }
+
+    /**
+     * Conservative local preflight, not a second Telegram markup parser.
+     * Complex Markdown (links/code/quotes) is left to the authoritative API.
+     * Count Unicode code points, not bytes or UTF-16 offsets. Ignore controls
+     * that the server may remove, and surrounding whitespace it may trim.
+     */
+    public static function message_problem( string $text, string $parse_mode ): ?string {
+        if ( '' === trim( $text ) || ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ||
+            1 !== preg_match( '//u', $text ) ) { return 'invalid_message'; }
+        if ( 'HTML' === $parse_mode ) {
+            $plain = html_entity_decode( strip_tags( $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        } else {
+            // Escaped ASCII is literal. Unescaped structural tokens require
+            // the Telegram parser; do not over-count hidden URL/language text.
+            $complex = false;
+            $plain = preg_replace_callback( '~\\\\[\x01-\x7e]|[\x60\[\]()>#]|[*_\~|]~', static function( $m ) use ( &$complex ) {
+                if ( '\\' === $m[0][0] ) { return substr( $m[0], 1 ); }
+                if ( in_array( $m[0], [ '*', '_', '~', '|' ], true ) ) { return ''; }
+                $complex = true;
+                return '';
+            }, $text );
+            if ( $complex || null === $plain ) { return null; }
+        }
+        // Keep ordinary LF, but disregard control/format characters that
+        // Telegram may remove; this is deliberately a conservative bound.
+        $plain = preg_replace( '/(?!\n)[\p{Cc}\p{Cf}]/u', '', $plain );
+        $plain = preg_replace( '/^\s+|\s+$/u', '', $plain );
+        if ( null === $plain ) { return 'invalid_message'; }
+        if ( '' === $plain ) { return 'invalid_message'; }
+        $length = preg_match_all( '/./us', $plain );
+        return $length > self::MAX_MESSAGE_CHARACTERS ? 'message_too_long' : null;
     }
 
     private static function classify( array $response ): array {
@@ -107,6 +140,11 @@ final class C0DX_TGNotify_Telegram_Transport {
             return self::result( 'unknown', 'request_timeout', $http, $api, null, $now );
         }
         if ( $code >= 400 ) {
+            // Compare only known fixed API descriptions; never persist external error text.
+            if ( 400 === $code && 400 === $api && is_string( $decoded['description'] ?? null ) &&
+                in_array( strtolower( $decoded['description'] ), [ 'bad request: message is too long', 'bad request: text is too long', 'message is too long', 'text is too long' ], true ) ) {
+                return self::result( 'permanent', 'message_too_long', $http, $api, null, $now );
+            }
             $reasons = [ 400 => 'bad_request', 401 => 'unauthorized', 403 => 'forbidden', 404 => 'not_found' ];
             return self::result( 'permanent', $reasons[$code] ?? 'client_error', $http, $api, null, $now );
         }
