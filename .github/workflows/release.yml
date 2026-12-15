@@ -31,9 +31,7 @@ jobs:
           wp=$(sed -n 's/^ \* Requires at least:[[:space:]]*//p' tgnotify/tgnotify.php)
           php=$(sed -n 's/^ \* Requires PHP:[[:space:]]*//p' tgnotify/tgnotify.php)
           [[ "$wp" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$php" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
-          php -l tgnotify/tgnotify.php
-          php -l tgnotify/updater.php
-          php tests/updater.php
+          bash tools/test.sh
           bash tools/build-package.sh
           # Use only the user-facing changelog for this version.
           awk -v heading="## $version" '$0 == heading { found=1; next } found && /^## / { exit } found { print }' CHANGELOG.md > build/release-notes.md

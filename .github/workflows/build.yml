@@ -4,13 +4,33 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.4', '8.6']
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run PHP tests
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: docker run --rm --network none -v "$PWD:/app:ro" -w /app "php:$PHP_VERSION-cli" bash tools/test.sh
   build:
+    needs: test
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -21,10 +41,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          php -v
-          php -l tgnotify/tgnotify.php
-          php -l tgnotify/updater.php
-          php tests/updater.php
+          bash tools/test.sh
           test ! -e tgnotify/telegram_notify_enhanced.php
           grep -Eq '^ \* Plugin Name:[[:space:]]+c0dx: TGNotify$' tgnotify/tgnotify.php
           grep -Eq '^ \* Author:[[:space:]]+c0dx$' tgnotify/tgnotify.php
