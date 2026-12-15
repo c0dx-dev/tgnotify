@@ -1,4 +1,4 @@
-# c0dx: Telegram Notify Enhanced
+# c0dx: TGNotify
 
 [Русская версия](README.ru.md)
 
@@ -56,9 +56,11 @@ Use the `tgnotify.zip` asset attached to a GitHub Release when one is available.
 
 ### Manual installation from the repository
 
+Deactivate and remove builds with the previous main PHP filename before installing TGNotify. Previous settings are not migrated; configure the plugin again.
+
 1. Copy the `tgnotify` directory to `/wp-content/plugins/`.
-2. Activate **c0dx: Telegram Notify Enhanced**.
-3. Open **Telegram Notify** in the main WordPress admin menu, or use **Settings** on the Plugins screen.
+2. Activate **c0dx: TGNotify**.
+3. Open **TGNotify** in the main WordPress admin menu, or use **Settings** on the Plugins screen.
 4. Enter the Telegram bot token and add one or more recipients.
 5. Configure templates, parse mode and notification types.
 6. Run test sends before enabling production notifications.
@@ -70,10 +72,10 @@ Create a Telegram bot and obtain its token through [@BotFather](https://t.me/Bot
 The token can be stored outside the WordPress database:
 
 ```php
-define( 'TN_TELEGRAM_BOT_TOKEN', '123456:ABC-DEF...' );
+define( 'TGNOTIFY_BOT_TOKEN', '123456:ABC-DEF...' );
 ```
 
-When `TN_TELEGRAM_BOT_TOKEN` is defined, the token is not displayed in the settings page and is not overwritten when settings are saved.
+When `TGNOTIFY_BOT_TOKEN` is defined, the token is not displayed in the settings page and is not overwritten when settings are saved.
 
 Never commit a real bot token to a repository or publish it in an issue, screenshot or log.
 
@@ -107,10 +109,10 @@ Duplicate recipients are not added again.
 Recipient IDs can also be defined in `wp-config.php`:
 
 ```php
-define( 'TN_TELEGRAM_CHAT_IDS', '-1002123456789,@channelusername' );
+define( 'TGNOTIFY_CHAT_IDS', '-1002123456789,@channelusername' );
 ```
 
-When `TN_TELEGRAM_CHAT_IDS` is defined, it takes precedence over recipients stored in the database. Saved recipient labels remain available in the admin interface.
+When `TGNOTIFY_CHAT_IDS` is defined, it takes precedence over recipients stored in the database. Saved recipient labels remain available in the admin interface.
 
 ## Background queue
 
@@ -180,7 +182,7 @@ SECURITY.md
 tgnotify/
   .htaccess
   about.html
-  telegram_notify_enhanced.php
+  tgnotify.php
 ```
 
 Installable ZIP archives are release artifacts and are not stored in the source tree.
