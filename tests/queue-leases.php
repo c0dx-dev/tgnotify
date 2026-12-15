@@ -90,8 +90,10 @@ verify( is_array( $claim ) && (string) $claim['id'] === $async && $claim['state'
 $owner = $claim['lease_owner'];
 verify( $claim['payload'] === $before['payload'] && (int) $claim['lease_until'] > (int) $claim['created_at'], 'claim preserves payload and sets lease' );
 verify( $store->claim( $async, 'async', $new_worker ) === null, 'claimed job cannot be claimed again' );
-verify( $store->renew_job( $async, $owner ) === true && $store->renew_job( $async, $owner ) === true, 'job renewal idempotent in same second' );
-verify( $store->renew_job( $async, str_repeat( '0', 64 ) ) === false, 'wrong owner cannot renew job' );
+verify( $store->renew_job( $async, $owner, $new_worker ) === true && $store->renew_job( $async, $owner, $new_worker ) === true, 'job renewal idempotent in same second' );
+verify( $store->renew_job( $async, str_repeat( '0', 64 ), $new_worker ) === false, 'wrong owner cannot renew job' );
+verify( $store->renew_job( $async, $owner, $worker ) === false && $store->renew_job( $async, $owner ) === false, 'async renewal requires current background lease' );
+verify( is_wp_error( $store->claim( '18446744073709551616', 'sync' ) ), 'out-of-range row id rejected' );
 verify( $store->yield_job( $async, str_repeat( '0', 64 ), time() ) === false, 'wrong owner cannot yield job' );
 $future = time() + 300;
 verify( $store->yield_job( $async, $owner, $future ) === true, 'async job yielded with next attempt' );
@@ -105,11 +107,12 @@ $results = race( 'sync', $sync );
 $owned = array_values( array_filter( $results, 'is_array' ) );
 verify( count( $owned ) === 1 && isset( $owned[0]['lease_owner'] ) && count( array_filter( $results, static fn($v) => null === $v ) ) === 1, 'two sync claimants have one owner without background lease' );
 $sync_owner = $owned[0]['lease_owner'];
+verify( $store->renew_job( $sync, $sync_owner ) === true, 'sync renewal independent of background lease' );
 verify( $store->yield_job( $sync, $sync_owner, time() ) === false, 'sync cannot be yielded for background retry' );
 // The winning child has exited without releasing its claim.
 expire_lease( $sync );
 expire_lease( $async );
-verify( $store->renew_job( $async, $claim['lease_owner'] ) === false, 'expired job cannot renew' );
+verify( $store->renew_job( $async, $claim['lease_owner'], $new_worker ) === false, 'expired job cannot renew' );
 verify( $store->yield_job( $async, $claim['lease_owner'], time() ) === false, 'expired job cannot yield' );
 verify( is_wp_error( $store->recover_abandoned( $worker ) ), 'stale worker cannot recover jobs' );
 verify( $store->recover_abandoned( $new_worker ) === 2, 'recover both abandoned claims' );
@@ -119,7 +122,7 @@ $recovered = row( $sync );
 verify( $recovered['state'] === 'terminal' && $recovered['payload'] === null && $recovered['active_slot'] === null && $recovered['safe_result'] === 'abandoned_unknown', 'abandoned sync terminal unknown and releases slot' );
 $claim2 = $store->claim_next( $new_worker );
 verify( is_array( $claim2 ) && $claim2['lease_owner'] !== $claim['lease_owner'], 'recovery enables fresh async claim' );
-verify( $store->renew_job( $async, $claim['lease_owner'] ) === false && $store->yield_job( $async, $claim['lease_owner'], time() ) === false, 'abandoned owner fenced after recovery' );
+verify( $store->renew_job( $async, $claim['lease_owner'], $new_worker ) === false && $store->yield_job( $async, $claim['lease_owner'], time() ) === false, 'abandoned owner fenced after recovery' );
 
 $cancel = submit( 'cancel' );
 $expired = submit( 'expired' );
@@ -127,7 +130,7 @@ $c = $store->claim( $cancel, 'async', $new_worker );
 $e = $store->claim( $expired, 'async', $new_worker );
 $wpdb->query( $wpdb->prepare( "UPDATE $table SET cancel_requested=1 WHERE id=%s", $cancel ) );
 $wpdb->query( $wpdb->prepare( "UPDATE $table SET expires_at=UNIX_TIMESTAMP()-1 WHERE id=%s", $expired ) );
-verify( $store->renew_job( $cancel, $c['lease_owner'] ) === false && $store->renew_job( $expired, $e['lease_owner'] ) === false, 'cancelled or expired claim cannot renew' );
+verify( $store->renew_job( $cancel, $c['lease_owner'], $new_worker ) === false && $store->renew_job( $expired, $e['lease_owner'], $new_worker ) === false, 'cancelled or expired claim cannot renew' );
 expire_lease( $cancel ); expire_lease( $expired );
 verify( $store->recover_abandoned( $new_worker ) === 2, 'recover cancelled and expired processing jobs' );
 verify( row( $cancel )['safe_result'] === 'cancelled_unknown' && row( $cancel )['payload'] === null && row( $cancel )['active_slot'] === null, 'cancelled abandoned job scrubbed' );
@@ -135,6 +138,7 @@ verify( row( $expired )['safe_result'] === 'expired_unknown' && row( $expired )[
 verify( row( $async )['state'] === 'processing' && row( $async )['lease_owner'] === $claim2['lease_owner'], 'recovery does not alter live lease' );
 verify( $store->recover_abandoned( $new_worker ) === 0, 'recovery idempotent' );
 verify( $store->release_worker( $new_worker ) === true && $store->release_worker( $new_worker ) === false, 'worker release ownership checked' );
+verify( $store->renew_job( $async, $claim2['lease_owner'], $new_worker ) === false, 'released worker cannot renew a still-owned async job' );
 
 $wpdb->query( 'SET autocommit=0' );
 try { verify( is_wp_error( $store->acquire_worker() ), 'disabled autocommit refused' ); }

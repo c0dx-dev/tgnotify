@@ -210,8 +210,9 @@ final class C0DX_TGNotify_Queue_Store {
                     return $row;
                 }
                 // Do not keep scanning with a stale worker token.
-                if ( true !== $this->worker_is_current( $worker ) ) {
-                    return null;
+                $current = $this->worker_is_current( $worker );
+                if ( true !== $current ) {
+                    return is_wp_error( $current ) ? $current : null;
                 }
             }
             return null;
@@ -232,7 +233,7 @@ final class C0DX_TGNotify_Queue_Store {
         $args = array_merge( $args, [ $owner, self::LEASE_SECONDS, $id, $mode ] );
         $changed = $this->db->query( $this->db->prepare(
             "UPDATE $this->table j$join SET j.state='processing',j.lease_owner=%s,
-            j.lease_until=UNIX_TIMESTAMP()+%d WHERE j.id=%s AND j.mode=%s AND j.state='pending'
+            j.lease_until=UNIX_TIMESTAMP()+%d WHERE j.id=CAST(%s AS UNSIGNED) AND j.mode=%s AND j.state='pending'
             AND j.active_slot IS NOT NULL AND j.cancel_requested=0
             AND j.next_attempt_at<=UNIX_TIMESTAMP() AND j.expires_at>UNIX_TIMESTAMP()
             AND j.lease_owner IS NULL AND j.lease_until IS NULL", $args
@@ -250,15 +251,39 @@ final class C0DX_TGNotify_Queue_Store {
         return '' !== $this->db->last_error ? self::error( 'database' ) : $row;
     }
 
-    /** Renew immediately before starting another operation. Never renew a revoked/expired job. */
-    public function renew_job( string $id, string $owner ) {
-        if ( ! self::valid_id( $id ) || ! self::valid_owner( $owner ) ) {
+    /** Renew before starting another operation; async also requires the live worker lease. */
+    public function renew_job( string $id, string $owner, ?string $worker = null ) {
+        if ( ! self::valid_id( $id ) || ! self::valid_owner( $owner ) ||
+            ( null !== $worker && ! self::valid_owner( $worker ) ) ) {
             return self::error( 'invalid_lease' );
         }
-        return $this->with_connection( function () use ( $id, $owner ) {
-            return $this->change_owned( 'lease_until=UNIX_TIMESTAMP()+' . self::LEASE_SECONDS,
-                $this->job_condition() . ' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()',
-                [ $id, $owner ], true );
+        return $this->with_connection( function () use ( $id, $owner, $worker ) {
+            if ( null === $worker ) {
+                return $this->change_owned( 'lease_until=UNIX_TIMESTAMP()+' . self::LEASE_SECONDS,
+                    $this->job_condition() . " AND mode='sync' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()",
+                    [ $id, $owner ], true );
+            }
+            $join = " JOIN $this->table w ON w.event_key=%s AND w.source='system'
+                AND w.kind='worker' AND w.state='control' AND w.mode='async'
+                AND w.active_slot IS NULL AND w.lease_owner=%s AND w.lease_until>UNIX_TIMESTAMP()";
+            $where = "j.id=CAST(%s AS UNSIGNED) AND j.mode='async' AND j.state='processing'
+                AND j.active_slot IS NOT NULL AND j.lease_owner=%s AND j.lease_until>UNIX_TIMESTAMP()
+                AND j.cancel_requested=0 AND j.expires_at>UNIX_TIMESTAMP()";
+            $args = [ self::worker_key(), $worker, $id, $owner ];
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table j$join SET j.lease_until=UNIX_TIMESTAMP()+" . self::LEASE_SECONDS .
+                " WHERE $where", $args
+            ) );
+            if ( false === $changed ) {
+                return self::error( 'database' );
+            }
+            if ( 1 === $changed ) {
+                return true;
+            }
+            $found = $this->db->get_var( $this->db->prepare(
+                "SELECT j.id FROM $this->table j$join WHERE $where", $args
+            ) );
+            return '' !== $this->db->last_error ? self::error( 'database' ) : null !== $found;
         } );
     }
 
@@ -320,7 +345,7 @@ final class C0DX_TGNotify_Queue_Store {
                     j.state=CASE WHEN j.cancel_requested=1 OR j.expires_at<=UNIX_TIMESTAMP() OR j.mode='sync'
                         THEN 'terminal' ELSE 'pending' END,
                     j.lease_owner=NULL,j.lease_until=NULL
-                    WHERE j.id=%s AND j.state='processing' AND j.active_slot IS NOT NULL
+                    WHERE j.id=CAST(%s AS UNSIGNED) AND j.state='processing' AND j.active_slot IS NOT NULL
                     AND j.lease_until<=UNIX_TIMESTAMP()", self::worker_key(), $worker, (string) $id
                 ) );
                 if ( false === $changed ) {
@@ -341,7 +366,7 @@ final class C0DX_TGNotify_Queue_Store {
     }
 
     private function job_condition(): string {
-        return "id=%s AND state='processing' AND active_slot IS NOT NULL AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()";
+        return "id=CAST(%s AS UNSIGNED) AND state='processing' AND active_slot IS NOT NULL AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()";
     }
 
     private function worker_is_current( string $owner ) {
@@ -384,7 +409,8 @@ final class C0DX_TGNotify_Queue_Store {
     }
 
     private static function valid_id( string $id ): bool {
-        return 1 === preg_match( '/^[1-9]\d{0,19}$/D', $id );
+        return 1 === preg_match( '/^[1-9]\d{0,19}$/D', $id ) &&
+            ( strlen( $id ) < 20 || strcmp( $id, '18446744073709551615' ) <= 0 );
     }
 
     private static function valid_owner( ?string $owner ): bool {
