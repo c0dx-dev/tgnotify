@@ -14,12 +14,45 @@ final class C0DX_TGNotify_Queue_Schema {
     }
 
     /**
+     * The autocommit flag alone does not detect START TRANSACTION.
+     * Probe a unique savepoint on the actual mysqli session, without committing,
+     * rolling back, changing autocommit, reconnecting or touching other savepoints.
+     * Outside a transaction the savepoint does not survive the statement (1305).
+     * Unknown connections or unexpected errors fail closed.
+     */
+    public static function transaction_boundary(): bool {
+        global $wpdb;
+        $db = $wpdb->dbh;
+        if ( ! $db instanceof mysqli ) { return false; }
+        try {
+            $result = @mysqli_query( $db, 'SELECT @@autocommit' );
+            if ( ! $result instanceof mysqli_result ) { return false; }
+            $row = $result->fetch_row();
+            $result->free();
+            if ( 1 !== (int) ( $row[0] ?? 0 ) ) { return false; }
+            $name = 'tgnotify_probe_' . bin2hex( random_bytes( 16 ) );
+            if ( true !== @mysqli_query( $db, 'SAVEPOINT ' . $name ) ) { return false; }
+            try {
+                if ( true === @mysqli_query( $db, 'RELEASE SAVEPOINT ' . $name ) ) {
+                    return false;
+                }
+                return 1305 === mysqli_errno( $db );
+            } catch ( mysqli_sql_exception $e ) {
+                return 1305 === (int) $e->getCode();
+            }
+        } catch ( Throwable $e ) {
+            return false;
+        }
+    }
+
+    /**
      * Run at a schema lifecycle boundary, outside other plugins' transactions.
      * A version marker is not a substitute for checking the actual schema.
      * Return true or a safe WP_Error; never drop or truncate an existing table.
      */
     public static function ensure() {
         global $wpdb;
+        if ( ! self::transaction_boundary() ) { return self::error( 'transaction' ); }
         $table = self::table_name();
         if ( strlen( $table ) > 64 || ! preg_match( '/^[A-Za-z0-9_]+$/D', $table ) ) {
             return self::error( 'invalid_table' );

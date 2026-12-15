@@ -116,4 +116,25 @@ verify(C0DX_TGNotify_Queue_Lifecycle::prepare() instanceof C0DX_TGNotify_Queue_S
     wp_next_scheduled(C0DX_TGNotify_Queue_Cron::HOOK)===$event->timestamp,'repeated preparation preserves existing schedule');
 verify(row($active)['payload']!==null,'preparation preserves durable queue');
 wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);
+
+// An explicit foreign transaction can retain @@autocommit=1.
+verify(C0DX_TGNotify_Queue_Schema::transaction_boundary(),'autocommit session accepted');
+$wpdb->query('START TRANSACTION');
+verify((int)$wpdb->get_var('SELECT @@autocommit')===1,'explicit transaction retains autocommit flag');
+verify(!C0DX_TGNotify_Queue_Schema::transaction_boundary(),'empty explicit transaction rejected');
+$wpdb->query("UPDATE $table SET cancel_requested=1 WHERE id=CAST(" . $active . " AS UNSIGNED)");
+$wpdb->query('SAVEPOINT foreign_savepoint');
+verify(!C0DX_TGNotify_Queue_Schema::transaction_boundary(),'transaction with writes rejected');
+$r=C0DX_TGNotify_Queue_Schema::ensure();
+verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_schema_transaction','schema lifecycle refuses foreign transaction');
+$r=$store->admit_configured(hash('sha256','foreign-txn'),'cf7','submission','sync','Sample','HTML');
+verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_queue_transaction','admission refuses foreign transaction');
+verify(is_wp_error($store->acquire_worker()),'worker acquisition refuses foreign transaction');
+verify(false!==$wpdb->query('ROLLBACK TO SAVEPOINT foreign_savepoint'),'foreign savepoint preserved');
+$wpdb->query('ROLLBACK');
+verify((int)row($active)['cancel_requested']===0,'foreign write was not implicitly committed');
+verify(C0DX_TGNotify_Queue_Schema::transaction_boundary(),'normal operation restored after rollback');
+$wpdb->query('SET autocommit=0');
+verify(!C0DX_TGNotify_Queue_Schema::transaction_boundary(),'disabled autocommit rejected');
+$wpdb->query('SET autocommit=1');
 echo "Maintenance checks passed: $checks\n";

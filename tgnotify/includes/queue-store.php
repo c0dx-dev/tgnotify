@@ -43,6 +43,7 @@ final class C0DX_TGNotify_Queue_Store {
             return self::error( 'invalid_event' );
         }
         if ( ! self::valid_owner( $fingerprint ) ) { return self::error( 'invalid_fingerprint' ); }
+        if ( ! C0DX_TGNotify_Queue_Schema::transaction_boundary() ) { return self::error( 'transaction' ); }
         $payload = self::encode_payload( $source, $kind, $text, $parse_mode, $chats, $context, $fingerprint );
         if ( is_wp_error( $payload ) ) {
             return $payload;
@@ -647,11 +648,7 @@ final class C0DX_TGNotify_Queue_Store {
         }
         $previous = $this->db->suppress_errors( true );
         try {
-            $autocommit = $this->db->get_var( 'SELECT @@autocommit' );
-            if ( '' !== $this->db->last_error || null === $autocommit ) {
-                return self::error( 'database' );
-            }
-            if ( 1 !== (int) $autocommit ) {
+            if ( ! C0DX_TGNotify_Queue_Schema::transaction_boundary() ) {
                 return self::error( 'transaction' );
             }
             return $operation();
