@@ -47,6 +47,24 @@ if (!defined('ABSPATH')) { define('ABSPATH',__DIR__.'/'); }
 require ABSPATH.'wp-settings.php';
 PHP
 php tests/queue-schema.php
+if [ -n "${TGNOTIFY_CF7_VERSION:-}" ]; then
+  test "$#" -eq 2
+  php -r 'if (PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION !== getenv("TGNOTIFY_CF7_PHP")) { throw new RuntimeException("Unexpected PHP version"); }'
+  curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/contact-form-7.$TGNOTIFY_CF7_VERSION.zip" -o "$work/cf7.zip"
+  unzip -q "$work/cf7.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+  if ! bash tools/build-package.sh > "$work/package.log" 2>&1; then
+    cat "$work/package.log"
+    exit 1
+  fi
+  unzip -q build/tgnotify.zip -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+  php tests/cf7-install.php
+  php tests/cf7-real.php setup
+  # CF7 keeps one submission singleton per request: fresh processes, no reset by reflection.
+  for scenario in success repeat skip invalid acceptance spam abort mail-failed excluded disabled markdown async oversize; do
+    php tests/cf7-real.php "$scenario"
+  done
+  exit 0
+fi
 if [ "$#" -gt 2 ]; then
   wc_version="$3"
   curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/woocommerce.$wc_version.zip" -o "$work/wc.zip"

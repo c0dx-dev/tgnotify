@@ -31,10 +31,12 @@ The plugin supports multiple named recipients, configurable message templates, H
 - PHP 8.0+ (a maintained PHP release is recommended)
 - MySQL 5.7+ or compatible MariaDB with InnoDB and the standard WordPress mysqli connection; MariaDB 10.6 and 10.11 are tested
 - WooCommerce 10.x or newer as the target for order notifications
-- Contact Form 7 for form notifications
+- Contact Form 7 6.1 or newer as the target for form notifications
 - Outbound HTTPS access to `https://api.telegram.org` through the WordPress HTTP API
 
 WooCommerce compatibility has been verified on 10.3.0 and 11.3.2 with CPT and HPOS. Theoretical compatibility may extend down to 9.3 based on source review, but WooCommerce 9.x is not tested or officially supported. Versions below the target are not deliberately blocked. Use an up-to-date release compatible with your WordPress and PHP versions.
+
+Contact Form 7 5.7 and newer may theoretically work based on review of the integration interfaces; versions below 6.1 are not officially supported or deliberately blocked. Actual CF7 integration verification is in progress.
 
 The minimum versions above apply to TGNotify itself. WordPress, WooCommerce and Contact Form 7 releases may have higher requirements; check the requirements of the installed versions. A successful CF7 mail-sent event is not proof of actual email delivery. TGNotify does not change CF7's validation or mail handling.
 
