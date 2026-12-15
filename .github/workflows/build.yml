@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - 'feature/**'
   workflow_dispatch:
 
 permissions:
@@ -24,25 +23,21 @@ jobs:
           set -euo pipefail
           php -v
           php -l tgnotify/tgnotify.php
+          php -l tgnotify/updater.php
+          php tests/updater.php
           test ! -e tgnotify/telegram_notify_enhanced.php
           grep -Eq '^ \* Plugin Name:[[:space:]]+c0dx: TGNotify$' tgnotify/tgnotify.php
           grep -Eq '^ \* Author:[[:space:]]+c0dx$' tgnotify/tgnotify.php
           grep -Eq '^ \* Text Domain:[[:space:]]+tgnotify$' tgnotify/tgnotify.php
           grep -Eq '^ \* Update URI:[[:space:]]+https://github\.com/c0dx-dev/tgnotify$' tgnotify/tgnotify.php
           grep -Eq '^class C0DX_TGNotify \{' tgnotify/tgnotify.php
-          if grep -En 'TN_Telegram_Notify_Enhanced|TN_TELEGRAM_|TN_KEEP_EXISTING|tn_enh_|tn-enh-|(^|[^a-zA-Z0-9])tn_[a-z]|telegram-notify|telegram_notify_enhanced\.php|Telegram Notify Enhanced' tgnotify/tgnotify.php tgnotify/about.html README.md README.ru.md; then
+          if grep -En 'TN_Telegram_Notify_Enhanced|TN_TELEGRAM_|TN_KEEP_EXISTING|tn_enh_|tn-enh-|(^|[^a-zA-Z0-9])tn_[a-z]|telegram-notify|telegram_notify_enhanced\.php|Telegram Notify Enhanced' tgnotify/tgnotify.php tgnotify/updater.php tgnotify/about.html README.md README.ru.md; then
             echo "Unexpected legacy identifiers"
             exit 1
           fi
       - name: Create installable ZIP
         shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build/tgnotify
-          cp tgnotify/tgnotify.php tgnotify/about.html tgnotify/.htaccess LICENSE build/tgnotify/
-          (cd build && zip -q -r tgnotify.zip tgnotify)
-          unzip -t build/tgnotify.zip
-          diff -u <(printf '%s\n' 'tgnotify/' 'tgnotify/.htaccess' 'tgnotify/LICENSE' 'tgnotify/about.html' 'tgnotify/tgnotify.php' | sort) <(unzip -Z1 build/tgnotify.zip | sort)
+        run: bash tools/build-package.sh
       - name: Upload installable ZIP
         uses: actions/upload-artifact@v7.0.2
         with:
