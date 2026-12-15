@@ -4,7 +4,7 @@
  * Plugin URI:  https://github.com/c0dx-dev/tgnotify
  * Update URI:  https://github.com/c0dx-dev/tgnotify
  * Description: Sends WooCommerce order and Contact Form 7 submission notifications to Telegram. Supports message templates with placeholders, multiple chat IDs, parse mode selection (HTML / MarkdownV2), asynchronous dispatching, i18n, and customization filters. Compatible with WP 6+ and PHP 8+.
- * Version:     2.3.0
+ * Version:     2.3.1-beta.1
  * Requires at least: 6.8
  * Requires PHP: 8.0
  * Author:      c0dx

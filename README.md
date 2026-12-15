@@ -4,7 +4,7 @@
 
 A WordPress plugin for sending WooCommerce order notifications and Contact Form 7 submissions to Telegram.
 
-Current plugin version: **2.3.0**.
+Current plugin version: **2.3.1-beta.1** (pre-release for testing; not a stable release).
 
 The plugin supports multiple named recipients, configurable message templates, HTML and MarkdownV2 formatting, background delivery, retries, test sends and compact diagnostics.
 
