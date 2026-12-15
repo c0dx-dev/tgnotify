@@ -165,12 +165,11 @@ trait C0DX_TGNotify_Settings {
     }
 
     public function sanitize_bot_token( $value ): string {
-        if ( '__TGNOTIFY_KEEP_EXISTING__' === $value ) {
+        if ( '__TGNOTIFY_KEEP_EXISTING__' === $value || ! is_string( $value ) ) {
             return (string) get_option( $this->option_prefix . 'bot_token', '' );
         }
 
-        $value = is_string( $value ) ? trim( $value ) : '';
-        return preg_replace( '/[^0-9A-Za-z:_-]/', '', $value );
+        return preg_replace( '/[^0-9A-Za-z:_-]/', '', trim( $value ) );
     }
 
     private function sanitize_single_chat_id( $value ): string {
@@ -214,11 +213,15 @@ trait C0DX_TGNotify_Settings {
     }
 
     public function sanitize_chat_recipients( $value ): array {
-        // WordPress may sanitize twice when the option is first added.
-        if ( is_array( $value ) && 1 === ( $value['version'] ?? null ) ) {
-            $value = $value['recipients'] ?? [];
+        // Missing/malformed submissions are not an explicit empty address book.
+        if ( ! is_array( $value ) || ( array_key_exists( 'version', $value ) &&
+            ( 1 !== $value['version'] || ! is_array( $value['recipients'] ?? null ) ) ) ) {
+            $value = $this->get_chat_recipients();
+        } elseif ( 1 === ( $value['version'] ?? null ) ) {
+            // WordPress may sanitize twice when the option is first added.
+            $value = $value['recipients'];
         }
-        return C0DX_TGNotify_Recipient_Routing::saved_book( is_array( $value ) ? $value : [] );
+        return C0DX_TGNotify_Recipient_Routing::saved_book( $value );
     }
 
     private function get_chat_recipients(): array {

@@ -63,6 +63,7 @@ trait C0DX_TGNotify_Admin {
     }
 
     public function render_bot_token_field() {
+        if ( ! current_user_can( 'manage_options' ) ) { return; }
         $option_name = $this->option_prefix . 'bot_token';
         $value = (string) get_option( $option_name, '' );
 
@@ -83,6 +84,11 @@ trait C0DX_TGNotify_Admin {
                 esc_attr( $value ),
                 esc_html__( 'Token от BotFather, например 123456:ABC-DEF...', 'tgnotify' )
             );
+            echo '<p><button type="button" class="button" id="tgnotify-token-toggle" aria-controls="tgnotify-bot-token" aria-pressed="false" hidden>' .
+                esc_html__( 'Show token', 'tgnotify' ) . '</button> ' .
+                '<button type="button" class="button" id="tgnotify-token-copy" hidden>' .
+                esc_html__( 'Copy token', 'tgnotify' ) . '</button> ' .
+                '<span id="tgnotify-token-feedback" role="status" aria-live="polite"></span></p>';
         }
 
         echo '<p class="description">' .
@@ -540,6 +546,38 @@ trait C0DX_TGNotify_Admin {
                                 closeModal();
                             }
                         } );
+
+                        var $token = $( '#tgnotify-bot-token' );
+                        var $tokenToggle = $( '#tgnotify-token-toggle' );
+                        var $tokenCopy = $( '#tgnotify-token-copy' );
+                        var $tokenFeedback = $( '#tgnotify-token-feedback' );
+                        if ( $token.length && ! $token.prop( 'disabled' ) && $tokenToggle.length ) {
+                            var showToken = <?php echo wp_json_encode( __( 'Show token', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                            var hideToken = <?php echo wp_json_encode( __( 'Hide token', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                            var copied = <?php echo wp_json_encode( __( 'Token copied.', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                            var copyFailed = <?php echo wp_json_encode( __( 'Could not copy the token. Show it and copy it manually.', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                            var emptyToken = <?php echo wp_json_encode( __( 'No token to copy.', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                            $tokenToggle.add( $tokenCopy ).prop( 'hidden', false );
+                            $tokenToggle.on( 'click', function() {
+                                var show = $token.attr( 'type' ) === 'password';
+                                $token.attr( 'type', show ? 'text' : 'password' );
+                                $tokenToggle.attr( 'aria-pressed', show ? 'true' : 'false' ).text( show ? hideToken : showToken );
+                                $tokenFeedback.text( '' );
+                            } );
+                            $tokenCopy.on( 'click', function() {
+                                var value = $token.val() || '';
+                                if ( ! value ) { $tokenFeedback.text( emptyToken ); return; }
+                                if ( navigator.clipboard && typeof navigator.clipboard.writeText === 'function' ) {
+                                    navigator.clipboard.writeText( value ).then(
+                                        function() { $tokenFeedback.text( copied ); },
+                                        function() { $tokenFeedback.text( copyFailed ); }
+                                    );
+                                } else {
+                                    $tokenFeedback.text( copyFailed );
+                                }
+                            } );
+                            $token.on( 'input', function() { $tokenFeedback.text( '' ); } );
+                        }
 
                         var $recipientList = $( '#tgnotify-chat-recipient-list' );
                         var $feedback = $( '#tgnotify-chat-ids-feedback' );

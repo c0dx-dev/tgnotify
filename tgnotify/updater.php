@@ -136,7 +136,11 @@ final class C0DX_TGNotify_Updater {
     private static function status_message( array $status ): string {
         switch ( $status['state'] ) {
             case 'available':
-                return sprintf( __( 'Update available: %s.', 'tgnotify' ), $status['version'] );
+                $message = sprintf( __( 'Update available: %s.', 'tgnotify' ), $status['version'] );
+                if ( ! self::native_offer_available( $status['version'] ) ) {
+                    $message .= ' ' . __( 'GitHub reports a newer release, but WordPress has not offered the update. Check access to WordPress.org and refresh the update check.', 'tgnotify' );
+                }
+                return $message;
             case 'current':
                 return __( 'No newer version is available on this channel.', 'tgnotify' );
             case 'incompatible':
@@ -217,12 +221,32 @@ final class C0DX_TGNotify_Updater {
         return $candidate;
     }
 
-    /** Never offer a previously cached testing update after switching channels. */
+    /** Read the actual installed header, not a loaded constant or cached plugin list. */
+    private static function is_newer( $version ): bool {
+        $installed = self::installed_version();
+        return is_string( $version ) && preg_match( self::TAG, 'v' . $version ) &&
+            '' !== $installed && version_compare( $version, $installed, '>' );
+    }
+
+    /** Separate GitHub's result from a valid native WordPress update offer. */
+    public static function native_offer_available( string $version ): bool {
+        $updates = get_site_transient( 'update_plugins' );
+        $item = $updates->response[ self::PLUGIN ] ?? null;
+        return is_object( $item ) && $version === ( $item->new_version ?? null ) &&
+            self::is_newer( $version ) && self::channel() === ( $item->tgnotify_channel ?? null ) &&
+            ! ( 'stable' === self::channel() && ! empty( $item->tgnotify_prerelease ) ) &&
+            self::compatible( (array) $item ) &&
+            self::URI . '/releases/download/v' . $version . '/tgnotify.zip' === ( $item->package ?? null ) &&
+            is_string( $item->tgnotify_digest ?? null ) && preg_match( '/^[a-f0-9]{64}$/D', $item->tgnotify_digest );
+    }
+
+    /** Never offer a cached update after switching channels or installing a newer version. */
     public static function filter_cached( $updates ) {
         if ( is_object( $updates ) && isset( $updates->response[ self::PLUGIN ] ) ) {
             $item = $updates->response[ self::PLUGIN ];
             if ( ! is_object( $item ) || self::channel() !== ( $item->tgnotify_channel ?? null ) ||
-                ( 'stable' === self::channel() && ! empty( $item->tgnotify_prerelease ) ) || ! self::compatible( (array) $item ) ) {
+                ( 'stable' === self::channel() && ! empty( $item->tgnotify_prerelease ) ) || ! self::compatible( (array) $item ) ||
+                ! self::is_newer( $item->new_version ?? null ) ) {
                 unset( $updates->response[ self::PLUGIN ] );
             }
         }
@@ -257,6 +281,9 @@ final class C0DX_TGNotify_Updater {
             self::URI . '/releases/download/v' . $item->new_version . '/tgnotify.zip' !== $package ||
             ( 'stable' === self::channel() && str_contains( $item->new_version, '-' ) ) ) {
             return new WP_Error( 'tgnotify_update_metadata', __( 'TGNotify update metadata is missing or invalid. Check for updates again.', 'tgnotify' ) );
+        }
+        if ( ! self::is_newer( $item->new_version ) ) {
+            return new WP_Error( 'tgnotify_update_stale', __( 'TGNotify update is no longer newer than the installed version. Check for updates again.', 'tgnotify' ) );
         }
         if ( is_wp_error( $reply ) ) {
             return $reply;
@@ -296,6 +323,9 @@ final class C0DX_TGNotify_Updater {
             ! preg_match( '/^\s*\*\s*Requires PHP:\s*([^\r\n]+)$/m', $header, $php ) ||
             trim( $php[1] ) !== ( $item->requires_php ?? null ) ) {
             return new WP_Error( 'tgnotify_update_package', __( 'The TGNotify update package has an unexpected structure or version.', 'tgnotify' ) );
+        }
+        if ( ! self::is_newer( $item->new_version ) ) {
+            return new WP_Error( 'tgnotify_update_stale', __( 'TGNotify update is no longer newer than the installed version. Check for updates again.', 'tgnotify' ) );
         }
         return $source;
     }

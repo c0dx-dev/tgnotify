@@ -58,7 +58,16 @@ wp_set_current_user((int)get_users(['role'=>'administrator','fields'=>'ID','numb
 // Test-only transport is installed before activation or any update checks.
 $requests=[];$downloaded=0;$replies=[];
 $expectedUrl='';$candidateVersion='';
-add_filter('pre_http_request',static function($pre,$args,$url)use(&$requests,&$downloaded,&$replies,&$expectedUrl,$zip){
+$wporgCode=503;$githubRelease=null;$wporgChecks=0;$githubChecks=0;
+add_filter('pre_http_request',static function($pre,$args,$url)use(&$requests,&$downloaded,&$replies,&$expectedUrl,$zip,&$wporgCode,&$githubRelease,&$wporgChecks,&$githubChecks){
+    if(str_starts_with($url,'https://api.wordpress.org/plugins/update-check/')){
+        ++$wporgChecks;
+        return ['response'=>['code'=>$wporgCode],'body'=>json_encode(['plugins'=>new stdClass(),'translations'=>[],'no_update'=>new stdClass()]),'headers'=>[]];
+    }
+    if(str_starts_with($url,'https://api.github.com/repos/c0dx-dev/tgnotify/releases')&&is_array($githubRelease)){
+        ++$githubChecks;
+        return ['response'=>['code'=>200],'body'=>json_encode([$githubRelease]),'headers'=>[]];
+    }
     if(str_starts_with($url,'https://api.telegram.org/')){
         $requests[]=report_http($args);return array_shift($replies)??accepted();
     }
@@ -111,6 +120,20 @@ $item=(object)['id'=>'https://github.com/c0dx-dev/tgnotify','slug'=>'tgnotify','
     'new_version'=>$candidateVersion,'url'=>'https://github.com/c0dx-dev/tgnotify','package'=>$expectedUrl,
     'requires'=>'6.8','requires_php'=>'8.0','tgnotify_digest'=>hash_file('sha256',$zip),
     'tgnotify_channel'=>'testing','tgnotify_prerelease'=>str_contains($candidateVersion,'-')];
+$githubRelease=['tag_name'=>'v'.$candidateVersion,'draft'=>false,'prerelease'=>str_contains($candidateVersion,'-'),
+    'published_at'=>'2026-01-01','assets'=>[['name'=>'tgnotify.zip','state'=>'uploaded','digest'=>'sha256:'.hash_file('sha256',$zip),
+    'label'=>'wp=6.8;php=8.0','browser_download_url'=>$expectedUrl]]];
+delete_site_transient('tgnotify_update_testing_v2');
+delete_site_transient('update_plugins');
+$offer=C0DX_TGNotify_Updater::check(false,get_plugin_data($path,false,false),$base);
+verify(is_array($offer)&&$githubChecks===1,'actual WordPress updater reads available GitHub release');
+wp_update_plugins();
+verify($wporgChecks>0&&C0DX_TGNotify_Updater::status(get_plugin_data($path,false,false)['Version'])['state']==='available'
+    &&!C0DX_TGNotify_Updater::native_offer_available($candidateVersion),'WP.org refusal leaves GitHub available but native offer missing');
+$wporgCode=200;
+delete_site_transient('update_plugins');
+wp_update_plugins();
+verify(C0DX_TGNotify_Updater::native_offer_available($candidateVersion)&&$githubChecks===1,'normal WP.org response restores native offer using cached GitHub metadata');
 function offer_update(object $item): void{
     global $base,$path;
     set_site_transient('update_plugins',(object)['last_checked'=>time(),'checked'=>[$base=>get_plugin_data($path,false,false)['Version']],

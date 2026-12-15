@@ -2,6 +2,8 @@
 define( 'ABSPATH', __DIR__ );
 define( 'DAY_IN_SECONDS', 86400 );
 $wp_version = '7.0';
+$installed_version = '2.3.0';
+function get_file_data( $file, $headers ) { global $installed_version; return [ 'version' => $installed_version ]; }
 $plugin_dir = getenv( 'TGNOTIFY_TEST_PLUGIN_DIR' ) ?: __DIR__ . '/../tgnotify';
 require $plugin_dir . '/updater.php';
 function ensure( $condition, string $message ): void {
@@ -76,6 +78,17 @@ $download_contents = 'test ZIP bytes';
 $item = (object) array_merge( $result, [ 'new_version' => '2.3.1', 'tgnotify_digest' => hash( 'sha256', $download_contents ) ] );
 $transients['update_plugins'] = (object) [ 'response' => [ $plugin => $item ] ];
 $extra = [ 'plugin' => $plugin, 'action' => 'update' ];
+ensure( C0DX_TGNotify_Updater::native_offer_available( '2.3.1' ), 'native offer matches GitHub candidate' );
+ensure( ! C0DX_TGNotify_Updater::native_offer_available( '2.3.2' ), 'unrelated cached offer does not prove availability' );
+foreach ( [ '2.3.1', '3.0.0' ] as $installed_version ) {
+    $fixture = (object) [ 'response' => [ $plugin => $item, 'other/plugin.php' => (object) [ 'new_version' => '5.0' ] ] ];
+    $filtered = C0DX_TGNotify_Updater::filter_cached( $fixture );
+    ensure( ! isset( $filtered->response[$plugin] ) && isset( $filtered->response['other/plugin.php'] ), 'stale offer removed without altering other updates' );
+    ensure( ! C0DX_TGNotify_Updater::native_offer_available( '2.3.1' ), 'stale native offer not available' );
+    $refused = C0DX_TGNotify_Updater::download( false, $item->package, null, $extra );
+    ensure( is_wp_error( $refused ) && $refused->code === 'tgnotify_update_stale', 'stale download refused' );
+}
+$installed_version = '2.3.0';
 $verified = C0DX_TGNotify_Updater::download( false, $item->package, null, $extra );
 ensure( is_string( $verified ) && file_get_contents( $verified ) === $download_contents, 'matching digest' ); unlink( $verified );
 $download_contents = 'corrupt';
@@ -92,6 +105,10 @@ class Mock_Filesystem {
 }
 $wp_filesystem = new Mock_Filesystem();
 ensure( '/tmp/tgnotify/' === C0DX_TGNotify_Updater::validate_source( '/tmp/tgnotify/', '', null, $extra ), 'valid package source' );
+$installed_version = '2.3.1';
+$refused = C0DX_TGNotify_Updater::validate_source( '/tmp/tgnotify/', '', null, $extra );
+ensure( is_wp_error( $refused ) && $refused->code === 'tgnotify_update_stale', 'recheck installed header after download' );
+$installed_version = '2.3.0';
 ensure( is_wp_error( C0DX_TGNotify_Updater::validate_source( '/tmp/wrong/', '', null, $extra ) ), 'wrong package root' );
 ensure( is_wp_error( C0DX_TGNotify_Updater::validate_source( '/tmp/wrong/', '', null, $bulk_extra ) ), 'bulk update without action still checks source' );
 $wp_filesystem->header = str_replace( '2.3.1', '2.3.0', $wp_filesystem->header );

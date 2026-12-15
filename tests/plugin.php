@@ -82,6 +82,13 @@ foreach ( [ 'bot_token', 'chat_recipients', 'parse_mode', 'send_async', 'enable_
     expect( ($GLOBALS['settings']['tgnotify_' . $name][0] ?? '') === 'tgnotify_settings', 'registered option ' . $name );
 }
 expect( $plugin->sanitize_bot_token( '__TGNOTIFY_KEEP_EXISTING__' ) === 'TEST:FAKE', 'keep existing token' );
+expect( $plugin->sanitize_bot_token( null ) === 'TEST:FAKE', 'omitted token is preserved' );
+expect( $plugin->sanitize_bot_token( [] ) === 'TEST:FAKE', 'malformed token is preserved' );
+expect( $plugin->sanitize_bot_token( '' ) === '', 'explicit token removal still allowed' );
+$GLOBALS['allowed'] = false;
+ob_start(); $plugin->render_bot_token_field(); $token_markup = ob_get_clean();
+expect( '' === $token_markup, 'token renderer denies unauthorized access' );
+$GLOBALS['allowed'] = true;
 expect( $plugin->sanitize_bot_token( ' 123:Ab-c_! ' ) === '123:Ab-c_', 'token normalization' );
 expect( $plugin->sanitize_chat_ids( "101, -1001234567890; @sample_channel\n101\ninvalid" ) === "101\n-1001234567890\n@sample_channel", 'chat normalization' );
 $rows = $plugin->sanitize_chat_recipients( [
@@ -95,6 +102,9 @@ expect( $rows === [ 'version' => 1, 'recipients' => [
     [ 'id' => '-1001234567890', 'label' => 'Group', 'wc' => false, 'cf7' => true ],
 ] ], 'canonical named recipients' );
 expect( $plugin->sanitize_chat_recipients( $rows ) === $rows, 'idempotent sanitization' );
+$GLOBALS['options']['tgnotify_chat_recipients'] = $rows;
+expect( $plugin->sanitize_chat_recipients( null ) === $rows, 'omitted book preserved' );
+expect( $plugin->sanitize_chat_recipients( ['version'=>99,'recipients'=>[]] ) === $rows, 'malformed envelope preserved' );
 expect( false === get_option( 'tgnotify_chat_ids' ), 'no legacy option side effects' );
 $GLOBALS['options']['tgnotify_chat_recipients'] = $rows;
 expect( invoke( 'get_configured_chat_ids' ) === [ '101', '-1001234567890' ], 'effective recipients' );

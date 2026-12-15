@@ -248,6 +248,19 @@ verify(counts()['count']===0,'authorized actual admin clear cancels queue');
 // Real Settings API sanitation, no stale legacy fallback on explicit removal.
 require_once ABSPATH . 'wp-admin/includes/template.php';
 $plugin->register_settings();
+$admin_id=get_current_user_id();
+$subscriber=wp_insert_user(['user_login'=>'tgnotify-fixture-subscriber','user_pass'=>'synthetic-fixture','role'=>'subscriber']);
+verify(!is_wp_error($subscriber),'subscriber fixture created');
+wp_set_current_user($subscriber);
+ob_start();$plugin->render_bot_token_field();$token_markup=ob_get_clean();
+verify($token_markup===''&&!current_user_can('manage_options'),'unauthorized token renderer discloses nothing');
+wp_set_current_user($admin_id);
+ob_start();$plugin->render_bot_token_field();$token_markup=ob_get_clean();
+verify(str_contains($token_markup,'type="password"')&&str_contains($token_markup,'id="tgnotify-token-toggle"')&&str_contains($token_markup,'id="tgnotify-token-copy"'),'authorized saved token initially masked with explicit controls');
+update_option('tgnotify_bot_token',null);
+verify(get_option('tgnotify_bot_token')==='123456:FakeSecret','omitted token preserves saved value');
+update_option('tgnotify_bot_token',['invalid']);
+verify(get_option('tgnotify_bot_token')==='123456:FakeSecret','malformed token does not erase saved value');
 update_option('tgnotify_cf7_enabled_forms',"7\n8");
 ob_start();$plugin->render_cf7_forms_field();$missing_form_markup=ob_get_clean();
 verify(!str_contains($missing_form_markup,'name="tgnotify_cf7_enabled_forms'),'inactive CF7 field omitted');
@@ -266,6 +279,10 @@ verify($book===['version'=>1,'recipients'=>[
     ['id'=>'303','label'=>'Disabled','wc'=>false,'cf7'=>false],
 ]],'actual Settings API saves canonical flags');
 verify(get_option('tgnotify_chat_ids')==='999','canonical save does not rewrite legacy list');
+update_option('tgnotify_chat_recipients',null);
+verify(get_option('tgnotify_chat_recipients')===$book,'omitted book preserves canonical assignments');
+update_option('tgnotify_chat_recipients',['version'=>99,'recipients'=>[]]);
+verify(get_option('tgnotify_chat_recipients')===$book,'malformed envelope preserves canonical assignments');
 ob_start();
 $plugin->render_chat_ids_field();
 $markup=ob_get_clean();
