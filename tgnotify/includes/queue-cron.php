@@ -31,6 +31,11 @@ final class C0DX_TGNotify_Queue_Cron {
         return $event && self::valid( $event ) ? true : self::error();
     }
 
+    public static function is_scheduled(): bool {
+        $event = wp_get_scheduled_event( self::HOOK );
+        return $event && self::valid( $event );
+    }
+
     private static function valid( $event ): bool {
         return self::SCHEDULE === $event->schedule && self::INTERVAL === (int) $event->interval;
     }

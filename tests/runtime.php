@@ -1,0 +1,235 @@
+<?php
+if ( PHP_SAPI !== 'cli' || getenv( 'TGNOTIFY_DB_TEST' ) !== '1' ) { exit( 1 ); }
+require getenv( 'TGNOTIFY_WP_ROOT' ) . '/wp-load.php';
+// These are producer fixtures, not a real WooCommerce/CF7 lifecycle test.
+if ( ! in_array( '--without-wc', $argv, true ) ) {
+    class WC_Order {
+        public array $meta = [];
+        public string $status = 'pending';
+        public int $meta_saves = 0;
+        public function get_id() { return 42; }
+        public function get_status() { return $this->status; }
+        public function get_items() { return [ new Test_Item() ]; }
+        public function get_formatted_order_total() { return '<span>25.00 USD</span>'; }
+        public function get_formatted_billing_full_name() { return 'Sample & Co'; }
+        public function get_billing_first_name() { return 'Sample'; }
+        public function get_billing_last_name() { return 'Customer'; }
+        public function get_billing_phone() { return '5550100'; }
+        public function get_billing_email() { return 'customer@example.test'; }
+        public function get_total() { return '25.00'; }
+        public function get_currency() { return 'USD'; }
+        public function get_edit_order_url() { return 'https://example.test/wp-admin/order/42'; }
+        public function get_meta( $key, $single ) { return $this->meta[$key] ?? ''; }
+        public function update_meta_data( $key, $value ) { $this->meta[$key] = $value; }
+        public function delete_meta_data( $key ) { unset( $this->meta[$key] ); }
+        public function save_meta_data() { ++$this->meta_saves; }
+    }
+    class Test_Item {
+        public function get_quantity() { return 2; }
+        public function get_name() { return 'Sample product'; }
+    }
+    function wc_get_order( $id ) { return $id === 42 ? $GLOBALS['order'] : null; }
+    function wc_price( $total, $args ) { return number_format( $total, 2 ) . ' ' . $args['currency']; }
+}
+if ( ! in_array( '--without-cf7', $argv, true ) ) {
+    class WPCF7_Submission {
+        public static ?self $instance = null;
+        public array $data = [];
+        public static function get_instance() { return self::$instance; }
+        public function get_posted_data() { return $this->data; }
+    }
+}
+class Test_Form {
+    public function id() { return 7; }
+    public function title() { return 'Sample form'; }
+}
+
+require __DIR__ . '/../tgnotify/tgnotify.php';
+$plugin = new C0DX_TGNotify();
+$checks = 0;
+function verify( bool $ok, string $label ): void {
+    global $checks;
+    if ( ! $ok ) { throw new RuntimeException( $label ); }
+    ++$checks;
+    echo "PASS: $label\n";
+}
+function call_private( string $name, ...$args ) {
+    global $plugin;
+    $method = new ReflectionMethod( $plugin, $name );
+    if ( PHP_VERSION_ID < 80100 ) { $method->setAccessible( true ); }
+    return $method->invoke( $plugin, ...$args );
+}
+global $wpdb;
+$table = C0DX_TGNotify_Queue_Schema::table_name();
+$wpdb->query("DELETE FROM $table");
+delete_transient('tgnotify_queue'); delete_transient('tgnotify_queue_lock');
+delete_transient('tgnotify_schedule_repair_v1');
+wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);
+update_option('tgnotify_bot_token','123456:FakeSecret');
+update_option('tgnotify_chat_recipients',[
+    ['id'=>'101','label'=>'Woo','wc'=>true,'cf7'=>false],
+    ['id'=>'202','label'=>'CF7','wc'=>false,'cf7'=>true],
+    ['id'=>'303','label'=>'Both','wc'=>true,'cf7'=>true],
+]);
+update_option('tgnotify_chat_ids','999');
+update_option('tgnotify_enable_wc_notifications',true);
+update_option('tgnotify_enable_cf7_notifications',true);
+update_option('tgnotify_cf7_enabled_forms','');
+update_option('tgnotify_send_async',false);
+update_option('tgnotify_parse_mode','HTML');
+$requests=[];$responses=[];
+add_filter('pre_http_request',static function($pre,$args,$url){
+    global $requests,$responses;
+    if(!str_starts_with($url,'https://api.telegram.org/')){return new WP_Error('offline','Offline');}
+    $requests[]=['body'=>json_decode($args['body'],true),'url'=>$url,'args'=>$args];
+    return array_shift($responses) ?? ['response'=>['code'=>200],'body'=>'{"ok":true,"result":{"message_id":1}}','headers'=>[]];
+},PHP_INT_MAX,3);
+function chats(): array {global $requests;return array_column(array_column($requests,'body'),'chat_id');}
+function counts(): array {return call_private('get_queue_status_overview');}
+function submission(): void {
+    WPCF7_Submission::$instance=new WPCF7_Submission();
+    WPCF7_Submission::$instance->data=['name'=>'Sample & Co','choice'=>['A','B'],'_internal'=>'hidden'];
+}
+function stored_job(string $source,string $kind): array {
+    global $wpdb,$table;
+    return $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE source=%s AND kind=%s ORDER BY id DESC LIMIT 1",$source,$kind),ARRAY_A);
+}
+$plugin->maybe_repair_queue_schedule();
+verify(C0DX_TGNotify_Queue_Cron::is_scheduled(),'actual plugin repairs missing recurrence');
+$requests=[];
+$result=call_private('send_message_to_configured_chats','Sample');
+verify(is_array($result)&&$result['sent']===3&&chats()===['101','202','303'],'generic test uses assigned union');
+verify($requests[0]['body']['text']==='Sample'&&$requests[0]['args']['blocking']===true&&$requests[0]['args']['timeout']===15,'strict production transport');
+verify(stored_job('test','test')['payload']===null,'sync result scrubbed');
+$requests=[];
+$legacy=[['text'=>'Old pending message']];
+set_transient('tgnotify_queue',$legacy,3600);
+$r=call_private('send_message_to_configured_chats','Refused');
+verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_legacy_queue_pending'&&!$requests,'legacy queue blocks actual producer');
+verify(get_transient('tgnotify_queue')===$legacy,'legacy queue preserved');
+delete_transient('tgnotify_queue');
+$requests=[];
+update_option('tgnotify_cf7_template','{form_title}|{field_name}|{field_choice}|{all_fields}');
+submission();
+$plugin->on_cf7_mail_sent(new Test_Form());
+verify(chats()===['202','303'],'actual CF7 handler routes only CF7 recipients');
+verify($requests[0]['body']['text']==="Sample form|Sample &amp; Co|A, B|name: Sample &amp; Co\r\nchoice: A, B",'CF7 placeholder compatibility');
+$plugin->on_cf7_mail_sent(new Test_Form());
+verify(count($requests)===2,'same CF7 submission callback deduplicated');
+submission();$plugin->on_cf7_mail_sent(new Test_Form());
+verify(count($requests)===4,'distinct identical CF7 submission remains distinct');
+update_option('tgnotify_cf7_enabled_forms','8');
+submission();$plugin->on_cf7_mail_sent(new Test_Form());
+verify(count($requests)===4,'unselected form ignored');
+update_option('tgnotify_cf7_enabled_forms','7');
+update_option('tgnotify_enable_cf7_notifications',false);
+submission();$plugin->on_cf7_mail_sent(new Test_Form());
+verify(count($requests)===4,'CF7 disabled');
+update_option('tgnotify_enable_cf7_notifications',true);
+$requests=[];
+$GLOBALS['order']=new WC_Order();
+update_option('tgnotify_order_template','{order_id}|{to_status}|{customer_name}|{items}|{total}|{order_link}');
+$plugin->on_order_created_fallback(42);
+verify(chats()===['101','303'],'provisional WC handler routes only WC recipients');
+verify($requests[0]['body']['text']==='42|pending|Sample &amp; Co|2 × Sample product|25.00 USD|https://example.test/wp-admin/order/42','WC placeholders unchanged');
+verify(!empty($GLOBALS['order']->meta['_tgnotify_sent'])&&$GLOBALS['order']->meta_saves>0,'WC meta after confirmed sync');
+$plugin->on_order_created_fallback(42);
+verify(count($requests)===2,'repeat new order after success ignored');
+$plugin->on_order_status_changed(42,'pending','on-hold',$GLOBALS['order']);
+verify(count($requests)===4&&str_contains($requests[2]['body']['text'],'|on-hold|'),'provisional status event still wired');
+update_option('tgnotify_enable_wc_notifications',false);
+$plugin->on_order_status_changed(42,'on-hold','completed',$GLOBALS['order']);
+verify(count($requests)===4,'WC disabled');
+update_option('tgnotify_enable_wc_notifications',true);
+$requests=[];
+update_option('tgnotify_send_async',true);
+submission();$plugin->on_cf7_mail_sent(new Test_Form());
+verify(!$requests&&counts()['count']===1,'actual async producer accepts without HTTP');
+$row=stored_job('cf7','submission');
+verify($row['state']==='pending'&&$row['mode']==='async','actual async row persisted');
+$responses=[['response'=>['code'=>200],'body'=>'{"ok":true,"result":{"message_id":1}}','headers'=>[]],
+    ['response'=>['code'=>500],'body'=>'{"ok":false}','headers'=>[]]];
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(chats()===['202','303']&&counts()['count']===1,'actual hook sends partial and retains retry');
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(count($requests)===2,'actual hook respects retry deadline');
+$wpdb->update($table,['next_attempt_at'=>1],['id'=>$row['id']]);
+$payload=json_decode(stored_job('cf7','submission')['payload'],true);
+$payload['recipients'][1]['next_attempt_at']=1;
+$wpdb->update($table,['payload'=>json_encode($payload)],['id'=>$row['id']]);
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(chats()===['202','303','303']&&counts()['count']===0,'actual hook retries only failed recipient');
+verify(stored_job('cf7','submission')['payload']===null,'completed async job scrubbed');
+verify(false===get_transient('tgnotify_queue'),'no legacy queue writes');
+$wpdb->query("DELETE FROM $table WHERE source='wc'");
+$GLOBALS['order']=new WC_Order();
+$requests=[];
+$plugin->on_order_created_fallback(42);
+verify(!$requests&&empty($GLOBALS['order']->meta['_tgnotify_sent'])&&counts()['count']===1,'async WC not marked delivered on admission');
+$plugin->on_order_created_fallback(42);
+verify(counts()['count']===1,'stable new WC key prevents duplicate admission');
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(chats()===['101','303']&&!empty($GLOBALS['order']->meta['_tgnotify_sent']),'async WC metadata after confirmed delivery');
+$requests=[];
+update_option('tgnotify_send_async',false);
+$responses=[['response'=>['code'=>200],'body'=>'{"ok":true,"result":{"message_id":1}}','headers'=>[]],
+    ['response'=>['code'=>403],'body'=>'{"ok":false,"description":"private test secret"}','headers'=>[]]];
+$r=call_private('send_message_to_configured_chats','Partial',[],'cf7','test');
+verify(is_wp_error($r)&&$r->get_error_data()['sent']===1,'sync partial delivery explicit');
+verify(!str_contains($r->get_error_message(),'private test secret')&&!str_contains(json_encode(counts()),'private test secret'),'no raw response in diagnostics');
+verify(in_array('forbidden',counts()['last_failure_reasons'],true),'safe terminal failure code exposed');
+$wpdb->query('START TRANSACTION');
+$before=count($requests);
+$r=call_private('send_message_to_configured_chats','Transaction');
+verify(is_wp_error($r)&&count($requests)===$before,'actual sync producer refuses foreign transaction');
+$wpdb->query('ROLLBACK');
+$requests=[];
+update_option('tgnotify_send_async',true);
+$r=call_private('send_message_to_configured_chats','Old bot',[],'cf7','test');
+verify(!is_wp_error($r)&&$r['queued'],'test admitted for old bot');
+update_option('tgnotify_bot_token','654321:OtherSecret');
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(!$requests&&counts()['blocked_token']===1,'token pause visible through runtime diagnostics');
+update_option('tgnotify_bot_token','123456:FakeSecret');
+$store=C0DX_TGNotify_Queue_Lifecycle::open_runtime();
+verify((new C0DX_TGNotify_Queue_Delivery($store))->clear()['marked']===1,'safe clear cancels existing pending job');
+verify(counts()['count']===0,'clear releases slot');
+wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);
+delete_transient('tgnotify_schedule_repair_v1');
+add_filter('pre_schedule_event',static fn()=>false,PHP_INT_MAX);
+$r=call_private('send_message_to_configured_chats','Schedule failure');
+verify(is_array($r)&&$r['queued']&&$r['schedule_warning']&&counts()['count']===1,'admission retained despite scheduling failure');
+remove_all_filters('pre_schedule_event');
+$plugin->maybe_repair_queue_schedule();
+verify(C0DX_TGNotify_Queue_Cron::is_scheduled(),'missing schedule repaired without losing accepted work');
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(counts()['count']===0,'repaired worker delivers pending notification');
+
+// Authorized actual admin actions; intercept the redirect after WordPress verifies capability/nonce.
+wp_set_current_user((int)get_users(['role'=>'administrator','fields'=>'ID','number'=>1])[0]);
+function admin_action(string $method,string $action,string $field): void {
+    global $plugin;
+    $_REQUEST=[$field=>wp_create_nonce($action)];
+    $_POST=$_REQUEST;
+    $redirect=static function($url){throw new RuntimeException('fixture_redirect');};
+    add_filter('wp_redirect',$redirect);
+    try { $plugin->$method(); }
+    catch (RuntimeException $e) { if($e->getMessage()!=='fixture_redirect'){throw $e;} }
+    finally { remove_filter('wp_redirect',$redirect); }
+}
+update_option('tgnotify_send_async',false);
+$requests=[];
+admin_action('handle_send_test_order','tgnotify_test_order','tgnotify_test_order_nonce');
+verify(chats()===['101','303']&&stored_job('wc','test')['payload']===null,'actual admin WC test source and synthetic kind');
+$requests=[];
+admin_action('handle_send_test_cf7','tgnotify_test_cf7','tgnotify_test_cf7_nonce');
+verify(chats()===['202','303'],'actual admin CF7 test source');
+$requests=[];
+admin_action('handle_test_message','tgnotify_test','tgnotify_test_nonce');
+verify(chats()===['101','202','303'],'actual arbitrary test uses union');
+update_option('tgnotify_send_async',true);
+call_private('send_message_to_configured_chats','Clear me');
+admin_action('handle_clear_queue','tgnotify_clear_queue','tgnotify_clear_queue_nonce');
+verify(counts()['count']===0,'authorized actual admin clear cancels queue');
+wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);
+echo "Runtime checks passed: $checks\n";

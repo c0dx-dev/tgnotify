@@ -4,43 +4,51 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 trait C0DX_TGNotify_Diagnostics {
-    private function debug_log( string $text ) {
-        try {
-            $entries = get_transient( $this->debug_transient_key );
-            if ( ! is_array( $entries ) ) {
-                $entries = [];
-            }
-            $stamp = gmdate( 'd-m-Y H:i:s' );
-            array_unshift( $entries, "{$stamp} - {$text}" );
-            $entries = array_slice( $entries, 0, 50 );
-            $payload = implode( "\n", $entries );
-            if ( strlen( $payload ) > 5000 ) {
-                $payload = substr( $payload, 0, 5000 );
-                $entries = explode( "\n", $payload );
-            }
-            set_transient( $this->debug_transient_key, $entries, $this->debug_storage_ttl );
-        } catch ( Throwable $e ) {
-            // ignore
+    private const ERROR_OPTION = 'tgnotify_delivery_error_v1';
+    private ?array $current_delivery_error = null;
+
+    /** Only fixed categories and timestamps; never persist external error text. */
+    private function record_delivery_error( $error ): void {
+        $code = is_wp_error( $error ) ? $error->get_error_code() : $error;
+        $reason = match ( $code ) {
+            'tgnotify_legacy_queue_pending' => 'legacy_pending',
+            'tgnotify_legacy_queue_busy' => 'legacy_busy',
+            'tgnotify_schema_transaction', 'tgnotify_queue_transaction' => 'transaction',
+            'tgnotify_queue_full', 'tgnotify_queue_busy' => 'capacity',
+            'tgnotify_queue_no_recipients', 'tgnotify_queue_invalid_fingerprint', 'tgnotify_routing_unavailable' => 'configuration',
+            'tgnotify_queue_invalid_message', 'tgnotify_queue_payload_limit' => 'message',
+            'tgnotify_cron_unavailable', 'tgnotify_lifecycle_busy', 'scheduling' => 'scheduling',
+            'tgnotify_send_failed', 'delivery' => 'delivery',
+            'filter' => 'filter',
+            'metadata' => 'metadata',
+            default => is_string( $code ) && str_starts_with( $code, 'tgnotify_schema_' ) ? 'schema' : 'database',
+        };
+        $this->current_delivery_error = [ 'reason' => $reason, 'at' => time() ];
+        global $wpdb;
+        if ( isset( $wpdb ) && C0DX_TGNotify_Queue_Schema::transaction_boundary() ) {
+            // Bounded single option, no event history. A later unrelated success does not erase it.
+            update_option( self::ERROR_OPTION, $this->current_delivery_error, false );
         }
     }
 
-    private function clear_debug_log(): void {
-        delete_transient( $this->debug_transient_key );
-    }
-
-    private function get_debug_log(): string {
-        $entries = get_transient( $this->debug_transient_key );
-        if ( is_array( $entries ) ) {
-            return implode( "\n", $entries );
-        }
-        $legacy = get_option( $this->option_prefix . 'last_debug', '' );
-        if ( $legacy ) {
-            $normalized = explode( "\n", str_replace( "\r", '', $legacy ) );
-            $normalized = array_slice( array_filter( $normalized ), 0, 50 );
-            set_transient( $this->debug_transient_key, $normalized, $this->debug_storage_ttl );
-            delete_option( $this->option_prefix . 'last_debug' );
-            return implode( "\n", $normalized );
-        }
-        return '';
+    private function get_delivery_error(): ?array {
+        $value = $this->current_delivery_error ?? get_option( self::ERROR_OPTION, null );
+        if ( ! is_array( $value ) || ! is_int( $value['at'] ?? null ) ||
+            $value['at'] <= time() - DAY_IN_SECONDS || ! is_string( $value['reason'] ?? null ) ) { return null; }
+        $messages = [
+            'legacy_pending' => __( 'Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery.', 'tgnotify' ),
+            'legacy_busy' => __( 'An old TGNotify queue worker may still be active.', 'tgnotify' ),
+            'transaction' => __( 'Delivery was refused because the database transaction boundary was not safe.', 'tgnotify' ),
+            'capacity' => __( 'Delivery queue is full or busy.', 'tgnotify' ),
+            'configuration' => __( 'Bot token or recipients are missing or invalid for this integration.', 'tgnotify' ),
+            'message' => __( 'The notification is invalid or exceeds the queue size limit.', 'tgnotify' ),
+            'scheduling' => __( 'TGNotify delivery scheduling is unavailable.', 'tgnotify' ),
+            'delivery' => __( 'Telegram delivery was not fully confirmed.', 'tgnotify' ),
+            'filter' => __( 'A message filter failed.', 'tgnotify' ),
+            'metadata' => __( 'Order notification metadata could not be saved.', 'tgnotify' ),
+            'schema' => __( 'The TGNotify delivery table is unavailable or incompatible.', 'tgnotify' ),
+            'database' => __( 'TGNotify could not complete a delivery operation.', 'tgnotify' ),
+        ];
+        return isset( $messages[$value['reason']] ) ? [ 'message' => $messages[$value['reason']], 'at' => $value['at'] ] : null;
     }
 }

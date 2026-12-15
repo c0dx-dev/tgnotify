@@ -13,7 +13,9 @@ trait C0DX_TGNotify_Admin {
 
     private function get_send_result_summary( $result, string $success_message ): string {
         if ( is_array( $result ) && ! empty( $result['queued'] ) ) {
-            return __( 'Сообщение добавлено в очередь отправки.', 'tgnotify' );
+            return ! empty( $result['schedule_warning'] )
+                ? __( 'Notification accepted, but delivery scheduling could not be confirmed.', 'tgnotify' )
+                : __( 'Сообщение добавлено в очередь отправки.', 'tgnotify' );
         }
 
         if ( is_array( $result ) && isset( $result['sent'] ) ) {
@@ -93,6 +95,8 @@ trait C0DX_TGNotify_Admin {
             $recipients[] = [
                 'id'    => '',
                 'label' => '',
+                'wc' => true,
+                'cf7' => true,
             ];
         }
 
@@ -120,6 +124,14 @@ trait C0DX_TGNotify_Admin {
                 esc_attr( $label ),
                 esc_attr__( 'Описание (имя, канал и прочее)', 'tgnotify' )
             );
+
+            echo '<span class="tgnotify-recipient-sources">';
+            foreach ( [ 'wc' => 'WooCommerce', 'cf7' => 'CF7' ] as $source => $caption ) {
+                printf( '<label><input type="checkbox" name="%1$s[%2$d][%3$s]" value="1" %4$s /> %5$s</label> ',
+                    esc_attr( $option_name ), (int) $index, esc_attr( $source ),
+                    checked( ! empty( $recipient[$source] ), true, false ), esc_html( $caption ) );
+            }
+            echo '</span>';
 
             echo '<button type="button" class="button button-link-delete tgnotify-remove-recipient">' .
                 esc_html__( 'Удалить', 'tgnotify' ) .
@@ -307,7 +319,7 @@ trait C0DX_TGNotify_Admin {
             return;
         }
 
-        $last_error = get_option( $this->option_prefix . 'last_error', '' );
+        $last_error = $this->get_delivery_error();
         $about_content = $this->get_about_content();
         $queue_overview = $this->get_queue_status_overview();
 
@@ -321,7 +333,9 @@ trait C0DX_TGNotify_Admin {
                 $earliest_attempt = $queue_overview['earliest_attempt'] ?? null;
                 $scheduled_time = $queue_overview['scheduled'] ?? null;
 
-                if ( $queue_count > 0 ) {
+                if ( isset( $queue_overview['error'] ) ) {
+                    echo '<p>' . esc_html( $queue_overview['error'] ) . '</p>';
+                } elseif ( $queue_count > 0 ) {
                     printf(
                         '<p><strong>%s</strong> %s</p>',
                         esc_html__( 'Очередь сообщений:', 'tgnotify' ),
@@ -331,6 +345,32 @@ trait C0DX_TGNotify_Admin {
                     echo '<p>' . esc_html__( 'Очередь сообщений пуста.', 'tgnotify' ) . '</p>';
                 }
 
+                if ( ! isset( $queue_overview['error'] ) ) {
+                    printf( '<p>%s</p>', esc_html( sprintf(
+                        __( 'Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d.', 'tgnotify' ),
+                        (int) $queue_overview['due'], (int) $queue_overview['delayed'], (int) $queue_overview['processing'],
+                        (int) $queue_overview['cancelling'], (int) $queue_overview['expired']
+                    ) ) );
+                    if ( ! empty( $queue_overview['blocked_token'] ) ) {
+                        echo '<p><strong>' . esc_html( sprintf( __( '%d notifications paused because the bot token changed.', 'tgnotify' ), $queue_overview['blocked_token'] ) ) . '</strong></p>';
+                    }
+                    if ( ! empty( $queue_overview['capacity_warning'] ) ) {
+                        echo '<p><strong>' . esc_html__( 'Delivery queue is nearing capacity.', 'tgnotify' ) . '</strong></p>';
+                    }
+                    if ( ! empty( $queue_overview['repeated_failure_warning'] ) ) {
+                        echo '<p><strong>' . esc_html__( 'Repeated delivery failures have been observed over at least ten minutes.', 'tgnotify' ) . '</strong></p>';
+                    }
+                    foreach ( [ 'oldest' => __( 'Oldest queued notification: %s', 'tgnotify' ),
+                        'last_success' => __( 'Last confirmed successful notification: %s', 'tgnotify' ),
+                        'last_failure' => __( 'Last unsuccessful or incomplete notification: %s', 'tgnotify' ) ] as $key => $label ) {
+                        if ( ! empty( $queue_overview[$key] ) ) {
+                            echo '<p>' . esc_html( sprintf( $label, wp_date( 'd.m.Y H:i:s', $queue_overview[$key] ) ) ) . '</p>';
+                        }
+                    }
+                    if ( ! empty( $queue_overview['last_failure_reasons'] ) ) {
+                        echo '<p>' . esc_html( sprintf( __( 'Last result codes: %s', 'tgnotify' ), implode( ', ', $queue_overview['last_failure_reasons'] ) ) ) . '</p>';
+                    }
+                }
                 if ( $earliest_attempt ) {
                     $formatted = wp_date( 'd.m.Y H:i:s', $earliest_attempt );
                     echo '<p>' . sprintf( esc_html__( 'Ближайшая попытка отправки: %s', 'tgnotify' ), esc_html( $formatted ) ) . '</p>';
@@ -429,7 +469,7 @@ trait C0DX_TGNotify_Admin {
                     }
                     .tgnotify-chat-recipient-row {
                         display: grid;
-                        grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
+                        grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) auto auto;
                         gap: 8px;
                         align-items: center;
                         max-width: 900px;
@@ -505,6 +545,9 @@ trait C0DX_TGNotify_Admin {
                                 '<div class="tgnotify-chat-recipient-row">' +
                                 '<input type="text" class="regular-text tgnotify-chat-id" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][id]" value="' + escapeHtml( id ) + '" placeholder="Chat ID" autocomplete="off" />' +
                                 '<input type="text" class="regular-text tgnotify-chat-label" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][label]" value="' + escapeHtml( label ) + '" placeholder="Описание (имя, канал и прочее)" />' +
+                                '<span class="tgnotify-recipient-sources">' +
+                                '<label><input type="checkbox" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][wc]" value="1" checked /> WooCommerce</label> ' +
+                                '<label><input type="checkbox" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][cf7]" value="1" checked /> CF7</label></span>' +
                                 '<button type="button" class="button button-link-delete tgnotify-remove-recipient"><?php echo esc_js( __( 'Удалить', 'tgnotify' ) ); ?></button>' +
                                 '</div>'
                             );
@@ -597,6 +640,7 @@ trait C0DX_TGNotify_Admin {
                                 if ( $emptyRow.length ) {
                                     $emptyRow.find( '.tgnotify-chat-id' ).val( id );
                                     $emptyRow.find( '.tgnotify-chat-label' ).val( label );
+                                    $emptyRow.find( '.tgnotify-recipient-sources input' ).prop( 'checked', true );
                                 } else {
                                     $recipientList.append( createRecipientRow( id, label ) );
                                 }
@@ -664,12 +708,9 @@ trait C0DX_TGNotify_Admin {
             </form>
 
             <?php if ( $last_error ) : ?>
-                <h3><?php esc_html_e( 'Последний результат отправки', 'tgnotify' ); ?></h3>
-                <code><?php echo esc_html( $last_error ); ?></code>
+                <h3><?php esc_html_e( 'Recent delivery problem', 'tgnotify' ); ?></h3>
+                <p><?php echo esc_html( wp_date( 'd.m.Y H:i:s', $last_error['at'] ) . ' — ' . $last_error['message'] ); ?></p>
             <?php endif; ?>
-
-            <h3><?php esc_html_e( 'Отладочные логи (последние)', 'tgnotify' ); ?></h3>
-            <pre><?php echo esc_html( $this->get_debug_log() ); ?></pre>
         </div>
         <?php
     }
@@ -685,12 +726,10 @@ trait C0DX_TGNotify_Admin {
         $res = $this->send_message_to_configured_chats( $msg );
 
         if ( is_wp_error( $res ) ) {
-            update_option( $this->option_prefix . 'last_error', $res->get_error_message() );
             $this->set_admin_notice( $res->get_error_message(), 'error' );
         } else {
             $summary = $this->get_send_result_summary( $res, __( 'Тест отправлен.', 'tgnotify' ) );
-            update_option( $this->option_prefix . 'last_error', $summary );
-            $this->set_admin_notice( $summary, 'success' );
+            $this->set_admin_notice( $summary, ! empty( $res['schedule_warning'] ) ? 'warning' : 'success' );
         }
 
         $redirect = $this->get_settings_page_url();
@@ -738,15 +777,13 @@ trait C0DX_TGNotify_Admin {
         $message  = strtr( $template, $placeholders );
         $message  = $this->apply_filters_safely( 'tgnotify_order_message', $message, null );
 
-        $result = $this->send_message_to_configured_chats( $message );
+        $result = $this->send_message_to_configured_chats( $message, [], 'wc', 'test' );
 
         if ( is_wp_error( $result ) ) {
-            update_option( $this->option_prefix . 'last_error', $result->get_error_message() );
             $this->set_admin_notice( $result->get_error_message(), 'error' );
         } else {
             $summary = $this->get_send_result_summary( $result, __( 'Тестовый заказ отправлен.', 'tgnotify' ) );
-            update_option( $this->option_prefix . 'last_error', $summary );
-            $this->set_admin_notice( $summary, 'success' );
+            $this->set_admin_notice( $summary, ! empty( $result['schedule_warning'] ) ? 'warning' : 'success' );
         }
 
         wp_safe_redirect( $this->get_settings_page_url() );
@@ -792,15 +829,13 @@ trait C0DX_TGNotify_Admin {
 
         $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, null, $fields );
 
-        $result = $this->send_message_to_configured_chats( $message );
+        $result = $this->send_message_to_configured_chats( $message, [], 'cf7', 'test' );
 
         if ( is_wp_error( $result ) ) {
-            update_option( $this->option_prefix . 'last_error', $result->get_error_message() );
             $this->set_admin_notice( $result->get_error_message(), 'error' );
         } else {
             $summary = $this->get_send_result_summary( $result, __( 'Тестовая отправка CF7 выполнена.', 'tgnotify' ) );
-            update_option( $this->option_prefix . 'last_error', $summary );
-            $this->set_admin_notice( $summary, 'success' );
+            $this->set_admin_notice( $summary, ! empty( $result['schedule_warning'] ) ? 'warning' : 'success' );
         }
 
         wp_safe_redirect( $this->get_settings_page_url() );

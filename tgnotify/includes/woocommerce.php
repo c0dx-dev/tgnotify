@@ -108,7 +108,7 @@ trait C0DX_TGNotify_WooCommerce {
 
         $order = $this->resolve_order( $order_id );
         if ( ! $order ) {
-            $this->debug_log( "finalize_queued_job: заказ {$order_id} не найден" );
+            $this->record_delivery_error( 'metadata' );
             return;
         }
 
@@ -120,7 +120,6 @@ trait C0DX_TGNotify_WooCommerce {
             return;
         }
 
-        $this->debug_log( "on_order_status_changed called: order_id={$order_id}, from={$from_status}, to={$to_status}" );
 
         $order = $this->resolve_order( (int) $order_id, $order );
         if ( ! $order ) {
@@ -130,7 +129,6 @@ trait C0DX_TGNotify_WooCommerce {
         $skip_once = $this->get_order_meta_value( $order, '_tgnotify_skip_once_status' );
         if ( $skip_once && $skip_once === $to_status ) {
             $this->delete_order_meta_value( $order, '_tgnotify_skip_once_status' );
-            $this->debug_log( "on_order_status_changed: пропускаем статус {$to_status} по флагу skip_once" );
             return;
         }
 
@@ -138,13 +136,11 @@ trait C0DX_TGNotify_WooCommerce {
             $skip_processing = $this->get_order_meta_value( $order, '_tgnotify_skip_processing_once' );
             if ( $skip_processing ) {
                 $this->delete_order_meta_value( $order, '_tgnotify_skip_processing_once' );
-                $this->debug_log( "on_order_status_changed: пропускаем переход pending → processing для заказа {$order_id}" );
                 return;
             }
         }
 
         if ( $this->has_sent_for_status( (int) $order_id, (string) $to_status, (string) $from_status, $order ) ) {
-            $this->debug_log( "on_order_status_changed: уже отправлено для заказа {$order_id} ({$from_status} → {$to_status})" );
             return;
         }
 
@@ -206,11 +202,10 @@ trait C0DX_TGNotify_WooCommerce {
         $res = $this->send_message_to_configured_chats( $message, $context );
 
         if ( is_wp_error( $res ) ) {
-            $this->debug_log( "on_order_status_changed: ошибка отправки для заказа {$order_id}: " . $res->get_error_message() );
             return;
         }
 
-        if ( empty( $res['queued'] ) ) {
+        if ( empty( $res['queued'] ) && empty( $res['duplicate'] ) ) {
             $this->finalize_order_notification( $order, (string) $to_status, (string) $from_status, false );
         }
     }
@@ -222,20 +217,16 @@ trait C0DX_TGNotify_WooCommerce {
 
         $order = $this->resolve_order( (int) $order_id );
         if ( ! $order ) {
-            $this->debug_log( "on_order_created_fallback: не удалось получить WC_Order для ID {$order_id}" );
             return;
         }
 
         $to_status = (string) $order->get_status();
         if ( $this->has_sent_for_status( (int) $order->get_id(), $to_status, null, $order ) ) {
-            $this->debug_log( "on_order_created_fallback: уже отправлено для заказа {$order->get_id()} (to_status={$to_status})" );
             return;
         }
 
-        $this->debug_log( "on_order_created_fallback called: order_id={$order->get_id()}, status={$to_status}" );
 
         if ( $this->get_order_meta_value( $order, '_tgnotify_sent' ) ) {
-            $this->debug_log( "on_order_created_fallback: уже отправлено для заказа {$order->get_id()}" );
             return;
         }
 
@@ -294,15 +285,13 @@ trait C0DX_TGNotify_WooCommerce {
         $res = $this->send_message_to_configured_chats( $message, $context );
 
         if ( is_wp_error( $res ) ) {
-            $this->debug_log( "on_order_created_fallback: ошибка отправки для заказа {$order->get_id()}: " . $res->get_error_message() );
             return;
         }
 
-        if ( empty( $res['queued'] ) ) {
+        if ( empty( $res['queued'] ) && empty( $res['duplicate'] ) ) {
             $this->finalize_order_notification( $order, $to_status, null, true );
         }
 
-        $this->debug_log( "on_order_created_fallback: уведомление принято к отправке для заказа {$order->get_id()}" );
     }
 
     private function build_status_key( string $to_status ): string {

@@ -4,6 +4,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 trait C0DX_TGNotify_CF7 {
+    private ?SplObjectStorage $cf7_seen = null;
+
     public function on_cf7_mail_sent( $contact_form ) {
         if ( ! $this->is_cf7_notifications_enabled() ) {
             return;
@@ -78,6 +80,12 @@ trait C0DX_TGNotify_CF7 {
 
         $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, $contact_form, $sanitized_data );
 
-        $this->send_message_to_configured_chats( $message );
+        // A repeated callback for the same submission/form in this request is not a new event.
+        $this->cf7_seen ??= new SplObjectStorage();
+        $seen = $this->cf7_seen->contains( $submission ) ? $this->cf7_seen[$submission] : [];
+        if ( isset( $seen[$form_id] ) ) { return; }
+        $seen[$form_id] = true;
+        $this->cf7_seen[$submission] = $seen;
+        $this->send_message_to_configured_chats( $message, [], 'cf7', 'submission' );
     }
 }

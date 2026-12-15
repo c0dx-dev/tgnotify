@@ -61,16 +61,8 @@ class C0DX_TGNotify {
     private string $option_prefix = 'tgnotify_';
     private string $settings_group = 'tgnotify_settings';
     private string $settings_page_slug = 'tgnotify';
-    private string $queue_transient_key = 'tgnotify_queue';
-    private string $queue_lock_transient_key = 'tgnotify_queue_lock';
-    private string $debug_transient_key = 'tgnotify_last_debug';
-    private string $notice_transient_key = 'tgnotify_admin_notice';
+    private string $notice_transient_key = 'tgnotify_delivery_notice_v1';
     private string $about_file_path;
-    private int $queue_limit = 50;
-    private int $queue_job_ttl = 6 * HOUR_IN_SECONDS;
-    private int $queue_storage_ttl = DAY_IN_SECONDS;
-    private int $queue_lock_ttl = 60;
-    private int $debug_storage_ttl = DAY_IN_SECONDS;
 
     public function __construct() {
         $this->about_file_path = trailingslashit( plugin_dir_path( __FILE__ ) ) . 'about.html';
@@ -93,7 +85,8 @@ class C0DX_TGNotify {
             add_action( 'woocommerce_new_order', [ $this, 'on_order_created_fallback' ], 10, 1 );
         }
 
-        add_action( 'tgnotify_send_queued_messages', [ $this, 'process_message_queue' ] );
+        C0DX_TGNotify_Queue_Cron::register( [ $this, 'process_message_queue' ] );
+        add_action( 'init', [ $this, 'maybe_repair_queue_schedule' ], 20 );
     }
 
     public function load_textdomain() {
@@ -101,6 +94,13 @@ class C0DX_TGNotify {
     }
 
 }
+
+register_activation_hook( __FILE__, static function() {
+    add_filter( 'cron_schedules', [ C0DX_TGNotify_Queue_Cron::class, 'schedules' ] );
+    // A refused cutover does not prevent WordPress from activating the plugin.
+    // The settings page and subsequent traffic expose/retry the scheduling failure.
+    C0DX_TGNotify_Queue_Lifecycle::prepare();
+} );
 
 add_action( 'plugins_loaded', function() {
     new C0DX_TGNotify();

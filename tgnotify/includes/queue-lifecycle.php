@@ -22,16 +22,20 @@ final class C0DX_TGNotify_Queue_Lifecycle {
         return true;
     }
 
-    /** Call outside foreign transactions, with new cron schedule filter registered. */
-    public static function prepare() {
+    /** No runtime fallback; keep any incompatible legacy queue untouched. */
+    public static function open_runtime() {
         $ready = self::preflight();
-        if ( true !== $ready ) { return $ready; }
-        $store = C0DX_TGNotify_Queue_Store::open();
-        if ( is_wp_error( $store ) ) { return $store; }
+        return true === $ready ? C0DX_TGNotify_Queue_Store::open() : $ready;
+    }
+
+    /** Serialize only schedule repair, not ordinary admissions or sync claims. */
+    public static function ensure_schedule( C0DX_TGNotify_Queue_Store $store ) {
+        if ( C0DX_TGNotify_Queue_Cron::is_scheduled() ) { return true; }
         $worker = $store->acquire_worker();
         if ( is_wp_error( $worker ) ) { return $worker; }
         if ( null === $worker ) {
-            return new WP_Error( 'tgnotify_lifecycle_busy', __( 'TGNotify delivery is busy.', 'tgnotify' ) );
+            return C0DX_TGNotify_Queue_Cron::is_scheduled() ? true :
+                new WP_Error( 'tgnotify_lifecycle_busy', __( 'TGNotify delivery is busy.', 'tgnotify' ) );
         }
         try {
             $ready = self::preflight();
@@ -44,9 +48,17 @@ final class C0DX_TGNotify_Queue_Lifecycle {
                 }
             }
             $ready = C0DX_TGNotify_Queue_Cron::ensure();
-            return true === $ready ? $store : $ready;
+            return $ready;
         } finally {
             $store->release_worker( $worker );
         }
+    }
+
+    /** Call outside foreign transactions, with the new cron schedule filter registered. */
+    public static function prepare() {
+        $store = self::open_runtime();
+        if ( is_wp_error( $store ) ) { return $store; }
+        $ready = self::ensure_schedule( $store );
+        return true === $ready ? $store : $ready;
     }
 }

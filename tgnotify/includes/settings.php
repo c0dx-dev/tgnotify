@@ -15,12 +15,6 @@ trait C0DX_TGNotify_Settings {
             'default'           => '',
         ] );
 
-        register_setting( $this->settings_group, $this->option_prefix . 'chat_ids', [
-            'type'              => 'string',
-            'sanitize_callback' => [ $this, 'sanitize_chat_ids' ],
-            'default'           => '',
-        ] );
-
         register_setting( $this->settings_group, $this->option_prefix . 'chat_recipients', [
             'type'              => 'array',
             'sanitize_callback' => [ $this, 'sanitize_chat_recipients' ],
@@ -67,12 +61,6 @@ trait C0DX_TGNotify_Settings {
             'type'              => 'string',
             'sanitize_callback' => [ $this, 'sanitize_template' ],
             'default'           => $this->get_default_cf7_template(),
-        ] );
-
-        register_setting( $this->settings_group, $this->option_prefix . 'last_error', [
-            'type'              => 'string',
-            'sanitize_callback' => 'sanitize_textarea_field',
-            'default'           => '',
         ] );
 
         add_settings_section(
@@ -212,115 +200,26 @@ trait C0DX_TGNotify_Settings {
     }
 
     public function sanitize_chat_recipients( $value ): array {
-        if ( ! is_array( $value ) ) {
-            update_option( $this->option_prefix . 'chat_ids', '', false );
-            return [];
+        // WordPress may sanitize twice when the option is first added.
+        if ( is_array( $value ) && 1 === ( $value['version'] ?? null ) ) {
+            $value = $value['recipients'] ?? [];
         }
-
-        $recipients = [];
-
-        foreach ( $value as $row ) {
-            if ( ! is_array( $row ) ) {
-                continue;
-            }
-
-            $id = $this->sanitize_single_chat_id( $row['id'] ?? '' );
-            if ( '' === $id ) {
-                continue;
-            }
-
-            $label = sanitize_text_field( (string) ( $row['label'] ?? '' ) );
-
-            if ( ! isset( $recipients[ $id ] ) ) {
-                $recipients[ $id ] = [
-                    'id'    => $id,
-                    'label' => $label,
-                ];
-            }
-        }
-
-        $recipients = array_values( $recipients );
-        $legacy_ids = array_map(
-            static function( array $recipient ): string {
-                return (string) $recipient['id'];
-            },
-            $recipients
-        );
-
-        update_option(
-            $this->option_prefix . 'chat_ids',
-            implode( "\n", $legacy_ids ),
-            false
-        );
-
-        return $recipients;
+        return C0DX_TGNotify_Recipient_Routing::saved_book( is_array( $value ) ? $value : [] );
     }
 
     private function get_chat_recipients(): array {
-        $stored = get_option( $this->option_prefix . 'chat_recipients', [] );
-        $recipients = $this->sanitize_chat_recipients_without_side_effects( $stored );
-
-        if ( ! empty( $recipients ) ) {
-            return $recipients;
-        }
-
-        $legacy_ids = $this->parse_chat_id_list(
+        return C0DX_TGNotify_Recipient_Routing::read_book(
+            get_option( $this->option_prefix . 'chat_recipients', [] ),
             get_option( $this->option_prefix . 'chat_ids', '' )
         );
-
-        return array_map(
-            static function( string $id ): array {
-                return [
-                    'id'    => $id,
-                    'label' => '',
-                ];
-            },
-            $legacy_ids
-        );
-    }
-
-    private function sanitize_chat_recipients_without_side_effects( $value ): array {
-        if ( ! is_array( $value ) ) {
-            return [];
-        }
-
-        $recipients = [];
-
-        foreach ( $value as $row ) {
-            if ( ! is_array( $row ) ) {
-                continue;
-            }
-
-            $id = $this->sanitize_single_chat_id( $row['id'] ?? '' );
-            if ( '' === $id ) {
-                continue;
-            }
-
-            if ( ! isset( $recipients[ $id ] ) ) {
-                $recipients[ $id ] = [
-                    'id'    => $id,
-                    'label' => sanitize_text_field( (string) ( $row['label'] ?? '' ) ),
-                ];
-            }
-        }
-
-        return array_values( $recipients );
     }
 
     private function get_configured_chat_ids(): array {
         if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
             return $this->parse_chat_id_list( TGNOTIFY_CHAT_IDS );
         }
-
-        $recipients = $this->get_chat_recipients();
-        $ids = array_map(
-            static function( array $recipient ): string {
-                return (string) ( $recipient['id'] ?? '' );
-            },
-            $recipients
-        );
-
-        return array_values( array_unique( array_filter( $ids ) ) );
+        return array_values( array_column( array_filter( $this->get_chat_recipients(),
+            static fn( $row ) => $row['wc'] || $row['cf7'] ), 'id' ) );
     }
 
     public function sanitize_parse_mode( $value ): string {
@@ -380,7 +279,7 @@ trait C0DX_TGNotify_Settings {
     }
 
     private function get_options(): array {
-        $keys = [ 'bot_token', 'chat_ids', 'chat_recipients', 'parse_mode', 'send_async', 'order_template', 'cf7_template', 'last_error' ];
+        $keys = [ 'bot_token', 'chat_ids', 'chat_recipients', 'parse_mode', 'send_async', 'order_template', 'cf7_template' ];
         $opts = [];
         foreach ( $keys as $k ) {
             $opts[ $k ] = get_option( $this->option_prefix . $k );

@@ -36,7 +36,7 @@ final class C0DX_TGNotify_Queue_Store {
         if ( $this->db !== $wpdb || $this->table !== C0DX_TGNotify_Queue_Schema::table_name() ) {
             return self::error( 'site_changed' );
         }
-        $kinds = [ 'wc' => [ 'new', 'status' ], 'cf7' => [ 'submission' ], 'test' => [ 'test' ] ];
+        $kinds = [ 'wc' => [ 'new', 'status', 'test' ], 'cf7' => [ 'submission', 'test' ], 'test' => [ 'test' ] ];
         if ( self::worker_key() === $event_key || ! preg_match( '/^[a-f0-9]{64}$/D', $event_key ) ||
             ! isset( $kinds[$source] ) || ! in_array( $kind, $kinds[$source], true ) ||
             ! in_array( $mode, [ 'sync', 'async' ], true ) ) {
@@ -385,30 +385,33 @@ final class C0DX_TGNotify_Queue_Store {
      * requires a live, non-cancelled job and (for async) the active worker.
      * A result may be saved after expiry/cancellation, but never by a stale owner.
      */
-    public function checkpoint( array $row, string $payload, ?string $worker, bool $begin ) {
+    public function checkpoint( array $row, string $payload, ?string $worker, bool $begin, ?string $diagnostic = null ) {
         $id = (string) $row['id'];
         $owner = $row['lease_owner'];
         if ( ! self::valid_id( $id ) || ! self::valid_owner( $owner ) ||
             strlen( $payload ) > self::MAX_PAYLOAD_BYTES || $payload === $row['payload'] ||
+            ( null !== $diagnostic && 'token_changed' !== $diagnostic && ! preg_match( '/^retry:[0-9]{1,12}:[0-9]{1,12}:[0-9]{1,4}$/D', $diagnostic ) ) ||
             ( 'async' === $row['mode'] && ! self::valid_owner( $worker ) ) ||
             ( 'sync' === $row['mode'] && null !== $worker ) ) {
             return self::error( 'invalid_checkpoint' );
         }
-        return $this->with_connection( function () use ( $row, $payload, $worker, $begin, $id, $owner ) {
+        return $this->with_connection( function () use ( $row, $payload, $worker, $begin, $id, $owner, $diagnostic ) {
             $join = '';
             $args = [];
             if ( $begin && 'async' === $row['mode'] ) {
                 $join = $this->active_worker_join( true );
                 $args = [ self::worker_key(), $worker ];
             }
-            $set = 'j.payload=%s' . ( $begin ? ',j.lease_until=UNIX_TIMESTAMP()+' . self::LEASE_SECONDS : '' );
+            $set = 'j.payload=%s,j.safe_result=' . ( null === $diagnostic ? 'NULL' : '%s' ) . ( $begin ? ',j.lease_until=UNIX_TIMESTAMP()+' . self::LEASE_SECONDS : '' );
             $where = "j.id=CAST(%s AS UNSIGNED) AND j.mode=%s AND j.state='processing'
                 AND j.active_slot IS NOT NULL AND j.lease_owner=%s AND j.lease_until>UNIX_TIMESTAMP()
                 AND BINARY j.payload=BINARY %s";
             if ( $begin ) {
                 $where .= ' AND j.cancel_requested=0 AND j.expires_at>UNIX_TIMESTAMP()';
             }
-            $args = array_merge( $args, [ $payload, $id, $row['mode'], $owner, $row['payload'] ] );
+            $args[] = $payload;
+            if ( null !== $diagnostic ) { $args[] = $diagnostic; }
+            $args = array_merge( $args, [ $id, $row['mode'], $owner, $row['payload'] ] );
             $changed = $this->db->query( $this->db->prepare(
                 "UPDATE $this->table j$join SET $set WHERE $where", $args
             ) );
@@ -590,6 +593,11 @@ final class C0DX_TGNotify_Queue_Store {
                 COALESCE(SUM(state='processing'),0) AS `processing`,
                 COALESCE(SUM(cancel_requested=1),0) AS `cancelling`,
                 COALESCE(SUM(expires_at<=UNIX_TIMESTAMP()),0) AS `expired`,
+                COALESCE(SUM(safe_result='token_changed'),0) AS `blocked_token`,
+                COALESCE(SUM(CASE WHEN safe_result LIKE 'retry:%' THEN
+                    CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(safe_result,':',3),':',-1) AS UNSIGNED) >=
+                    CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(safe_result,':',2),':',-1) AS UNSIGNED)+600
+                    AND CAST(SUBSTRING_INDEX(safe_result,':',-1) AS UNSIGNED)>=2 ELSE 0 END),0) AS `repeated_failure_warning`,
                 MIN(created_at) AS `oldest`,
                 MIN(CASE WHEN state='pending' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()
                     THEN next_attempt_at ELSE NULL END) AS `earliest_attempt`
@@ -606,6 +614,28 @@ final class C0DX_TGNotify_Queue_Store {
             $out = [];
             foreach ( array_merge( $row, $last ) as $key => $value ) { $out[$key] = null === $value ? null : (int) $value; }
             $out['capacity_warning'] = $out['count'] >= (int) (self::CAPACITY * 0.8);
+            $out['repeated_failure_warning'] = $out['repeated_failure_warning'] > 0;
+            $out['last_failure_reasons'] = [];
+            if ( null !== $out['last_failure'] ) {
+                $raw = $this->db->get_var(
+                    "SELECT safe_result FROM $this->table WHERE state='terminal' AND active_slot IS NULL
+                    AND (safe_result IS NULL OR LEFT(safe_result,20)<>'{\"outcome\":\"success\"')
+                    ORDER BY finished_at DESC,id DESC LIMIT 1"
+                );
+                if ( '' !== $this->db->last_error ) { return self::error( 'database' ); }
+                $decoded = is_string( $raw ) ? json_decode( $raw, true ) : null;
+                $allowed = [ 'invalid_token', 'invalid_recipient', 'invalid_message', 'transport_error', 'transport_exception',
+                    'malformed_response', 'rate_limited', 'server_error', 'request_timeout', 'bad_request', 'unauthorized',
+                    'forbidden', 'not_found', 'client_error', 'unexpected_response', 'interrupted', 'attempts_exhausted',
+                    'recipient_removed', 'token_changed', 'cleared', 'invalid_payload', 'cancelled_unknown', 'expired_unknown',
+                    'abandoned_unknown', 'partial', 'failed', 'unknown', 'expired', 'cancelled' ];
+                $reasons = is_array( $decoded ) ? ( $decoded['reasons'] ?? [ $decoded['reason'] ?? $decoded['outcome'] ?? '' ] ) : [ $raw ];
+                if ( is_array( $reasons ) ) {
+                    foreach ( $reasons as $reason ) {
+                        if ( in_array( $reason, $allowed, true ) ) { $out['last_failure_reasons'][] = $reason; }
+                    }
+                }
+            }
             return $out;
         } );
     }
@@ -712,7 +742,7 @@ final class C0DX_TGNotify_Queue_Store {
             $recipients[] = [ 'chat_id' => $chat, 'state' => 'pending', 'attempts' => 0, 'next_attempt_at' => null ];
         }
         // Persist only the minimal WC context, not arbitrary event data or credentials.
-        if ( 'wc' === $source ) {
+        if ( 'wc' === $source && 'test' !== $kind ) {
             if ( array_diff( array_keys( $context ), [ 'order_id', 'from_status', 'to_status' ] ) ||
                 ! is_int( $context['order_id'] ?? null ) || $context['order_id'] <= 0 ||
                 ! self::valid_status( $context['to_status'] ?? null ) ||

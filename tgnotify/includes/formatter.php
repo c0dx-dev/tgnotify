@@ -34,9 +34,9 @@ trait C0DX_TGNotify_Formatter {
         try {
             return apply_filters( $tag, $value, ...$args );
         } catch ( TypeError $e ) {
-            $this->debug_log( sprintf( '%s TypeError: %s', $tag, $e->getMessage() ) );
+            $this->record_delivery_error( 'filter' );
         } catch ( Throwable $e ) {
-            $this->debug_log( sprintf( '%s exception: %s', $tag, $e->getMessage() ) );
+            $this->record_delivery_error( 'filter' );
         }
 
         return $value;

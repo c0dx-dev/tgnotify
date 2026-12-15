@@ -11,7 +11,11 @@ final class C0DX_TGNotify_Queue_Delivery {
     private const START_BUDGET = 20;
     private const TERMINAL = [ 'delivered', 'permanent_failed', 'unknown', 'expired', 'unsent', 'cancelled' ];
 
-    public function __construct( private C0DX_TGNotify_Queue_Store $store ) {}
+    private $on_order_success;
+
+    public function __construct( private C0DX_TGNotify_Queue_Store $store, ?callable $on_order_success = null ) {
+        $this->on_order_success = $on_order_success;
+    }
 
     /** Caller passes the newly accepted sync event id, never a duplicate admission. */
     public function run_sync( string $id ) {
@@ -132,6 +136,7 @@ final class C0DX_TGNotify_Queue_Delivery {
             if ( null === $config['fingerprint'] || ! hash_equals( $payload['fingerprint'], $config['fingerprint'] ) ) {
                 unset( $recipient );
                 $payload['blocked'] = 'token_changed';
+                $row['safe_result'] = 'token_changed';
                 if ( $sync ) {
                     self::stop_remaining( $payload, 'cancelled', 'token_changed' );
                 } else {
@@ -140,6 +145,7 @@ final class C0DX_TGNotify_Queue_Delivery {
                 break;
             }
             unset( $payload['blocked'] );
+            if ( 'token_changed' === $row['safe_result'] ) { $row['safe_result'] = null; }
             $token = $config['token'];
 
             // Persist in-flight before calling Telegram. No HTTP if the CAS fails.
@@ -169,6 +175,18 @@ final class C0DX_TGNotify_Queue_Delivery {
             } else {
                 $recipient['state'] = 'retry';
                 $recipient['next_attempt_at'] = $now + $delay;
+            }
+            // Only observed HTTP failures count; elapsed queue age alone is not evidence.
+            if ( 'delivered' === $recipient['state'] ) {
+                $row['safe_result'] = null;
+            } elseif ( 'retry' === $recipient['state'] ) {
+                $first = $now;
+                $failures = 1;
+                if ( is_string( $row['safe_result'] ) && preg_match( '/^retry:([0-9]+):[0-9]+:([0-9]+)$/D', $row['safe_result'], $m ) ) {
+                    $first = (int) $m[1];
+                    $failures = min( 9999, (int) $m[2] + 1 );
+                }
+                $row['safe_result'] = "retry:$first:$now:$failures";
             }
             if ( 'rate_limited' === $result['reason'] ) {
                 $rate_limited = true;
@@ -244,14 +262,22 @@ final class C0DX_TGNotify_Queue_Delivery {
 
     private function save( array &$row, array $payload, ?string $worker, bool $begin ) {
         $encoded = self::encode( $payload );
-        $result = $this->store->checkpoint( $row, $encoded, $worker, $begin );
+        $result = $this->store->checkpoint( $row, $encoded, $worker, $begin, $row['safe_result'] ?? null );
         if ( true === $result ) { $row['payload'] = $encoded; }
         return $result;
     }
 
     private function complete( array $row, array $summary ) {
         $saved = $this->store->finish( $row, self::encode( $summary ) );
-        return true === $saved ? $summary : ( is_wp_error( $saved ) ? $saved : self::error( 'ownership' ) );
+        if ( true !== $saved ) { return is_wp_error( $saved ) ? $saved : self::error( 'ownership' ); }
+        // Preserve the provisional legacy WooCommerce metadata behavior only after confirmed delivery.
+        // The row is already terminal and scrubbed; stage 5 defines durable occurrence metadata.
+        if ( $this->on_order_success && 'success' === $summary['outcome'] &&
+            'async' === $row['mode'] && 'wc' === $row['source'] && 'test' !== $row['kind'] ) {
+            $payload = self::decode( $row['payload'] );
+            if ( null !== $payload ) { ( $this->on_order_success )( $payload['context'], $row['kind'] ); }
+        }
+        return $summary;
     }
 
     private static function has_time( $start ): bool {

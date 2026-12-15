@@ -13,6 +13,7 @@ class WP_Error {
 }
 class Test_Admin_Stop extends RuntimeException {}
 
+function register_activation_hook( $file, $callback ) { $GLOBALS['activation_callback'] = $callback; }
 function add_action( $tag, $callback, $priority = 10, $accepted = 1 ) {
     $GLOBALS['hooks'][$tag][] = [ $callback, $priority, $accepted ];
 }
