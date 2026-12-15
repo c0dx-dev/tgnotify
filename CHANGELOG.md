@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## 2.3.1-beta.2
+
+Pre-release; not intended for production use.
+
+- Updated English and Russian documentation and bundled help.
+- Clarified installation, updates, notification limits and privacy guidance.
+- Corrected formatting examples and expanded Chat ID guidance.
+
 ## 2.3.1-beta.1
 
 Pre-release; not intended for production use.
