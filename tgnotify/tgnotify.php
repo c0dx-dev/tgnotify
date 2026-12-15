@@ -1078,6 +1078,8 @@ class C0DX_TGNotify {
                 </script>
             <?php endif; ?>
 
+            <?php C0DX_TGNotify_Updater::render_status(); ?>
+
             <form method="post" action="options.php">
                 <?php
                     settings_fields( $this->settings_group );

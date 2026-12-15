@@ -19,6 +19,8 @@ final class C0DX_TGNotify_Updater {
         add_filter( 'plugin_action_links_' . self::PLUGIN, [ self::class, 'action_link' ] );
         add_filter( 'network_admin_plugin_action_links_' . self::PLUGIN, [ self::class, 'action_link' ] );
         add_action( 'admin_post_tgnotify_check_updates', [ self::class, 'force_check' ] );
+        add_action( 'admin_notices', [ self::class, 'check_notice' ] );
+        add_action( 'network_admin_notices', [ self::class, 'check_notice' ] );
     }
 
     public static function channel(): string {
@@ -26,7 +28,7 @@ final class C0DX_TGNotify_Updater {
     }
 
     private static function cache_key(): string {
-        return 'tgnotify_update_' . self::channel() . '_v1';
+        return 'tgnotify_update_' . self::channel() . '_v2';
     }
 
     /** Reject unrecognized versions, metadata and assets. */
@@ -87,15 +89,114 @@ final class C0DX_TGNotify_Updater {
             'headers' => [ 'Accept' => 'application/vnd.github+json', 'User-Agent' => 'TGNotify-Updater', 'X-GitHub-Api-Version' => '2022-11-28' ],
         ] );
         $candidate = null;
-        if ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) {
-            $data = json_decode( wp_remote_retrieve_body( $response ), true );
-            if ( is_array( $data ) ) {
-                $candidate = self::select( 'testing' === $channel ? $data : [ $data ], $channel );
+        $status = 'error';
+        $code = 0;
+        if ( ! is_wp_error( $response ) ) {
+            $code = (int) wp_remote_retrieve_response_code( $response );
+            if ( 404 === $code && 'stable' === $channel ) {
+                $status = 'not_found';
+            } elseif ( 200 === $code ) {
+                $data = json_decode( wp_remote_retrieve_body( $response ), true );
+                if ( is_array( $data ) && ( 'testing' !== $channel || array_values( $data ) === $data ) ) {
+                    $releases = 'testing' === $channel ? $data : [ $data ];
+                    $candidate = self::select( $releases, $channel );
+                    $status = $candidate ? 'ok' : ( [] === $releases ? 'empty' : 'no_package' );
+                }
             }
         }
         // Cache empty and failed checks too; an explicit admin check can bypass this.
-        set_site_transient( $key, [ 'release' => $candidate ], DAY_IN_SECONDS );
+        set_site_transient( $key, [ 'release' => $candidate, 'status' => $status, 'code' => $code, 'checked_at' => time() ], DAY_IN_SECONDS );
         return $candidate;
+    }
+
+    /** Read cached state only. Rendering the admin page never queries GitHub. */
+    public static function status( string $version ): array {
+        $cached = get_site_transient( self::cache_key() );
+        $result = [ 'state' => 'unchecked', 'checked_at' => 0, 'version' => '', 'code' => 0 ];
+        if ( ! is_array( $cached ) || ! isset( $cached['status'], $cached['checked_at'] ) ) {
+            return $result;
+        }
+        $result['state'] = $cached['status'];
+        $result['checked_at'] = (int) $cached['checked_at'];
+        $result['code'] = (int) ( $cached['code'] ?? 0 );
+        $candidate = $cached['release'] ?? null;
+        if ( is_array( $candidate ) ) {
+            $result['version'] = $candidate['version'];
+            $result['state'] = ! version_compare( $candidate['version'], $version, '>' ) ? 'current'
+                : ( self::compatible( $candidate ) ? 'available' : 'incompatible' );
+        }
+        return $result;
+    }
+
+    private static function installed_version(): string {
+        $data = get_file_data( __DIR__ . '/tgnotify.php', [ 'version' => 'Version' ] );
+        return $data['version'];
+    }
+
+    private static function status_message( array $status ): string {
+        switch ( $status['state'] ) {
+            case 'available':
+                return sprintf( __( 'Update available: %s.', 'tgnotify' ), $status['version'] );
+            case 'current':
+                return __( 'No newer version is available on this channel.', 'tgnotify' );
+            case 'incompatible':
+                return sprintf( __( 'Version %s requires a newer WordPress or PHP version.', 'tgnotify' ), $status['version'] );
+            case 'empty':
+                return __( 'No releases have been published on this channel.', 'tgnotify' );
+            case 'not_found':
+                return __( 'No stable release found (GitHub HTTP 404).', 'tgnotify' );
+            case 'no_package':
+                return __( 'No eligible release with a valid installation package was found.', 'tgnotify' );
+            case 'error':
+                return $status['code'] && 200 !== $status['code']
+                    ? sprintf( __( 'Could not check for updates (GitHub HTTP %d).', 'tgnotify' ), $status['code'] )
+                    : __( 'Could not check for updates. Check connectivity to GitHub and try again.', 'tgnotify' );
+            default:
+                return __( 'No recent update check. Check for updates to refresh the status.', 'tgnotify' );
+        }
+    }
+
+    private static function check_url( string $destination ): string {
+        return wp_nonce_url( admin_url( 'admin-post.php?action=tgnotify_check_updates&return_to=' . $destination ), 'tgnotify_check_updates' );
+    }
+
+    public static function render_status(): void {
+        if ( ! current_user_can( 'update_plugins' ) ) {
+            return;
+        }
+        $version = self::installed_version();
+        $status = self::status( $version );
+        $channel = 'testing' === self::channel() ? __( 'Testing', 'tgnotify' ) : __( 'Stable', 'tgnotify' );
+        ?>
+        <div class="card tgnotify-update-status" style="max-width:680px;margin-bottom:20px;">
+            <h2><?php esc_html_e( 'Plugin updates', 'tgnotify' ); ?></h2>
+            <p><?php echo esc_html( sprintf( __( 'Installed version: %s', 'tgnotify' ), $version ) ); ?> &middot;
+                <?php echo esc_html( sprintf( __( 'Update channel: %s', 'tgnotify' ), $channel ) ); ?></p>
+            <p role="status"><?php echo esc_html( self::status_message( $status ) ); ?></p>
+            <?php if ( $status['checked_at'] ) : ?>
+                <p class="description"><?php echo esc_html( sprintf( __( 'Last check: %s', 'tgnotify' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $status['checked_at'] ) ) ); ?></p>
+            <?php endif; ?>
+            <p><a class="button" href="<?php echo esc_url( self::check_url( 'settings' ) ); ?>"><?php esc_html_e( 'Check for updates', 'tgnotify' ); ?></a>
+                <?php if ( 'available' === $status['state'] ) : ?>
+                    <a href="<?php echo esc_url( is_multisite() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' ) ); ?>"><?php esc_html_e( 'Go to installed plugins', 'tgnotify' ); ?></a>
+                <?php endif; ?>
+                <a href="<?php echo esc_url( self::URI . '/releases' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'GitHub releases', 'tgnotify' ); ?></a>
+            </p>
+        </div>
+        <?php
+    }
+
+    public static function check_notice(): void {
+        if ( ! current_user_can( 'update_plugins' ) || ! isset( $_GET['tgnotify_checked'] ) || '1' !== $_GET['tgnotify_checked'] ) {
+            return;
+        }
+        $screen = get_current_screen();
+        if ( ! $screen || ! in_array( $screen->id, [ 'plugins', 'plugins-network' ], true ) ) {
+            return;
+        }
+        $status = self::status( self::installed_version() );
+        $type = in_array( $status['state'], [ 'error', 'not_found', 'no_package', 'incompatible', 'unchecked' ], true ) ? 'warning' : 'info';
+        printf( '<div class="notice notice-%s is-dismissible"><p><strong>TGNotify:</strong> %s</p></div>', esc_attr( $type ), esc_html( self::status_message( $status ) ) );
     }
 
     private static function compatible( array $candidate ): bool {
@@ -194,7 +295,7 @@ final class C0DX_TGNotify_Updater {
 
     public static function action_link( array $links ): array {
         if ( current_user_can( 'update_plugins' ) ) {
-            $url = wp_nonce_url( admin_url( 'admin-post.php?action=tgnotify_check_updates' ), 'tgnotify_check_updates' );
+            $url = self::check_url( 'plugins' );
             $links[] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Check for updates', 'tgnotify' ) . '</a>';
         }
         return $links;
@@ -206,9 +307,13 @@ final class C0DX_TGNotify_Updater {
         }
         check_admin_referer( 'tgnotify_check_updates' );
         delete_site_transient( self::cache_key() );
+        // Run our check even if the WordPress.org update service is unavailable.
+        self::release();
         delete_site_transient( 'update_plugins' );
         wp_update_plugins();
-        wp_safe_redirect( is_multisite() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' ) );
+        $settings = isset( $_GET['return_to'] ) && 'settings' === $_GET['return_to'] && current_user_can( 'manage_options' );
+        $destination = $settings ? admin_url( 'admin.php?page=tgnotify' ) : ( is_multisite() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' ) );
+        wp_safe_redirect( add_query_arg( 'tgnotify_checked', '1', $destination ) );
         exit;
     }
 }

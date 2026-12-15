@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Added update check results and a compact update status panel, with Russian translations for update controls.
+
 - Added native WordPress updates from GitHub Releases, with a default stable channel and an opt-in testing channel.
 - Added package digest verification and a manual update check.
 
