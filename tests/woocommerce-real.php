@@ -211,7 +211,9 @@ $key=WC()->cart->add_to_cart($product->get_id(),2);
 WC()->cart->calculate_totals();
 verify(is_string($key)&&WC()->cart->get_cart_contents_count()===2,'Blocks cart prepared');
 $requests=[];
-$draft_response=rest_do_request(new WP_REST_Request('GET','/wc/store/v1/checkout'));
+$get=new WP_REST_Request('GET','/wc/store/v1/checkout');
+$get->set_header('Nonce',wp_create_nonce('wc_store_api'));
+$draft_response=rest_do_request($get);
 if($draft_response->get_status()!==200){throw new RuntimeException('Store API draft status '.$draft_response->get_status().' '.json_encode($draft_response->get_data()));}
 $bid=(int)$draft_response->get_data()['order_id'];
 verify($bid>0&&(new WC_Order($bid))->get_status()==='checkout-draft'&&!$requests,'actual Store API GET draft is silent');
