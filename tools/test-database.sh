@@ -47,3 +47,4 @@ define('ABSPATH',__DIR__.'/');
 require ABSPATH.'wp-settings.php';
 PHP
 php tests/queue-schema.php
+php tests/queue-admission.php

@@ -17,6 +17,7 @@ files=(
   includes/transport.php
   includes/queue.php
   includes/queue-schema.php
+  includes/queue-store.php
   includes/diagnostics.php
   languages/tgnotify-ru_RU.l10n.php
 )
