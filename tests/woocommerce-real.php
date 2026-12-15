@@ -199,5 +199,34 @@ $rid=(int)$response->get_data()['id'];
 verify(count($requests)===2&&job_count('new')>0,'real REST create coalesces intermediate saves into one notification');
 verify(str_contains($requests[0]['text'],'|on-hold|')&&str_contains($requests[0]['text'],'25.00')&&str_contains($requests[0]['text'],'2 × Sample Product'),'REST notification has final status and total');
 verify(order_meta($rid,'_tgnotify_new_event'),'REST accepted marker persisted');
+
+// Real Store API checkout GET creates a draft; POST validates, places and
+// pays through a stock WooCommerce offline gateway. No synthetic hook calls.
+$gateway=WC()->payment_gateways()->payment_gateways()['bacs'];
+$gateway->update_option('enabled','yes');
+$gateway->enabled='yes';
+WC()->cart->empty_cart();WC()->session->set('order_awaiting_payment',null);
+WC()->session->set('store_api_draft_order',null);
+$key=WC()->cart->add_to_cart($product->get_id(),2);
+WC()->cart->calculate_totals();
+verify(is_string($key)&&WC()->cart->get_cart_contents_count()===2,'Blocks cart prepared');
+$requests=[];
+$draft_response=rest_do_request(new WP_REST_Request('GET','/wc/store/v1/checkout'));
+if($draft_response->get_status()!==200){throw new RuntimeException('Store API draft status '.$draft_response->get_status().' '.json_encode($draft_response->get_data()));}
+$bid=(int)$draft_response->get_data()['order_id'];
+verify($bid>0&&(new WC_Order($bid))->get_status()==='checkout-draft'&&!$requests,'actual Store API GET draft is silent');
+$billing=['first_name'=>'Blocks','last_name'=>'Customer','email'=>'blocks@example.test','phone'=>'5550100',
+    'country'=>'US','state'=>'CA','address_1'=>'Example street','address_2'=>'','city'=>'Example','postcode'=>'90001','company'=>''];
+$shipping=$billing;unset($shipping['email']);
+$post=new WP_REST_Request('POST','/wc/store/v1/checkout');
+$post->set_header('Nonce',wp_create_nonce('wc_store_api'));
+$post->set_body_params(['billing_address'=>$billing,'shipping_address'=>$shipping,'payment_method'=>'bacs','payment_data'=>[],
+    'customer_note'=>'','create_account'=>false]);
+$response=rest_do_request($post);
+if($response->get_status()!==200){throw new RuntimeException('Store API checkout status '.$response->get_status().' '.json_encode($response->get_data()));}
+$order=new WC_Order((int)$response->get_data()['order_id']);
+verify($order->get_id()===$bid&&$order->get_status()!=='checkout-draft','actual Store API POST places existing draft');
+verify(count($requests)===2&&order_meta($bid,'_tgnotify_new_event'),'Blocks placement emits exactly one new event with status option off');
+verify(str_contains($requests[0]['text'],'2 × Sample Product')&&str_contains($requests[0]['text'],'25.00')&&str_contains($requests[0]['text'],'blocks@example.test'),'Blocks checkout has complete items, total and billing');
 echo "WooCommerce checks passed ($mode): $checks\n";
 wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);
