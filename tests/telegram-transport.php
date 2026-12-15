@@ -130,4 +130,27 @@ check_result( send( $success, '123456:FakeSecret', '101', '' ), 'permanent', 'in
 check_result( send( $success, '123456:FakeSecret', '101', 'Sample', 'invalid' ), 'permanent', 'invalid_message', null, null );
 check_result( send( $success, '123456:FakeSecret', '101', "\xFF" ), 'permanent', 'invalid_message', null, null );
 verify( count( $requests ) === $before, 'invalid configuration never sends HTTP' );
+foreach ( [
+    [ str_repeat( 'я', 4096 ), 'HTML' ],
+    [ str_repeat( '😀', 4096 ), 'HTML' ],
+    [ '<b>' . str_repeat( '&amp;', 4096 ) . '</b>', 'HTML' ],
+    [ '*' . str_repeat( '\\!', 4096 ) . '*', 'MarkdownV2' ],
+    [ '[x](https://example.test/' . str_repeat( 'a', 5000 ) . ')', 'MarkdownV2' ],
+] as [$message, $mode] ) {
+    check_result( send( $success, '123456:FakeSecret', '101', $message, $mode ), 'delivered', 'accepted', 200, null );
+}
+$before = count( $requests );
+foreach ( [
+    [ str_repeat( 'a', 4097 ), 'HTML' ],
+    [ '<b>' . str_repeat( 'я', 4097 ) . '</b>', 'HTML' ],
+    [ str_repeat( '😀', 4097 ), 'HTML' ],
+    [ '*' . str_repeat( '\\!', 4097 ) . '*', 'MarkdownV2' ],
+] as [$message, $mode] ) {
+    check_result( send( $success, '123456:FakeSecret', '101', $message, $mode ), 'permanent', 'message_too_long', null, null );
+}
+check_result( send( $success, '123456:FakeSecret', '101', '<b></b>' ), 'permanent', 'invalid_message', null, null );
+verify( count( $requests ) === $before, 'provably oversized or empty formatted text never reaches HTTP' );
+$api_limit = response( 400, '{"ok":false,"error_code":400,"description":"Bad Request: message is too long"}' );
+check_result( send( $api_limit, '123456:FakeSecret', '101', '[label](https://example.test/)' , 'MarkdownV2' ), 'permanent', 'message_too_long', 400, 400 );
+verify( count( $requests ) === $before + 1, 'API length refusal is terminal without internal retry' );
 echo 'Transport checks passed: ' . $checks . ( $real_wp ? ' (WordPress HTTP API)' : ' (isolated)' ) . "\n";

@@ -102,6 +102,30 @@ verify(is_array($result)&&$result['sent']===3&&chats()===['101','202','303'],'ge
 verify($requests[0]['body']['text']==='Sample'&&$requests[0]['args']['blocking']===true&&$requests[0]['args']['timeout']===15,'strict production transport');
 verify(stored_job('test','test')['payload']===null,'sync result scrubbed');
 $requests=[];
+$before=(int)$wpdb->get_var("SELECT COUNT(*) FROM $table");
+foreach ([false,true] as $async) {
+    update_option('tgnotify_send_async',$async);
+    $r=call_private('send_message_to_configured_chats','<b>'.str_repeat('я',4097).'</b>');
+    verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_message_too_long'&&!$requests
+        &&(int)$wpdb->get_var("SELECT COUNT(*) FROM $table")===$before,'oversized formatted message refused before admission in both modes');
+}
+verify(get_option('tgnotify_delivery_error_v1')['reason']==='message_too_long','oversize diagnostic category');
+update_option('tgnotify_send_async',false);
+$r=call_private('send_message_to_configured_chats','<b>A</b><br />&copy; &nbsp;');
+verify(is_array($r)&&$requests[0]['body']['text']==="<b>A</b>\n© \u{00A0}",'actual WordPress HTML entities and line break normalization');
+$requests=[];
+update_option('tgnotify_parse_mode','MarkdownV2');
+update_option('tgnotify_send_async',true);
+$r=call_private('send_message_to_configured_chats','[label](https://example.test/)');
+verify(is_array($r)&&$r['queued'],'complex Markdown left to Telegram parser');
+$responses=array_fill(0,3,['response'=>['code'=>400],'body'=>'{"ok":false,"error_code":400,"description":"Bad Request: message is too long"}','headers'=>[]]);
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(count($requests)===3&&counts()['count']===0&&in_array('message_too_long',counts()['last_failure_reasons'],true),'API length refusal terminal for all recipients, reason retained');
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(count($requests)===3,'no retry after confirmed size refusal');
+update_option('tgnotify_parse_mode','HTML');
+update_option('tgnotify_send_async',false);
+$requests=[];
 $legacy=[['text'=>'Old pending message']];
 set_transient('tgnotify_queue',$legacy,3600);
 $r=call_private('send_message_to_configured_chats','Refused');

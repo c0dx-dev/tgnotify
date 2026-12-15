@@ -131,6 +131,10 @@ expect( invoke( 'format_cf7_message', '{form_title}|{all_fields}|{field_blank}',
 expect( invoke( 'prepare_text_for_parse_mode', 'A & B', 'HTML' ) === 'A &amp; B', 'HTML field escaping' );
 expect( invoke( 'prepare_text_for_parse_mode', 'A_B!', 'MarkdownV2' ) === 'A\_B\!', 'MarkdownV2 field escaping' );
 expect( invoke( 'prepare_url_for_parse_mode', 'https://example.test/a-b', 'MarkdownV2' ) === 'https://example\.test/a\-b', 'MarkdownV2 URL escaping' );
+expect( str_contains( $plugin->get_default_order_template( 'MarkdownV2' ), '\\#{order_id}' ) && str_contains( $plugin->get_default_order_template( 'MarkdownV2' ), 'E\\-mail' ), 'MarkdownV2 default order escapes static punctuation' );
+expect( str_starts_with( $plugin->get_default_cf7_template( 'MarkdownV2' ), '*' ) && str_starts_with( $plugin->get_default_cf7_template( 'HTML' ), '<b>' ), 'mode-specific CF7 defaults' );
+expect( $plugin->sanitize_template( "*A & B* <text>\\!" ) === "*A & B* <text>\\!", 'template source is not passed through HTML KSES' );
+expect( invoke( 'prepare_html_message', '<b>A</b><BR />&copy; &amp; &apos;' ) === "<b>A</b>\n© &amp; &#039;", 'HTML line breaks and named entities normalized' );
 
 reset_state();
 $GLOBALS['filters']['tgnotify_final_message'] = static fn( $text ) => $text . '!';
