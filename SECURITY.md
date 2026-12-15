@@ -2,12 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest published release in the current major version.
-
-| Version | Supported |
-| --- | --- |
-| 2.3.x | Yes |
-| 2.2.x and earlier | No |
+Security reports concerning the current release series are welcome. Pre-releases are not intended for production use. A stable release has not yet been published.
 
 ## Reporting a vulnerability
 
@@ -40,4 +35,4 @@ The plugin may process or temporarily store:
 
 Reports and test cases must use synthetic data. Remove tokens, personal data, private URLs and unrelated log entries before sharing diagnostic information.
 
-Reports will be reviewed as time permits. Confirmed vulnerabilities will be fixed in the current supported release line and documented without exposing unnecessary operational details.
+Reports will be reviewed as time permits. Confirmed vulnerabilities are addressed in the maintained release line, with disclosure that avoids exposing unnecessary operational details.

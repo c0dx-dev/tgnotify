@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem in c0dx: Telegram Notify Enhanced
+description: Report a reproducible problem in c0dx: TGNotify
 title: "[Bug]: "
 labels:
   - bug
