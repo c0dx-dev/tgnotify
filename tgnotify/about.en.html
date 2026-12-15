@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>c0dx: TGNotify — guide</title>
+</head>
+<body>
+<main>
+    <h1>c0dx: TGNotify</h1>
+    <section>
+        <p>TGNotify sends WooCommerce order and Contact Form 7 notifications to one or more Telegram chats, groups or channels. Open <strong>TGNotify</strong> in the WordPress administration menu or <strong>Settings</strong> on the installed plugins page. Integrations can be enabled independently; CF7 notifications may be limited to selected forms.</p>
+    </section>
+    <section>
+        <h2>Features</h2>
+        <ul>
+            <li>New WooCommerce order notifications; subsequent status notifications are optional and off by default.</li>
+            <li>Contact Form 7 notifications on its successful mail-sent event.</li>
+            <li>Named recipients with WooCommerce, CF7 or both assignments, individual and bulk entry, public channel usernames.</li>
+            <li>Templates with placeholders, HTML or MarkdownV2 formatting, background delivery with retries and test messages.</li>
+            <li>CPT and HPOS order storage through WooCommerce CRUD.</li>
+        </ul>
+    </section>
+    <section>
+        <h2>Requirements and target compatibility</h2>
+        <ul>
+            <li>WordPress 6.8+ and PHP 8.0+.</li>
+            <li>WooCommerce 10.x and newer for order notifications; Contact Form 7 for form notifications.</li>
+            <li>Outbound HTTPS access to <code>api.telegram.org</code> via the WordPress HTTP API.</li>
+        </ul>
+        <p>WooCommerce 10.3.0 and 11.3.2 have been tested with CPT and HPOS. Compatibility may theoretically extend down to 9.3, but WooCommerce 9.x is not tested or officially supported. Older versions are not deliberately blocked. Test updates on a staging copy first.</p>
+    </section>
+    <section>
+        <h2>Bot Token</h2>
+        <ol>
+            <li>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a> in Telegram.</li>
+            <li>Send <code>/start</code>, then <code>/newbot</code>. Choose a name and a unique bot username.</li>
+            <li>Copy the token into <strong>Bot Token</strong> in the plugin settings.</li>
+        </ol>
+        <p>The administrator may show, hide or copy the saved token. Clipboard access may require HTTPS. The token can also be defined in <code>wp-config.php</code>:</p>
+        <pre><code>define( 'TGNOTIFY_BOT_TOKEN', '123456:ABC-DEF...' );</code></pre>
+        <p>When the constant is defined, its value is not displayed and the saved fallback is not overwritten by the settings form.</p>
+    </section>
+    <section>
+        <h2>Notification recipients</h2>
+        <p>Add one row per recipient. Enter the Chat ID and a descriptive label, then select WooCommerce, CF7 or both. Labels stay in WordPress. Examples (replace them with your own identifiers):</p>
+        <ul>
+            <li>Personal chat: <code>123456789</code>.</li>
+            <li>Group or channel: <code>-1001234567890</code>.</li>
+            <li>Public channel: <code>@channelusername</code>.</li>
+        </ul>
+        <p>Group and channel numeric IDs are negative and often begin with <code>-100</code>. Use <strong>Add recipient</strong> and <strong>Remove</strong> to manage rows. Removal requires confirmation. Previously saved legacy IDs are shown in the recipient list and saved as individual recipients.</p>
+        <h3>Finding a chat ID</h3>
+        <p>A third-party ID bot such as <a href="https://t.me/getmyid_bot" target="_blank" rel="noopener noreferrer">@getmyid_bot</a> or <a href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer">@userinfobot</a> may report your user ID. For a group or channel, a JSON inspection bot such as <a href="https://t.me/ShowJsonBot" target="_blank" rel="noopener noreferrer">@ShowJsonBot</a> may show the <code>chat.id</code> field for a suitable test message. Never share confidential messages or tokens with third-party bots; their availability is not guaranteed. Ensure your own bot has permission to send to the recipient.</p>
+        <h3>Bulk Chat ID input</h3>
+        <p>Separate IDs with newlines, commas or semicolons. The optional format is <code>ID | Name</code>.</p>
+        <pre><code>123456789 | Alex
+-1001234567890 | Work group</code></pre>
+        <p><strong>Convert to rows</strong> creates separate rows without adding existing IDs again.</p>
+        <h3>Chat IDs in wp-config.php</h3>
+        <pre><code>define( 'TGNOTIFY_CHAT_IDS', '-1001234567890,@channelusername' );</code></pre>
+        <p>The constant overrides delivery recipients; saved rows remain available as labels and fallback configuration.</p>
+    </section>
+    <section>
+        <h2>Background sending</h2>
+        <p>With background sending enabled, notifications are recorded in the delivery queue and processed by WP-Cron. Up to three attempts per recipient are allowed in background mode. Confirmed deliveries are not retried. Synchronous delivery has no automatic retries. Acceptance and confirmed delivery to all assigned recipients are tracked separately. Jobs expire after six hours; cleanup is performed during queue maintenance.</p>
+        <p>WP-Cron depends on site activity unless configured with an external scheduler. Delivery may be delayed on low-traffic sites.</p>
+    </section>
+    <section>
+        <h2>Queue and diagnostics</h2>
+        <p>The queue overview displays counts and limited result codes. Clearing the queue requests cancellation of already accepted jobs; an HTTP request already started cannot be recalled. Diagnostics show safe categories rather than raw Telegram responses. A successful response confirms API acceptance, not that a person has read the message.</p>
+    </section>
+    <section>
+        <h2>HTML templates</h2>
+        <p>Supported tags: <code>&lt;b&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;i&gt;</code>, <code>&lt;em&gt;</code>, <code>&lt;u&gt;</code>, <code>&lt;code&gt;</code>, <code>&lt;pre&gt;</code>, and links using <code>&lt;a href="..."&gt;</code>. <code>&lt;br&gt;</code> is converted to a newline.</p>
+        <pre><code>&lt;b&gt;Order #{order_id}&lt;/b&gt;
+Status: {from_status} → {to_status}
+Customer: {customer_name}
+Phone: {phone}
+Email: {email}
+Total: {total}
+Items:
+{items}
+&lt;a href=&quot;{order_link}&quot;&gt;Open order&lt;/a&gt;</code></pre>
+    </section>
+    <section>
+        <h2>MarkdownV2 templates</h2>
+        <p>Leave a template empty to use the standard template for the selected format and site language. The administration interface and this guide follow the current user locale. English is the fallback where translations are unavailable. Existing custom templates are not converted or translated when the format or language changes.</p>
+        <p>Dynamic values are escaped automatically. Escape reserved symbols in static text with a backslash; escape the backslash itself with another backslash.</p>
+        <pre><code>_ * [ ] ( ) ~ &#96; &gt; # + - = | { } . !</code></pre>
+        <pre><code>*Order \#{order_id}*
+Status: {from_status} → {to_status}
+Customer: {customer_name}
+Phone: {phone}
+Email: {email}
+Total: {total}
+Items:
+{items}
+[Open order]({order_link})</code></pre>
+    </section>
+    <section>
+        <h2>WooCommerce placeholders</h2>
+        <ul>
+            <li><code>{order_id}</code> — order ID.</li>
+            <li><code>{from_status}</code> — previous status.</li>
+            <li><code>{to_status}</code> — new status.</li>
+            <li><code>{customer_name}</code> — customer name.</li>
+            <li><code>{phone}</code> — phone.</li>
+            <li><code>{email}</code> — email.</li>
+            <li><code>{total}</code> — formatted order total.</li>
+            <li><code>{items}</code> — order items.</li>
+            <li><code>{order_link}</code> — order edit link.</li>
+        </ul>
+    </section>
+    <section>
+        <h2>Contact Form 7 placeholders</h2>
+        <ul>
+            <li><code>{form_title}</code> — form title.</li>
+            <li><code>{all_fields}</code> — submitted user fields.</li>
+            <li><code>{field_{field_name}}</code> — one field by its name.</li>
+        </ul>
+        <p>Technical fields whose names start with <code>_</code> are excluded.</p>
+    </section>
+    <section>
+        <h2>Privacy</h2>
+        <p>In both synchronous and background delivery, message content is temporarily recorded in a dedicated WordPress database table. It may contain customer and form data. Terminal jobs have their payload scrubbed; limited result metadata is retained for a bounded period (normally up to 24 hours, with a record-count limit). Cleanup depends on queue maintenance. Before changing the token or recipients, finish or explicitly cancel outstanding jobs; in-flight requests cannot be recalled.</p>
+    </section>
+    <section>
+        <h2>Limitations</h2>
+        <ul>
+            <li>Do not publish the bot token.</li>
+            <li>TGNotify is a notification tool, not an order or submission archive. Maintain independent access to orders and form submissions. CF7 does not provide a submission archive by default.</li>
+            <li>Delivery depends on the network, Telegram, configuration and, in background mode, WP-Cron.</li>
+            <li>Telegram allows 4096 characters after formatting. Oversized messages are refused with diagnostics; confirmed length refusals are not retried. Complex markup is checked by Telegram. No automatic truncation or splitting.</li>
+            <li>When enabled, distinct persisted status transitions are treated as separate events, including repeated pairs. Exactly-once delivery cannot be guaranteed during network failures.</li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

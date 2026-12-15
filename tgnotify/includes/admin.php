@@ -818,11 +818,11 @@ trait C0DX_TGNotify_Admin {
             'order_id'      => 12345,
             'from_status'   => 'pending',
             'to_status'     => 'processing',
-            'customer_name' => 'Иван Иванов',
-            'phone'         => '+7 900 000-00-00',
+            'customer_name' => $this->with_site_locale( static fn() => __( 'Alex Smith', 'tgnotify' ) ),
+            'phone'         => $this->with_site_locale( static fn() => __( '+1 202 555 0100', 'tgnotify' ) ),
             'email'         => 'test@example.com',
-            'total'         => '10 500 ₽',
-            'items'         => "1 × Тестовый товар\n2 × Аксессуар",
+            'total'         => $this->with_site_locale( static fn() => __( '105.00 USD', 'tgnotify' ) ),
+            'items'         => $this->with_site_locale( static fn() => __( "1 × Sample product\n2 × Accessory", 'tgnotify' ) ),
             'order_link'    => admin_url( 'edit.php?post_type=shop_order' ),
         ];
 
@@ -869,15 +869,15 @@ trait C0DX_TGNotify_Admin {
         }
 
         $fields = [
-            'name'    => 'Иван Иванов',
+            'name'    => $this->with_site_locale( static fn() => __( 'Alex Smith', 'tgnotify' ) ),
             'email'   => 'test@example.com',
-            'phone'   => '+7 900 000-00-00',
-            'message' => 'Здравствуйте! Хочу узнать про сроки доставки.',
+            'phone'   => $this->with_site_locale( static fn() => __( '+1 202 555 0100', 'tgnotify' ) ),
+            'message' => $this->with_site_locale( static fn() => __( 'Hello! I would like to know the delivery time.', 'tgnotify' ) ),
         ];
 
         $template = get_option( $this->option_prefix . 'cf7_template', '' );
         if ( ! is_string( $template ) || '' === $template ) { $template = $this->get_default_cf7_template( $parse_mode ); }
-        $message = $this->format_cf7_message( $template, 'Тестовая форма', $fields, $parse_mode );
+        $message = $this->format_cf7_message( $template, $this->with_site_locale( static fn() => __( 'Test form', 'tgnotify' ) ), $fields, $parse_mode );
 
         $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, null, $fields );
 
@@ -899,7 +899,10 @@ trait C0DX_TGNotify_Admin {
             return '';
         }
 
-        $raw = file_get_contents( $this->about_file_path );
+        // Only packaged, fixed paths; never derive a filesystem path from a request locale.
+        $path = 'ru_RU' === determine_locale() ? $this->about_file_path : dirname( $this->about_file_path ) . '/about.en.html';
+        if ( ! is_readable( $path ) ) { return ''; }
+        $raw = file_get_contents( $path );
         if ( false === $raw ) {
             return '';
         }

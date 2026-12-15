@@ -303,7 +303,7 @@ update_option('tgnotify_parse_mode','MarkdownV2');
 $requests=[];
 $formatted=make_order($product);
 verify(count($requests)===2&&$requests[0]['parse_mode']==='MarkdownV2'
-    &&str_starts_with($requests[0]['text'],'*Новый заказ \\#'.$formatted->get_id().'*')
+    &&str_starts_with($requests[0]['text'],'*New order \\#'.$formatted->get_id().'*')
     &&str_contains($requests[0]['text'],'2 × Sample Product')
     &&str_contains($requests[0]['text'],'25\\.00')
     &&str_contains($requests[0]['text'],'customer@example\\.test'),'real WC default MarkdownV2 renders escaped order, price and email');

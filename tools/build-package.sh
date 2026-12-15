@@ -7,6 +7,7 @@ mkdir -p build/tgnotify/includes build/tgnotify/languages
 files=(
   .htaccess
   about.html
+  about.en.html
   tgnotify.php
   updater.php
   includes/settings.php

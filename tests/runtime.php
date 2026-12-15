@@ -187,12 +187,12 @@ submission();
 WPCF7_Submission::$instance->data=['name'=>"A_B! & C\nsecond"];
 $plugin->on_cf7_mail_sent(new Test_Form());
 verify(chats()===['202','303']&&$requests[0]['body']['parse_mode']==='MarkdownV2'
-    &&str_contains($requests[0]['body']['text'],'*Новая отправка CF7*')
+    &&str_contains($requests[0]['body']['text'],'*New CF7 submission*')
     &&str_contains($requests[0]['body']['text'],"A\\_B\\! & C\nsecond"),'CF7 default MarkdownV2 and multiline escaped fields');
 $requests=[];
 update_option('tgnotify_parse_mode','HTML');
 submission();$plugin->on_cf7_mail_sent(new Test_Form());
-verify(chats()===['202','303']&&str_contains($requests[0]['body']['text'],'<b>Новая отправка CF7</b>'),'CF7 default follows selected HTML format');
+verify(chats()===['202','303']&&str_contains($requests[0]['body']['text'],'<b>New CF7 submission</b>'),'CF7 default follows selected HTML format');
 $requests=[];
 update_option('tgnotify_cf7_template','{form_title}|{field_name}|{field_choice}|{all_fields}');
 // Exercise WC routing through the facade with a status fixture; lifecycle is

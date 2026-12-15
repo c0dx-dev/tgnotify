@@ -295,18 +295,49 @@ trait C0DX_TGNotify_Settings {
         return implode( "\n", $ids );
     }
 
-    public function get_default_order_template( ?string $parse_mode = null ): string {
-        if ( 'MarkdownV2' === ( $parse_mode ?? get_option( $this->option_prefix . 'parse_mode', 'HTML' ) ) ) {
-            return "*Новый заказ \\#{order_id}*\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE\\-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}";
+    /** Standard notification text follows site language, not a customer's/admin's locale. */
+    private function with_site_locale( callable $render ): string {
+        $site_locale = get_option( 'WPLANG' );
+        if ( false === $site_locale && is_multisite() ) {
+            $site_locale = get_site_option( 'WPLANG' );
         }
-        return "<b>Новый заказ #{order_id}</b>\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}";
+        if ( false === $site_locale ) {
+            $site_locale = defined( 'WPLANG' ) ? WPLANG : ( $GLOBALS['wp_local_package'] ?? 'en_US' );
+        }
+        $site_locale = is_string( $site_locale ) && '' !== $site_locale ? $site_locale : 'en_US';
+        $switched = false;
+        if ( determine_locale() !== $site_locale ) {
+            $switched = switch_to_locale( $site_locale );
+            if ( ! $switched && 'en_US' !== determine_locale() ) {
+                // A missing core language pack must not select an arbitrary user language.
+                $switched = switch_to_locale( 'en_US' );
+            }
+        }
+        try {
+            return $render();
+        } finally {
+            if ( $switched ) { restore_previous_locale(); }
+        }
+    }
+
+    public function get_default_order_template( ?string $parse_mode = null ): string {
+        $markdown = 'MarkdownV2' === ( $parse_mode ?? get_option( $this->option_prefix . 'parse_mode', 'HTML' ) );
+        return $this->with_site_locale( static function() use ( $markdown ): string {
+            // translators: Keep every placeholder, markup delimiter and Markdown escape intact.
+            return $markdown
+                ? __( "*New order \\#{order_id}*\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}", 'tgnotify' )
+                : __( "<b>New order #{order_id}</b>\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}", 'tgnotify' );
+        } );
     }
 
     public function get_default_cf7_template( ?string $parse_mode = null ): string {
-        if ( 'MarkdownV2' === ( $parse_mode ?? get_option( $this->option_prefix . 'parse_mode', 'HTML' ) ) ) {
-            return "*Новая отправка CF7*\nФорма: {form_title}\n{all_fields}";
-        }
-        return "<b>Новая отправка CF7</b>\nФорма: {form_title}\n{all_fields}";
+        $markdown = 'MarkdownV2' === ( $parse_mode ?? get_option( $this->option_prefix . 'parse_mode', 'HTML' ) );
+        return $this->with_site_locale( static function() use ( $markdown ): string {
+            // translators: Keep placeholders and markup delimiters intact.
+            return $markdown
+                ? __( "*New CF7 submission*\nForm: {form_title}\n{all_fields}", 'tgnotify' )
+                : __( "<b>New CF7 submission</b>\nForm: {form_title}\n{all_fields}", 'tgnotify' );
+        } );
     }
 
     private function get_options(): array {

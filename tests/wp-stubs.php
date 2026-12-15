@@ -23,6 +23,10 @@ function add_filter( $tag, $callback, $priority = 10, $accepted = 1 ) {
 function has_filter( $tag ) { return isset( $GLOBALS['filters'][$tag] ); }
 function apply_filters( $tag, $value, ...$args ) { return ($GLOBALS['filters'][$tag])( $value, ...$args ); }
 function __( $text, $domain = '' ) { return $text; }
+function determine_locale() { return 'en_US'; }
+function is_multisite() { return false; }
+function switch_to_locale( $locale ) { return false; }
+function restore_previous_locale() { return false; }
 function plugin_dir_path( $path ) { return dirname( $path ) . '/'; }
 function plugin_basename( $path ) { return basename( dirname( $path ) ) . '/' . basename( $path ); }
 function trailingslashit( $path ) { return rtrim( $path, '/\\' ) . '/'; }

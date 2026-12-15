@@ -133,6 +133,8 @@ Dynamic order and form values are escaped automatically. Static MarkdownV2 text 
 
 TGNotify adds a notification channel; it does not replace WordPress, WooCommerce or Contact Form 7. Maintain independent access to orders and form submissions. Contact Form 7 does not provide a submission archive by default. Delivery can fail due to connectivity, Telegram API errors, incorrect settings or delayed WP-Cron processing.
 
+The interface follows the WordPress user locale (Russian or English fallback); empty templates use the site language. Saved custom templates are never translated automatically.
+
 Telegram limits a message to 4096 characters after parsing formatting. Oversized messages are refused with a diagnostic; they are not silently truncated or split. Complex markup is checked by Telegram itself, and a confirmed size refusal is not retried. Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.
 
 ## Diagnostics and privacy
