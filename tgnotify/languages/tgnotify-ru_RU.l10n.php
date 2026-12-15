@@ -5,13 +5,63 @@ return [
     'messages' => [
         '%1$s Delivered to chats: %2$d.' => '%1$s Доставлено в чатов: %2$d.',
         '%d notifications paused because the bot token changed.' => 'Приостановлено из-за смены токена бота: %d.',
+        '*New CF7 submission*
+Form: {form_title}
+{all_fields}' => '*Новая отправка CF7*
+Форма: {form_title}
+{all_fields}',
+        '*New order \\#{order_id}*
+Status: {from_status} → {to_status}
+Customer: {customer_name}
+Phone: {phone}
+E\\-mail: {email}
+Total: {total}
+Items:
+{items}
+Link: {order_link}' => '*Новый заказ \\#{order_id}*
+Статус: {from_status} → {to_status}
+Клиент: {customer_name}
+Телефон: {phone}
+E\\-mail: {email}
+Сумма: {total}
+Товары:
+{items}
+Ссылка: {order_link}',
+        '+1 202 555 0100' => '+7 900 000-00-00',
+        '1 × Sample product
+2 × Accessory' => '1 × Тестовый товар
+2 × Аксессуар',
+        '105.00 USD' => '10 500 ₽',
         '200012345 | Alex
 -100123456789 | Work group' => '200012345 | Иван
 -100123456789 | Рабочая группа',
+        '<b>New CF7 submission</b>
+Form: {form_title}
+{all_fields}' => '<b>Новая отправка CF7</b>
+Форма: {form_title}
+{all_fields}',
+        '<b>New order #{order_id}</b>
+Status: {from_status} → {to_status}
+Customer: {customer_name}
+Phone: {phone}
+E-mail: {email}
+Total: {total}
+Items:
+{items}
+Link: {order_link}' => '<b>Новый заказ #{order_id}</b>
+Статус: {from_status} → {to_status}
+Клиент: {customer_name}
+Телефон: {phone}
+E-mail: {email}
+Сумма: {total}
+Товары:
+{items}
+Ссылка: {order_link}',
         'A message filter failed.' => 'Ошибка фильтра сообщения.',
         'A personal chat ID usually looks like 200012345. Group or channel IDs are negative and often start with -100, for example -100123456789. A public channel may also be specified as @channelusername.' => 'ID личного чата обычно выглядит как 200012345. ID группы или канала отрицательный и часто начинается с -100, например -100123456789. Публичный канал также можно указать в виде @channelusername.',
         'Access denied.' => 'Нет доступа',
         'Add recipient' => 'Добавить получателя',
+        'Alex Smith' => 'Иван Иванов',
         'Also notify about subsequent order status changes.' => 'Уведомлять также о последующих изменениях статуса заказа.',
         'An old TGNotify queue worker may still be active.' => 'Возможно, ещё работает обработчик старой очереди TGNotify.',
         'Available placeholders' => 'Доступные плейсхолдеры',
@@ -50,6 +100,7 @@ return [
         'GitHub releases' => 'Релизы на GitHub',
         'GitHub reports a newer release, but WordPress has not offered the update. Check access to WordPress.org and refresh the update check.' => 'На GitHub доступна новая версия, но WordPress не предлагает обновление. Проверьте доступность WordPress.org и повторите проверку.',
         'Go to installed plugins' => 'Перейти к списку плагинов',
+        'Hello! I would like to know the delivery time.' => 'Здравствуйте! Хочу узнать про сроки доставки.',
         'Hide token' => 'Скрыть токен',
         'If no forms are selected, notifications are sent for all forms.' => 'Если не выбрано ни одной формы, то уведомления отправляются по всем формам.',
         'In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash.' => 'В MarkdownV2 перед специальными символами _ * [ ] ( ) ~ ` > # + - = | { } . ! необходимо ставить обратную косую черту. Саму обратную косую черту нужно экранировать второй.',
@@ -118,6 +169,7 @@ return [
         'Telegram refused an oversized message (4096 characters after formatting).' => 'Telegram отклонил слишком длинное сообщение (лимит — 4096 символов после форматирования).',
         'Telegram refused an oversized message. Shorten the template or select fewer fields.' => 'Telegram отклонил слишком длинное сообщение. Сократите шаблон или выберите меньше полей.',
         'Test actions' => 'Тестовые действия',
+        'Test form' => 'Тестовая форма',
         'Test message' => 'Тестовое сообщение',
         'Test order sent.' => 'Тестовый заказ отправлен.',
         'Test sent.' => 'Тест отправлен.',

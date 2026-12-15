@@ -7,7 +7,28 @@ msgstr ""
 msgid "%d notifications paused because the bot token changed."
 msgstr ""
 
+msgid "*New CF7 submission*\nForm: {form_title}\n{all_fields}"
+msgstr ""
+
+msgid "*New order \\#{order_id}*\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
+msgstr ""
+
+msgid "+1 202 555 0100"
+msgstr ""
+
+msgid "1 × Sample product\n2 × Accessory"
+msgstr ""
+
+msgid "105.00 USD"
+msgstr ""
+
 msgid "200012345 | Alex\n-100123456789 | Work group"
+msgstr ""
+
+msgid "<b>New CF7 submission</b>\nForm: {form_title}\n{all_fields}"
+msgstr ""
+
+msgid "<b>New order #{order_id}</b>\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
 msgstr ""
 
 msgid "A message filter failed."
@@ -20,6 +41,9 @@ msgid "Access denied."
 msgstr ""
 
 msgid "Add recipient"
+msgstr ""
+
+msgid "Alex Smith"
 msgstr ""
 
 msgid "Also notify about subsequent order status changes."
@@ -134,6 +158,9 @@ msgid "GitHub reports a newer release, but WordPress has not offered the update.
 msgstr ""
 
 msgid "Go to installed plugins"
+msgstr ""
+
+msgid "Hello! I would like to know the delivery time."
 msgstr ""
 
 msgid "Hide token"
@@ -338,6 +365,9 @@ msgid "Telegram refused an oversized message. Shorten the template or select few
 msgstr ""
 
 msgid "Test actions"
+msgstr ""
+
+msgid "Test form"
 msgstr ""
 
 msgid "Test message"

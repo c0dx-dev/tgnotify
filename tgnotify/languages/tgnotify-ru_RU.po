@@ -7,8 +7,29 @@ msgstr "%1$s Доставлено в чатов: %2$d."
 msgid "%d notifications paused because the bot token changed."
 msgstr "Приостановлено из-за смены токена бота: %d."
 
+msgid "*New CF7 submission*\nForm: {form_title}\n{all_fields}"
+msgstr "*Новая отправка CF7*\nФорма: {form_title}\n{all_fields}"
+
+msgid "*New order \\#{order_id}*\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
+msgstr "*Новый заказ \\#{order_id}*\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE\\-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}"
+
+msgid "+1 202 555 0100"
+msgstr "+7 900 000-00-00"
+
+msgid "1 × Sample product\n2 × Accessory"
+msgstr "1 × Тестовый товар\n2 × Аксессуар"
+
+msgid "105.00 USD"
+msgstr "10 500 ₽"
+
 msgid "200012345 | Alex\n-100123456789 | Work group"
 msgstr "200012345 | Иван\n-100123456789 | Рабочая группа"
+
+msgid "<b>New CF7 submission</b>\nForm: {form_title}\n{all_fields}"
+msgstr "<b>Новая отправка CF7</b>\nФорма: {form_title}\n{all_fields}"
+
+msgid "<b>New order #{order_id}</b>\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
+msgstr "<b>Новый заказ #{order_id}</b>\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}"
 
 msgid "A message filter failed."
 msgstr "Ошибка фильтра сообщения."
@@ -21,6 +42,9 @@ msgstr "Нет доступа"
 
 msgid "Add recipient"
 msgstr "Добавить получателя"
+
+msgid "Alex Smith"
+msgstr "Иван Иванов"
 
 msgid "Also notify about subsequent order status changes."
 msgstr "Уведомлять также о последующих изменениях статуса заказа."
@@ -135,6 +159,9 @@ msgstr "На GitHub доступна новая версия, но WordPress н�
 
 msgid "Go to installed plugins"
 msgstr "Перейти к списку плагинов"
+
+msgid "Hello! I would like to know the delivery time."
+msgstr "Здравствуйте! Хочу узнать про сроки доставки."
 
 msgid "Hide token"
 msgstr "Скрыть токен"
@@ -339,6 +366,9 @@ msgstr "Telegram отклонил слишком длинное сообщени
 
 msgid "Test actions"
 msgstr "Тестовые действия"
+
+msgid "Test form"
+msgstr "Тестовая форма"
 
 msgid "Test message"
 msgstr "Тестовое сообщение"
