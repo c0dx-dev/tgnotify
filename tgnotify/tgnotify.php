@@ -32,6 +32,8 @@ require_once __DIR__ . '/includes/telegram-transport.php';
 require_once __DIR__ . '/includes/queue.php';
 require_once __DIR__ . '/includes/queue-schema.php';
 require_once __DIR__ . '/includes/queue-store.php';
+require_once __DIR__ . '/includes/queue-delivery.php';
+require_once __DIR__ . '/includes/queue-cron.php';
 require_once __DIR__ . '/includes/diagnostics.php';
 
 add_action( 'before_woocommerce_init', static function() {

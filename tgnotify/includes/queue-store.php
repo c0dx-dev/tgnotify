@@ -8,6 +8,9 @@ final class C0DX_TGNotify_Queue_Store {
     public const CAPACITY = 200;
     public const MAX_PAYLOAD_BYTES = 65536;
     public const TTL = 21600;
+    // Reserve room for per-recipient result fields and a later configuration fingerprint.
+    public const RECIPIENT_RESERVE = 128;
+    public const SNAPSHOT_RESERVE = 128;
     public const LEASE_SECONDS = 120;
     private const SLOT_ATTEMPTS = 5;
 
@@ -225,9 +228,7 @@ final class C0DX_TGNotify_Queue_Store {
         $args = [];
         if ( 'async' === $mode ) {
             // The worker lease is checked in the same statement as the job claim.
-            $join = " JOIN $this->table w ON w.event_key=%s AND w.source='system'
-                AND w.kind='worker' AND w.state='control' AND w.mode='async'
-                AND w.active_slot IS NULL AND w.lease_owner=%s AND w.lease_until>UNIX_TIMESTAMP()";
+            $join = $this->active_worker_join( true );
             $args = [ self::worker_key(), $worker ];
         }
         $args = array_merge( $args, [ $owner, self::LEASE_SECONDS, $id, $mode ] );
@@ -357,6 +358,114 @@ final class C0DX_TGNotify_Queue_Store {
         } );
     }
 
+
+    /** DB time is the authority for due dates and expiry. */
+    public function now() {
+        return $this->with_connection( function () {
+            $now = $this->db->get_var( 'SELECT UNIX_TIMESTAMP()' );
+            return '' !== $this->db->last_error || null === $now ? self::error( 'database' ) : (int) $now;
+        } );
+    }
+
+    /**
+     * Compare-and-swap a recipient checkpoint. Beginning a request additionally
+     * requires a live, non-cancelled job and (for async) the active worker.
+     * A result may be saved after expiry/cancellation, but never by a stale owner.
+     */
+    public function checkpoint( array $row, string $payload, ?string $worker, bool $begin ) {
+        $id = (string) $row['id'];
+        $owner = $row['lease_owner'];
+        if ( ! self::valid_id( $id ) || ! self::valid_owner( $owner ) ||
+            strlen( $payload ) > self::MAX_PAYLOAD_BYTES || $payload === $row['payload'] ||
+            ( 'async' === $row['mode'] && ! self::valid_owner( $worker ) ) ||
+            ( 'sync' === $row['mode'] && null !== $worker ) ) {
+            return self::error( 'invalid_checkpoint' );
+        }
+        return $this->with_connection( function () use ( $row, $payload, $worker, $begin, $id, $owner ) {
+            $join = '';
+            $args = [];
+            if ( $begin && 'async' === $row['mode'] ) {
+                $join = $this->active_worker_join( true );
+                $args = [ self::worker_key(), $worker ];
+            }
+            $set = 'j.payload=%s' . ( $begin ? ',j.lease_until=UNIX_TIMESTAMP()+' . self::LEASE_SECONDS : '' );
+            $where = "j.id=CAST(%s AS UNSIGNED) AND j.mode=%s AND j.state='processing'
+                AND j.active_slot IS NOT NULL AND j.lease_owner=%s AND j.lease_until>UNIX_TIMESTAMP()
+                AND BINARY j.payload=BINARY %s";
+            if ( $begin ) {
+                $where .= ' AND j.cancel_requested=0 AND j.expires_at>UNIX_TIMESTAMP()';
+            }
+            $args = array_merge( $args, [ $payload, $id, $row['mode'], $owner, $row['payload'] ] );
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table j$join SET $set WHERE $where", $args
+            ) );
+            return false === $changed ? self::error( 'database' ) : 1 === $changed;
+        } );
+    }
+
+    /** Complete an owned row and erase its sensitive payload in the same statement. */
+    public function finish( array $row, string $summary ) {
+        return $this->with_connection( function () use ( $row, $summary ) {
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table SET state='terminal',payload=NULL,active_slot=NULL,
+                lease_owner=NULL,lease_until=NULL,next_attempt_at=NULL,finished_at=UNIX_TIMESTAMP(),safe_result=%s
+                WHERE " . $this->job_condition() . " AND BINARY payload=BINARY %s",
+                $summary, (string) $row['id'], $row['lease_owner'], $row['payload']
+            ) );
+            return false === $changed ? self::error( 'database' ) : 1 === $changed;
+        } );
+    }
+
+    /** Pause the background worker after a rate limit; release/recovery do not erase this deadline. */
+    public function cooldown( string $worker, int $seconds ) {
+        if ( ! self::valid_owner( $worker ) || $seconds < 0 || $seconds > self::TTL ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $worker, $seconds ) {
+            return $this->change_owned(
+                'next_attempt_at=GREATEST(COALESCE(next_attempt_at,0),UNIX_TIMESTAMP()+' . $seconds . ')',
+                $this->worker_condition() . ' AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()',
+                [ self::worker_key(), $worker ], true
+            );
+        } );
+    }
+
+    private function active_worker_join( bool $respect_cooldown = false ): string {
+        return " JOIN $this->table w ON w.event_key=%s AND w.source='system'
+            AND w.kind='worker' AND w.state='control' AND w.mode='async'
+            AND w.active_slot IS NULL AND w.lease_owner=%s AND w.lease_until>UNIX_TIMESTAMP()" .
+            ( $respect_cooldown ? ' AND (w.next_attempt_at IS NULL OR w.next_attempt_at<=UNIX_TIMESTAMP())' : '' );
+    }
+
+    /** Expired pending rows, including a sync admission interrupted before its claim. */
+    public function expired_pending( string $worker ) {
+        return $this->with_connection( function () use ( $worker ) {
+            $current = $this->worker_is_current( $worker );
+            if ( true !== $current ) {
+                return is_wp_error( $current ) ? $current : self::error( 'invalid_lease' );
+            }
+            $rows = $this->db->get_results(
+                "SELECT * FROM $this->table WHERE state='pending' AND active_slot IS NOT NULL
+                AND expires_at<=UNIX_TIMESTAMP() ORDER BY expires_at,id LIMIT 20", ARRAY_A
+            );
+            return '' !== $this->db->last_error ? self::error( 'database' ) : $rows;
+        } );
+    }
+
+    public function finish_expired( array $row, string $summary, string $worker ) {
+        return $this->with_connection( function () use ( $row, $summary, $worker ) {
+            $join = $this->active_worker_join();
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table j$join SET j.state='terminal',j.payload=NULL,j.active_slot=NULL,
+                j.lease_owner=NULL,j.lease_until=NULL,j.next_attempt_at=NULL,j.finished_at=UNIX_TIMESTAMP(),j.safe_result=%s
+                WHERE j.id=CAST(%s AS UNSIGNED) AND j.state='pending' AND j.active_slot IS NOT NULL
+                AND j.expires_at<=UNIX_TIMESTAMP() AND BINARY j.payload=BINARY %s",
+                self::worker_key(), $worker, $summary, (string) $row['id'], $row['payload']
+            ) );
+            return false === $changed ? self::error( 'database' ) : 1 === $changed;
+        } );
+    }
+
     private static function worker_key(): string {
         return hash( 'sha256', 'tgnotify:worker:lease:v1' );
     }
@@ -456,7 +565,7 @@ final class C0DX_TGNotify_Queue_Store {
             }
             $seen[$chat] = true;
             // Each distinct address must fit within the serialized payload.
-            $bytes += strlen( $chat ) + strlen( '{"chat_id":"","state":"pending","attempts":0,"next_attempt_at":null}' ) + 1;
+            $bytes += strlen( $chat ) + strlen( '{"chat_id":"","state":"pending","attempts":0,"next_attempt_at":null}' ) + 1 + self::RECIPIENT_RESERVE;
             if ( $bytes > self::MAX_PAYLOAD_BYTES ) {
                 return self::error( 'payload_limit' );
             }
@@ -489,7 +598,8 @@ final class C0DX_TGNotify_Queue_Store {
         } catch ( JsonException $error ) {
             return self::error( 'invalid_message' );
         }
-        return strlen( $payload ) <= self::MAX_PAYLOAD_BYTES ? $payload : self::error( 'payload_limit' );
+        return strlen( $payload ) + self::SNAPSHOT_RESERVE + count( $recipients ) * self::RECIPIENT_RESERVE <= self::MAX_PAYLOAD_BYTES
+            ? $payload : self::error( 'payload_limit' );
     }
 
     private static function valid_status( $status ): bool {

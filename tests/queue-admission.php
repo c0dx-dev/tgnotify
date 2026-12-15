@@ -64,8 +64,8 @@ verify( $count === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table" ), 'inval
 $minimal = json_encode( [ 'version' => 1, 'text' => '', 'parse_mode' => 'HTML', 'recipients' => [
     [ 'chat_id' => '101', 'state' => 'pending', 'attempts' => 0, 'next_attempt_at' => null ],
 ], 'context' => [] ], JSON_UNESCAPED_SLASHES );
-$limit_text = str_repeat( 'x', C0DX_TGNotify_Queue_Store::MAX_PAYLOAD_BYTES - strlen( $minimal ) );
-verify( submit( 'at-limit', $limit_text )['created'], 'exact 64 KiB payload accepted' );
+$limit_text = str_repeat( 'x', C0DX_TGNotify_Queue_Store::MAX_PAYLOAD_BYTES - strlen( $minimal ) - C0DX_TGNotify_Queue_Store::RECIPIENT_RESERVE - C0DX_TGNotify_Queue_Store::SNAPSHOT_RESERVE );
+verify( submit( 'at-limit', $limit_text )['created'], 'exact admission budget including reserved checkpoint bytes accepted' );
 verify( has_error( submit( 'over-limit', $limit_text . 'x' ), 'payload_limit' ), 'one byte above limit rejected' );
 
 $wpdb->query( 'SET autocommit=0' );
