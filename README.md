@@ -29,9 +29,11 @@ The plugin supports multiple named recipients, configurable message templates, H
 
 - WordPress 6.8+
 - PHP 8.0+
-- WooCommerce 6.0+ for order notifications
+- WooCommerce 10.x or newer as the target for order notifications
 - Contact Form 7 for form notifications
 - Outbound HTTPS access to `https://api.telegram.org` through the WordPress HTTP API
+
+WooCommerce compatibility has been verified on 10.3.0 and 11.3.2 with CPT and HPOS. Theoretical compatibility may extend down to 9.3 based on source review, but WooCommerce 9.x is not tested or officially supported. Versions below the target are not deliberately blocked. Use an up-to-date release compatible with your WordPress and PHP versions.
 
 WooCommerce and Contact Form 7 integrations can be enabled or disabled independently. The plugin does not require both integrations to be installed.
 
