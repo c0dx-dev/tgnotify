@@ -114,6 +114,18 @@ update_option('tgnotify_send_async',false);
 $r=call_private('send_message_to_configured_chats','<b>A</b><br />&copy; &nbsp;');
 verify(is_array($r)&&$requests[0]['body']['text']==="<b>A</b>\n© \u{00A0}",'actual WordPress HTML entities and line break normalization');
 $requests=[];
+$format_filter=static fn($text)=>$text.'<br>&copy;';
+add_filter('tgnotify_final_message',$format_filter);
+$r=call_private('send_message_to_configured_chats','Filter');
+remove_filter('tgnotify_final_message',$format_filter);
+verify(is_array($r)&&$requests[0]['body']['text']==="Filter\n©",'final filter output still normalized');
+$requests=[];
+$length_filter=static fn($text)=>str_repeat('x',4097);
+add_filter('tgnotify_final_message',$length_filter);
+$r=call_private('send_message_to_configured_chats','Filter');
+remove_filter('tgnotify_final_message',$length_filter);
+verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_message_too_long'&&!$requests,'final filter cannot bypass size guard');
+$requests=[];
 update_option('tgnotify_parse_mode','MarkdownV2');
 update_option('tgnotify_send_async',true);
 $r=call_private('send_message_to_configured_chats','[label](https://example.test/)');
@@ -169,6 +181,19 @@ $r=call_private('send_message_to_configured_chats','Filter');
 remove_filter('tgnotify_final_message',$invalid);
 verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_message_filter'&&!$requests&&(int)$wpdb->get_var("SELECT COUNT(*) FROM $table")===$before,'invalid final filter fails closed before queue');
 verify(get_option('tgnotify_delivery_error_v1')['reason']==='filter','filter diagnostic category preserved');
+update_option('tgnotify_cf7_template','');
+update_option('tgnotify_parse_mode','MarkdownV2');
+submission();
+WPCF7_Submission::$instance->data=['name'=>"A_B! & C\nsecond"];
+$plugin->on_cf7_mail_sent(new Test_Form());
+verify(chats()===['202','303']&&$requests[0]['body']['parse_mode']==='MarkdownV2'
+    &&str_contains($requests[0]['body']['text'],'*Новая отправка CF7*')
+    &&str_contains($requests[0]['body']['text'],"A\\_B\\! & C\nsecond"),'CF7 default MarkdownV2 and multiline escaped fields');
+$requests=[];
+update_option('tgnotify_parse_mode','HTML');
+submission();$plugin->on_cf7_mail_sent(new Test_Form());
+verify(chats()===['202','303']&&str_contains($requests[0]['body']['text'],'<b>Новая отправка CF7</b>'),'CF7 default follows selected HTML format');
+$requests=[];
 update_option('tgnotify_cf7_template','{form_title}|{field_name}|{field_choice}|{all_fields}');
 // Exercise WC routing through the facade with a status fixture; lifecycle is
 // separately tested with installed WooCommerce rather than emulated CRUD.
@@ -272,6 +297,12 @@ verify(counts()['count']===0,'authorized actual admin clear cancels queue');
 // Real Settings API sanitation, no stale legacy fallback on explicit removal.
 require_once ABSPATH . 'wp-admin/includes/template.php';
 $plugin->register_settings();
+$custom_template="*A & B* <text>\\!\n{field_name}";
+update_option('tgnotify_parse_mode','MarkdownV2');
+update_option('tgnotify_cf7_template',$custom_template);
+verify(get_option('tgnotify_cf7_template')===$custom_template,'actual WP saves Markdown source unchanged');
+update_option('tgnotify_parse_mode','HTML');
+verify(get_option('tgnotify_cf7_template')===$custom_template,'changing mode does not rewrite saved template');
 $admin_id=get_current_user_id();
 $subscriber=wp_insert_user(['user_login'=>'tgnotify-fixture-subscriber','user_pass'=>'synthetic-fixture','role'=>'subscriber']);
 verify(!is_wp_error($subscriber),'subscriber fixture created');

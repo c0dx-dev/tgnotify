@@ -30,13 +30,14 @@ trait C0DX_TGNotify_Transport {
             $message = $this->prepare_html_message( $message );
         }
 
+        $before_filter = $message;
         $message = $this->apply_filters_safely( 'tgnotify_final_message', $message );
         if ( ! is_string( $message ) ) {
             return new WP_Error( 'tgnotify_message_filter', __( 'A message filter failed.', 'tgnotify' ) );
         }
 
         // A final filter cannot bypass the HTML contract or the size guard.
-        if ( 'HTML' === $parse_mode ) { $message = $this->prepare_html_message( $message ); }
+        if ( 'HTML' === $parse_mode && $message !== $before_filter ) { $message = $this->prepare_html_message( $message ); }
         $problem = C0DX_TGNotify_Telegram_Transport::message_problem( $message, $parse_mode );
         if ( 'message_too_long' === $problem ) {
             return new WP_Error( 'tgnotify_message_too_long', __( 'Telegram message exceeds 4096 characters after formatting. No message was sent.', 'tgnotify' ) );

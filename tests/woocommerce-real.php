@@ -294,5 +294,29 @@ $rejected=make_order($product);
 verify($rejected->get_id()>0&&(new WC_Order($rejected->get_id()))->get_status()==='pending','rejected notification does not prevent actual order save');
 verify(job_count()===$before&&!order_meta($rejected->get_id(),'_tgnotify_new_event')&&!order_meta($rejected->get_id(),'_tgnotify_sent'),'no admission marker on rejected notification');
 update_option('tgnotify_chat_recipients',$book);
+
+// Format regression on real WooCommerce, both data stores.
+update_option('tgnotify_send_async',false);
+update_option('tgnotify_enable_wc_status_notifications',false);
+update_option('tgnotify_order_template','');
+update_option('tgnotify_parse_mode','MarkdownV2');
+$requests=[];
+$formatted=make_order($product);
+verify(count($requests)===2&&$requests[0]['parse_mode']==='MarkdownV2'
+    &&str_starts_with($requests[0]['text'],'*Новый заказ \\#'.$formatted->get_id().'*')
+    &&str_contains($requests[0]['text'],'2 × Sample Product')
+    &&str_contains($requests[0]['text'],'25\\.00')
+    &&str_contains($requests[0]['text'],'customer@example\\.test'),'real WC default MarkdownV2 renders escaped order, price and email');
+update_option('tgnotify_order_template','<b>{order_id}</b><br /><a href="{order_link}">Order</a> {total}');
+update_option('tgnotify_parse_mode','HTML');
+$requests=[];
+$linked=make_order($product);
+verify(count($requests)===2&&str_starts_with($requests[0]['text'],"<b>".$linked->get_id()."</b>\n<a href=\"")
+    &&str_contains($requests[0]['text'],'">Order</a>')&&str_contains($requests[0]['text'],'25.00'),'real WC HTML formatted total and edit link with newline');
+$before=job_count();
+$requests=[];
+update_option('tgnotify_order_template',str_repeat('x',4097));
+$large=make_order($product);
+verify($large->get_id()>0&&job_count()===$before&&!$requests&&!order_meta($large->get_id(),'_tgnotify_new_event'),'oversized WC notification rejected without breaking order creation or marking acceptance');
 echo "WooCommerce checks passed ($mode): $checks\n";
 wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);

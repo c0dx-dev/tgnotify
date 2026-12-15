@@ -83,12 +83,15 @@ final class C0DX_TGNotify_Telegram_Transport {
             }, $text );
             if ( $complex || null === $plain ) { return null; }
         }
+        // Empty markup/whitespace can be rejected locally. For unusual control
+        // characters leave ambiguous emptiness to Telegram.
+        if ( '' === trim( $plain ) ) { return 'invalid_message'; }
         // Keep ordinary LF, but disregard control/format characters that
         // Telegram may remove; this is deliberately a conservative bound.
         $plain = preg_replace( '/(?!\n)[\p{Cc}\p{Cf}]/u', '', $plain );
         $plain = preg_replace( '/^\s+|\s+$/u', '', $plain );
         if ( null === $plain ) { return 'invalid_message'; }
-        if ( '' === $plain ) { return 'invalid_message'; }
+        if ( '' === $plain ) { return null; }
         $length = preg_match_all( '/./us', $plain );
         return $length > self::MAX_MESSAGE_CHARACTERS ? 'message_too_long' : null;
     }
