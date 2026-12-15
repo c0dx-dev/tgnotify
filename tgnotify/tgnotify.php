@@ -95,13 +95,15 @@ class C0DX_TGNotify {
     }
 
     public function add_admin_menu() {
+        $icon = 'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="black" fill-rule="evenodd" d="M2 10.5 22 2 17 22 10 15 6 19 7 12.5ZM7.9 12.1l1.5 2L18 5.5Z"/></svg>' );
+
         add_menu_page(
             __( 'c0dx: TGNotify', 'tgnotify' ),
             __( 'TGNotify', 'tgnotify' ),
             'manage_options',
             $this->settings_page_slug,
             [ $this, 'settings_page' ],
-            'dashicons-format-chat',
+            $icon,
             81
         );
     }
