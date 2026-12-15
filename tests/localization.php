@@ -3,25 +3,28 @@ if ( PHP_SAPI !== 'cli' || getenv( 'TGNOTIFY_DB_TEST' ) !== '1' ) { exit( 1 ); }
 $format = $argv[1] ?? '';
 if ( ! in_array( $format, [ 'php', 'mo' ], true ) ) { exit( 1 ); }
 $root = getenv( 'TGNOTIFY_WP_ROOT' );
-$dir = $root . '/wp-content/languages';
-if ( ! is_dir( $dir ) && ! mkdir( $dir, 0755, true ) ) { throw new RuntimeException( 'Cannot create locale fixtures' ); }
-// WordPress only switches to installed core locales. Register two synthetic
-// core-language files before bootstrap; the plugin catalogs themselves are real
-// files extracted from the installable ZIP. No external language-pack downloads.
-$header = "Content-Type: text/plain; charset=UTF-8\n";
-$fixture = pack( 'V7', 0x950412de, 0, 1, 28, 36, 0, 0 ) .
-    pack( 'V4', 0, 44, strlen( $header ), 45 ) . "\0" . $header . "\0";
-$created = [];
-foreach ( [ 'ru_RU', 'de_DE' ] as $locale ) {
-    $file = $dir . '/' . $locale . '.mo';
-    if ( ! file_exists( $file ) ) {
-        if ( false === file_put_contents( $file, $fixture ) ) { throw new RuntimeException( 'Cannot write locale fixture' ); }
-        $created[] = $file;
+// Keep setup variables out of WordPress's global bootstrap scope.
+(static function( string $root ): void {
+    $dir = $root . '/wp-content/languages';
+    if ( ! is_dir( $dir ) && ! mkdir( $dir, 0755, true ) ) { throw new RuntimeException( 'Cannot create locale fixtures' ); }
+    // WordPress only switches to installed core locales. Register two synthetic
+    // core-language files before bootstrap; the plugin catalogs themselves are real
+    // files extracted from the installable ZIP. No external language-pack downloads.
+    $header = "Content-Type: text/plain; charset=UTF-8\n";
+    $fixture = pack( 'V7', 0x950412de, 0, 1, 28, 36, 0, 0 ) .
+        pack( 'V4', 0, 44, strlen( $header ), 45 ) . "\0" . $header . "\0";
+    $created = [];
+    foreach ( [ 'ru_RU', 'de_DE' ] as $fixture_locale ) {
+        $file = $dir . '/' . $fixture_locale . '.mo';
+        if ( ! file_exists( $file ) ) {
+            if ( false === file_put_contents( $file, $fixture ) ) { throw new RuntimeException( 'Cannot write locale fixture' ); }
+            $created[] = $file;
+        }
     }
-}
-register_shutdown_function( static function() use ( $created ) {
-    foreach ( $created as $file ) { unlink( $file ); }
-} );
+    register_shutdown_function( static function() use ( $created ) {
+        foreach ( $created as $file ) { unlink( $file ); }
+    } );
+})( $root );
 require $root . '/wp-load.php';
 require_once WP_PLUGIN_DIR . '/tgnotify/tgnotify.php';
 $checks = 0;
@@ -44,7 +47,7 @@ foreach ( $option_keys as $key ) { $snapshot[$key] = get_option( $key, false ); 
 $previous_user_locale = get_user_meta( $admin, 'locale', true );
 $initial_locale = determine_locale();
 try {
-    verify( 'en_US' === $initial_locale, 'fixture initially English' );
+    verify( 'en_US' === $initial_locale, 'fixture initially English (actual: ' . $initial_locale . ')' );
     verify( in_array( 'ru_RU', get_available_languages(), true ) && in_array( 'de_DE', get_available_languages(), true ), 'core recognizes fixture locales' );
     update_option( 'WPLANG', 'ru_RU' );
     update_user_meta( $admin, 'locale', 'en_US' );
