@@ -55,3 +55,14 @@ php tests/recipient-routing.php
 php tests/queue-maintenance.php
 php tests/runtime.php
 php tests/queue-system.php
+# Use the actual release packaging script and WordPress's native updater in a
+# disposable site. The initial package differs only in its synthetic older header.
+if ! bash tools/build-package.sh > "$work/package.log" 2>&1; then
+  cat "$work/package.log"
+  exit 1
+fi
+export TGNOTIFY_TEST_UPGRADE_ZIP="$PWD/build/tgnotify.zip"
+mkdir -p "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+unzip -q "$TGNOTIFY_TEST_UPGRADE_ZIP" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+sed -i -E 's/^([[:space:]]*\*[[:space:]]*Version:).*/\1     0.0.1-beta.1/' "$TGNOTIFY_WP_ROOT/wp-content/plugins/tgnotify/tgnotify.php"
+php tests/queue-upgrade.php
