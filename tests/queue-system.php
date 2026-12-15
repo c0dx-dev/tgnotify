@@ -219,6 +219,7 @@ try{
     $metrics=[];
     $metrics['idle_tick']=measure(static function()use($plugin){$plugin->process_message_queue();});
     verify(active()===0&&!logs(),'idle tick creates no HTTP or active work');
+    verify($metrics['idle_tick']['session_statements']<=20,'idle tick avoids full maintenance SQL path');
     $accepted=0;
     $metrics['burst_200']=measure(static function()use(&$accepted){
         for($i=0;$i<200;++$i){
@@ -242,6 +243,19 @@ try{
     verify(active()===0&&$ticks<=121,'bounded ticks drain full queue');
     verify(count(logs())===600&&array_count_values(chats())===['101'=>200,'202'=>200,'303'=>200],'all 600 deliveries observed exactly once under controlled success');
     verify((int)$wpdb->get_var("SELECT COUNT(*) FROM $table WHERE state='terminal' AND payload IS NULL")===200,'all 200 completed rows scrubbed');
+    // No active jobs: expired and over-cap terminal summaries must still be pruned.
+    $wpdb->query("UPDATE $table SET finished_at=UNIX_TIMESTAMP()-86401 WHERE state='terminal'");
+    $plugin->process_message_queue();
+    verify((int)$wpdb->get_var("SELECT COUNT(*) FROM $table WHERE state='terminal'")===100,'idle gate permits bounded age retention without active jobs');
+    $plugin->process_message_queue();
+    verify((int)$wpdb->get_var("SELECT COUNT(*) FROM $table WHERE state='terminal'")===0,'subsequent tick finishes old terminal retention');
+    for($i=0;$i<1001;++$i){
+        $wpdb->insert($table,['event_key'=>hash('sha256','idle-retention-'.$i),'source'=>'test','kind'=>'test',
+            'mode'=>'sync','state'=>'terminal','created_at'=>time(),'finished_at'=>time(),'safe_result'=>'fixture']);
+    }
+    $plugin->process_message_queue();
+    verify((int)$wpdb->get_var("SELECT COUNT(*) FROM $table WHERE state='terminal'")===1000,'idle gate permits cap retention without expired or active jobs');
+    verify(store()->needs_worker()===false,'exactly retained cap needs no further maintenance');
     $metrics['ticks']=$ticks;
     $metrics['php']=PHP_VERSION;
     $metrics['db']=$wpdb->get_var('SELECT VERSION()');

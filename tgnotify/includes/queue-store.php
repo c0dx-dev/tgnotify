@@ -555,6 +555,25 @@ final class C0DX_TGNotify_Queue_Store {
         } );
     }
 
+    /**
+     * Cheap idle gate. A negative snapshot can defer a concurrently admitted job
+     * only until the next recurring tick. Retention must still run with no active jobs.
+     */
+    public function needs_worker() {
+        return $this->with_connection( function () {
+            $work = $this->db->get_var(
+                "SELECT CASE
+                    WHEN EXISTS(SELECT 1 FROM $this->table WHERE active_slot IS NOT NULL) THEN 1
+                    WHEN EXISTS(SELECT 1 FROM $this->table WHERE state='terminal' AND active_slot IS NULL
+                        AND finished_at<=UNIX_TIMESTAMP()-86400) THEN 1
+                    WHEN EXISTS(SELECT id FROM $this->table WHERE state='terminal' AND active_slot IS NULL
+                        ORDER BY finished_at DESC,id DESC LIMIT 1 OFFSET 1000) THEN 1
+                    ELSE 0 END"
+            );
+            return '' !== $this->db->last_error || null === $work ? self::error( 'database' ) : 1 === (int) $work;
+        } );
+    }
+
     /** Bounded terminal-only retention; never touch an active or control row. */
     public function prune() {
         return $this->with_connection( function () {

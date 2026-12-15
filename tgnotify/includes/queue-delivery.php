@@ -28,9 +28,12 @@ final class C0DX_TGNotify_Queue_Delivery {
         return $this->process( $row, null, $start, $requests );
     }
 
-    /** One bounded background tick. The production hook is wired only at cutover. */
+    /** One bounded background tick; avoid leases and maintenance writes when idle. */
     public function run_async() {
         $start = hrtime( true );
+        $needed = $this->store->needs_worker();
+        if ( is_wp_error( $needed ) ) { return $needed; }
+        if ( ! $needed ) { return [ 'requests' => 0, 'jobs' => 0, 'busy' => false ]; }
         $worker = $this->store->acquire_worker();
         if ( ! is_string( $worker ) ) {
             return is_wp_error( $worker ) ? $worker : [ 'requests' => 0, 'jobs' => 0, 'busy' => true ];
