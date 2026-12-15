@@ -200,8 +200,9 @@ verify(count($requests)===2&&job_count('new')>0,'real REST create coalesces inte
 verify(str_contains($requests[0]['text'],'|on-hold|')&&str_contains($requests[0]['text'],'25.00')&&str_contains($requests[0]['text'],'2 × Sample Product'),'REST notification has final status and total');
 verify(order_meta($rid,'_tgnotify_new_event'),'REST accepted marker persisted');
 
-// Real Store API checkout GET creates a draft; POST validates, places and
-// pays through a stock WooCommerce offline gateway. No synthetic hook calls.
+// Store API changed in WC 10.8: GET now returns an unmaterialized draft
+// (order_id=0) until POST. Earlier versions persist a draft on GET.
+// In both cases only actual placement may create a notification.
 $gateway=WC()->payment_gateways()->payment_gateways()['bacs'];
 $gateway->update_option('enabled','yes');
 $gateway->enabled='yes';
@@ -211,12 +212,19 @@ $key=WC()->cart->add_to_cart($product->get_id(),2);
 WC()->cart->calculate_totals();
 verify(is_string($key)&&WC()->cart->get_cart_contents_count()===2,'Blocks cart prepared');
 $requests=[];
+$before_blocks=job_count();
 $get=new WP_REST_Request('GET','/wc/store/v1/checkout');
 $get->set_header('Nonce',wp_create_nonce('wc_store_api'));
 $draft_response=rest_do_request($get);
 if($draft_response->get_status()!==200){throw new RuntimeException('Store API draft status '.$draft_response->get_status().' '.json_encode($draft_response->get_data()));}
-$bid=(int)$draft_response->get_data()['order_id'];
-verify($bid>0&&(new WC_Order($bid))->get_status()==='checkout-draft'&&!$requests,'actual Store API GET draft is silent');
+$draft_data=$draft_response->get_data();
+$bid=(int)$draft_data['order_id'];
+verify($draft_data['status']==='checkout-draft'&&!$requests&&job_count()===$before_blocks,'actual Store API GET draft is silent');
+if(version_compare(WC_VERSION,'10.8.0','<')){
+    verify($bid>0&&(new WC_Order($bid))->get_status()==='checkout-draft','pre-10.8 Store API persists a draft on GET');
+}else{
+    verify($bid===0,'10.8+ Store API defers draft materialization to POST');
+}
 $billing=['first_name'=>'Blocks','last_name'=>'Customer','email'=>'blocks@example.test','phone'=>'5550100',
     'country'=>'US','state'=>'CA','address_1'=>'Example street','address_2'=>'','city'=>'Example','postcode'=>'90001','company'=>''];
 $shipping=$billing;unset($shipping['email']);
@@ -226,9 +234,65 @@ $post->set_body_params(['billing_address'=>$billing,'shipping_address'=>$shippin
     'customer_note'=>'','create_account'=>false]);
 $response=rest_do_request($post);
 if($response->get_status()!==200){throw new RuntimeException('Store API checkout status '.$response->get_status().' '.json_encode($response->get_data()));}
-$order=new WC_Order((int)$response->get_data()['order_id']);
-verify($order->get_id()===$bid&&$order->get_status()!=='checkout-draft','actual Store API POST places existing draft');
-verify(count($requests)===2&&order_meta($bid,'_tgnotify_new_event'),'Blocks placement emits exactly one new event with status option off');
+$placed_id=(int)$response->get_data()['order_id'];
+verify($placed_id>0&&($bid===0||$placed_id===$bid),'actual Store API POST materializes or reuses the expected order');
+$order=new WC_Order($placed_id);
+verify(in_array($order->get_status(),['pending','on-hold','processing','completed'],true),'actual Store API POST places a valid non-draft order');
+verify(count($requests)===2&&job_count()===$before_blocks+1&&order_meta($placed_id,'_tgnotify_new_event'),'Blocks placement emits exactly one new event with status option off');
 verify(str_contains($requests[0]['text'],'2 × Sample Product')&&str_contains($requests[0]['text'],'25.00')&&str_contains($requests[0]['text'],'blocks@example.test'),'Blocks checkout has complete items, total and billing');
+
+// Stale instances and nested saves are real CRUD operations. Run after the
+// checkout fixtures so their state and counts remain independently testable.
+update_option('tgnotify_enable_wc_status_notifications',true);
+update_option('tgnotify_send_async',false);
+$requests=[];
+$race=make_order($product);
+$race_id=$race->get_id();
+$first=new WC_Order($race_id);
+$stale=new WC_Order($race_id);
+$before=job_count('status');
+$first->update_status('processing');
+$stale->update_status('processing');
+verify(job_count('status')===$before+1,'second stale object saving the already persisted status is silent');
+verify(count($requests)===4,'stale same-target save does not send duplicate HTTP');
+$nested=new WC_Order($race_id);
+$nested->set_status('on-hold');
+$before=job_count('status');
+$inside=false;
+$nested_save=static function($order)use($nested,&$inside){
+    if($order===$nested&&!$inside){
+        $inside=true;
+        $order->save();
+    }
+};
+add_action('woocommerce_before_order_object_save',$nested_save,1000,1);
+try{$nested->save();}finally{remove_action('woocommerce_before_order_object_save',$nested_save,1000);}
+verify($inside&&(new WC_Order($race_id))->get_status()==='on-hold','nested same-object save really persisted status');
+verify(job_count('status')===$before+1&&count($requests)===6,'nested same-transition saves produce one event');
+$nested->update_status('processing');
+verify(job_count('status')===$before+2&&count($requests)===8,'subsequent real transition still emits notification');
+
+// Model a lost accepted-marker write without altering the durable row or HTTP.
+// Normal async completion must repair the marker through WC CRUD.
+update_option('tgnotify_send_async',true);
+$requests=[];
+$repair=make_order($product);
+$repair_id=$repair->get_id();
+$meta=new WC_Order($repair_id);
+$meta->delete_meta_data('_tgnotify_new_event');
+$meta->save_meta_data();
+verify(!order_meta($repair_id,'_tgnotify_new_event')&&new_row($repair_id)['state']==='pending','fixture missing accepted marker with durable job intact');
+$plugin->process_message_queue();
+verify(count($requests)===2&&order_meta($repair_id,'_tgnotify_new_event')&&order_meta($repair_id,'_tgnotify_sent'),'normal async completion repairs missing accepted marker');
+verify(new_row($repair_id)['payload']===null,'marker recovery preserves terminal scrub');
+
+// Admission rejected before durable acceptance must not mark the order.
+$book=get_option('tgnotify_chat_recipients');
+update_option('tgnotify_chat_recipients',C0DX_TGNotify_Recipient_Routing::saved_book([]));
+$before=job_count();
+$rejected=make_order($product);
+verify($rejected->get_id()>0&&(new WC_Order($rejected->get_id()))->get_status()==='pending','rejected notification does not prevent actual order save');
+verify(job_count()===$before&&!order_meta($rejected->get_id(),'_tgnotify_new_event')&&!order_meta($rejected->get_id(),'_tgnotify_sent'),'no admission marker on rejected notification');
+update_option('tgnotify_chat_recipients',$book);
 echo "WooCommerce checks passed ($mode): $checks\n";
 wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);

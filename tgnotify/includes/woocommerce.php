@@ -24,8 +24,8 @@ trait C0DX_TGNotify_WooCommerce {
     }
 
     /**
-     * WC_Data::get_data contains the persisted props; get_changes contains
-     * the changes about to be written. Capture a distinct save occurrence,
+     * WC_Data::get_changes contains the changes about to be written.
+     * Capture a distinct save occurrence,
      * not a permanent status pair or a time-window deduplication key.
      */
     public function on_order_before_save( $order, $data_store = null ): void {
@@ -33,12 +33,20 @@ trait C0DX_TGNotify_WooCommerce {
         try {
             $this->wc_save_frames ??= new WeakMap();
             $frames = $this->wc_save_frames[$order] ?? [];
-            $data = $order->get_data();
             $changes = $order->get_changes();
+            $transition = (bool) $order->get_id() && array_key_exists( 'status', $changes );
+            $from = '';
+            if ( $transition && $this->wc_status_notifications_enabled() ) {
+                // A WC_Order instance may predate another completed save of this
+                // order. Compare against the current saved status, not its stale
+                // in-memory snapshot. This is not a cross-request WC write lock.
+                $saved = new WC_Order( $order->get_id() );
+                $from = (string) $saved->get_status( 'edit' );
+            }
             $frames[] = [
-                'from' => (string) ( $data['status'] ?? '' ),
+                'from' => $from,
                 'to' => (string) ( $changes['status'] ?? $order->get_status( 'edit' ) ),
-                'transition' => (bool) $order->get_id() && array_key_exists( 'status', $changes ),
+                'transition' => $transition,
                 'new' => false,
                 'occurrence' => bin2hex( random_bytes( 32 ) ),
             ];
@@ -76,6 +84,16 @@ trait C0DX_TGNotify_WooCommerce {
                 $to = (string) $saved->get_status( 'edit' );
             }
             if ( ! $id || ! $this->is_regular_order_status( $to ) ) { return; }
+            // An inner save of this same object may have completed the pending
+            // transition before the outer datastore call. Rebase the enclosing
+            // frames only for an observed inner transition, not an item-only save.
+            if ( $frames && $frame['transition'] && $frame['to'] === $to && $frame['from'] !== $to ) {
+                foreach ( $frames as &$outer ) {
+                    if ( $outer['transition'] ) { $outer['from'] = $to; }
+                }
+                unset( $outer );
+                $this->wc_save_frames[$order] = $frames;
+            }
             // REST create saves the order before calculate_totals and final status.
             // Remember only the new candidate until the real REST insert hook.
             if ( $this->wc_rest_creating && isset( $this->wc_rest_creating[$order] ) ) {
