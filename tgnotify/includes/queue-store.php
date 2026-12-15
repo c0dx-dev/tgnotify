@@ -8,6 +8,7 @@ final class C0DX_TGNotify_Queue_Store {
     public const CAPACITY = 200;
     public const MAX_PAYLOAD_BYTES = 65536;
     public const TTL = 21600;
+    public const LEASE_SECONDS = 120;
     private const SLOT_ATTEMPTS = 5;
 
     private function __construct( private wpdb $db, private string $table ) {}
@@ -33,7 +34,7 @@ final class C0DX_TGNotify_Queue_Store {
             return self::error( 'site_changed' );
         }
         $kinds = [ 'wc' => [ 'new', 'status' ], 'cf7' => [ 'submission' ], 'test' => [ 'test' ] ];
-        if ( ! preg_match( '/^[a-f0-9]{64}$/D', $event_key ) ||
+        if ( self::worker_key() === $event_key || ! preg_match( '/^[a-f0-9]{64}$/D', $event_key ) ||
             ! isset( $kinds[$source] ) || ! in_array( $kind, $kinds[$source], true ) ||
             ! in_array( $mode, [ 'sync', 'async' ], true ) ) {
             return self::error( 'invalid_event' );
@@ -108,6 +109,286 @@ final class C0DX_TGNotify_Queue_Store {
         } finally {
             $this->db->suppress_errors( $previous );
         }
+    }
+
+
+    /** Acquire the single background-worker lease. Null means another worker owns it. */
+    public function acquire_worker() {
+        return $this->with_connection( function () {
+            $key = self::worker_key();
+            $condition = $this->worker_condition();
+            $row = $this->db->get_row( $this->db->prepare(
+                "SELECT state, source, kind, mode, active_slot FROM $this->table WHERE event_key=%s", $key
+            ), ARRAY_A );
+            if ( '' !== $this->db->last_error ) {
+                return self::error( 'database' );
+            }
+            if ( null === $row ) {
+                $this->db->query( $this->db->prepare(
+                    "INSERT INTO $this->table (event_key,source,kind,mode,state,created_at)
+                    VALUES (%s,'system','worker','async','control',UNIX_TIMESTAMP())", $key
+                ) );
+                // Concurrent creation and an ambiguous insert are resolved by inspecting the row.
+                $row = $this->db->get_row( $this->db->prepare(
+                    "SELECT state, source, kind, mode, active_slot FROM $this->table WHERE event_key=%s", $key
+                ), ARRAY_A );
+                if ( '' !== $this->db->last_error || null === $row ) {
+                    return self::error( 'database' );
+                }
+            }
+            if ( 'control' !== $row['state'] || 'system' !== $row['source'] ||
+                'worker' !== $row['kind'] || 'async' !== $row['mode'] || null !== $row['active_slot'] ) {
+                return self::error( 'worker_conflict' );
+            }
+            $owner = bin2hex( random_bytes( 32 ) );
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table SET lease_owner=%s, lease_until=UNIX_TIMESTAMP()+%d
+                WHERE $condition AND (lease_until IS NULL OR lease_until<=UNIX_TIMESTAMP())",
+                $owner, self::LEASE_SECONDS, $key
+            ) );
+            return false === $changed ? self::error( 'database' ) : ( 1 === $changed ? $owner : null );
+        } );
+    }
+
+    public function renew_worker( string $owner ) {
+        return $this->worker_change( $owner, false );
+    }
+
+    public function release_worker( string $owner ) {
+        return $this->worker_change( $owner, true );
+    }
+
+    private function worker_change( string $owner, bool $release ) {
+        if ( ! self::valid_owner( $owner ) ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $owner, $release ) {
+            $set = $release ? 'lease_owner=NULL, lease_until=NULL' : 'lease_until=UNIX_TIMESTAMP()+' . self::LEASE_SECONDS;
+            $where = $this->worker_condition() . ' AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()';
+            $args = [ self::worker_key(), $owner ];
+            return $this->change_owned( $set, $where, $args, ! $release );
+        } );
+    }
+
+    /**
+     * Claim a particular due job. Sync callers must supply the id of their newly admitted event.
+     * Async claims additionally require the current background-worker token.
+     * Returns the owned row, null when unavailable, or WP_Error.
+     */
+    public function claim( string $id, string $mode, ?string $worker = null ) {
+        if ( ! self::valid_id( $id ) || ! in_array( $mode, [ 'sync', 'async' ], true ) ||
+            ( 'async' === $mode && ! self::valid_owner( $worker ) ) ||
+            ( 'sync' === $mode && null !== $worker ) ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $id, $mode, $worker ) {
+            return $this->claim_row( $id, $mode, $worker );
+        } );
+    }
+
+    /** Oldest due asynchronous event, bounded re-selection on a lost race. */
+    public function claim_next( string $worker ) {
+        if ( ! self::valid_owner( $worker ) ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $worker ) {
+            for ( $attempt = 0; $attempt < self::SLOT_ATTEMPTS; ++$attempt ) {
+                $id = $this->db->get_var(
+                    "SELECT id FROM $this->table WHERE state='pending' AND mode='async'
+                    AND active_slot IS NOT NULL AND cancel_requested=0
+                    AND next_attempt_at<=UNIX_TIMESTAMP() AND expires_at>UNIX_TIMESTAMP()
+                    ORDER BY next_attempt_at,id LIMIT 1"
+                );
+                if ( '' !== $this->db->last_error ) {
+                    return self::error( 'database' );
+                }
+                if ( null === $id ) {
+                    return null;
+                }
+                $row = $this->claim_row( (string) $id, 'async', $worker );
+                if ( null !== $row ) {
+                    return $row;
+                }
+                // Do not keep scanning with a stale worker token.
+                if ( true !== $this->worker_is_current( $worker ) ) {
+                    return null;
+                }
+            }
+            return null;
+        } );
+    }
+
+    private function claim_row( string $id, string $mode, ?string $worker ) {
+        $owner = bin2hex( random_bytes( 32 ) );
+        $join = '';
+        $args = [];
+        if ( 'async' === $mode ) {
+            // The worker lease is checked in the same statement as the job claim.
+            $join = " JOIN $this->table w ON w.event_key=%s AND w.source='system'
+                AND w.kind='worker' AND w.state='control' AND w.mode='async'
+                AND w.active_slot IS NULL AND w.lease_owner=%s AND w.lease_until>UNIX_TIMESTAMP()";
+            $args = [ self::worker_key(), $worker ];
+        }
+        $args = array_merge( $args, [ $owner, self::LEASE_SECONDS, $id, $mode ] );
+        $changed = $this->db->query( $this->db->prepare(
+            "UPDATE $this->table j$join SET j.state='processing',j.lease_owner=%s,
+            j.lease_until=UNIX_TIMESTAMP()+%d WHERE j.id=%s AND j.mode=%s AND j.state='pending'
+            AND j.active_slot IS NOT NULL AND j.cancel_requested=0
+            AND j.next_attempt_at<=UNIX_TIMESTAMP() AND j.expires_at>UNIX_TIMESTAMP()
+            AND j.lease_owner IS NULL AND j.lease_until IS NULL", $args
+        ) );
+        if ( false === $changed ) {
+            return self::error( 'database' );
+        }
+        if ( 1 !== $changed ) {
+            return null;
+        }
+        $row = $this->db->get_row( $this->db->prepare(
+            "SELECT * FROM $this->table WHERE " . $this->job_condition() .
+            ' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()', $id, $owner
+        ), ARRAY_A );
+        return '' !== $this->db->last_error ? self::error( 'database' ) : $row;
+    }
+
+    /** Renew immediately before starting another operation. Never renew a revoked/expired job. */
+    public function renew_job( string $id, string $owner ) {
+        if ( ! self::valid_id( $id ) || ! self::valid_owner( $owner ) ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $id, $owner ) {
+            return $this->change_owned( 'lease_until=UNIX_TIMESTAMP()+' . self::LEASE_SECONDS,
+                $this->job_condition() . ' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()',
+                [ $id, $owner ], true );
+        } );
+    }
+
+    /** Yield an async job, preserving its payload. The caller must checkpoint delivery state first. */
+    public function yield_job( string $id, string $owner, int $next_attempt_at ) {
+        if ( ! self::valid_id( $id ) || ! self::valid_owner( $owner ) || $next_attempt_at < 0 ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $id, $owner, $next_attempt_at ) {
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table SET state='pending',lease_owner=NULL,lease_until=NULL,
+                next_attempt_at=GREATEST(UNIX_TIMESTAMP(),%d) WHERE " . $this->job_condition() .
+                " AND mode='async' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()",
+                $next_attempt_at, $id, $owner
+            ) );
+            return false === $changed ? self::error( 'database' ) : 1 === $changed;
+        } );
+    }
+
+    /**
+     * Recover a bounded batch of abandoned claims. The async payload is retained unchanged:
+     * the later delivery state machine MUST reconcile in-flight recipients before another send.
+     * Sync jobs are never converted to async; abandoned sync/expired/cancelled jobs are unknown.
+     */
+    public function recover_abandoned( string $worker ) {
+        if ( ! self::valid_owner( $worker ) ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $worker ) {
+            $current = $this->worker_is_current( $worker );
+            if ( true !== $current ) {
+                return is_wp_error( $current ) ? $current : self::error( 'invalid_lease' );
+            }
+            $rows = $this->db->get_col(
+                "SELECT id FROM $this->table WHERE state='processing' AND active_slot IS NOT NULL
+                AND lease_until<=UNIX_TIMESTAMP() ORDER BY lease_until,id LIMIT 20"
+            );
+            if ( '' !== $this->db->last_error ) {
+                return self::error( 'database' );
+            }
+            $recovered = 0;
+            foreach ( $rows as $id ) {
+                // Both the worker ownership and the expired row are checked atomically.
+                $changed = $this->db->query( $this->db->prepare(
+                    "UPDATE $this->table j JOIN $this->table w ON w.event_key=%s
+                    AND w.state='control' AND w.source='system' AND w.kind='worker' AND w.mode='async'
+                    AND w.active_slot IS NULL AND w.lease_owner=%s AND w.lease_until>UNIX_TIMESTAMP()
+                    SET j.safe_result=CASE WHEN j.cancel_requested=1 THEN 'cancelled_unknown'
+                        WHEN j.expires_at<=UNIX_TIMESTAMP() THEN 'expired_unknown'
+                        WHEN j.mode='sync' THEN 'abandoned_unknown' ELSE j.safe_result END,
+                    j.finished_at=CASE WHEN j.cancel_requested=1 OR j.expires_at<=UNIX_TIMESTAMP() OR j.mode='sync'
+                        THEN UNIX_TIMESTAMP() ELSE NULL END,
+                    j.payload=CASE WHEN j.cancel_requested=1 OR j.expires_at<=UNIX_TIMESTAMP() OR j.mode='sync'
+                        THEN NULL ELSE j.payload END,
+                    j.active_slot=CASE WHEN j.cancel_requested=1 OR j.expires_at<=UNIX_TIMESTAMP() OR j.mode='sync'
+                        THEN NULL ELSE j.active_slot END,
+                    j.next_attempt_at=CASE WHEN j.cancel_requested=1 OR j.expires_at<=UNIX_TIMESTAMP() OR j.mode='sync'
+                        THEN NULL ELSE UNIX_TIMESTAMP() END,
+                    j.state=CASE WHEN j.cancel_requested=1 OR j.expires_at<=UNIX_TIMESTAMP() OR j.mode='sync'
+                        THEN 'terminal' ELSE 'pending' END,
+                    j.lease_owner=NULL,j.lease_until=NULL
+                    WHERE j.id=%s AND j.state='processing' AND j.active_slot IS NOT NULL
+                    AND j.lease_until<=UNIX_TIMESTAMP()", self::worker_key(), $worker, (string) $id
+                ) );
+                if ( false === $changed ) {
+                    return self::error( 'database' );
+                }
+                $recovered += $changed;
+            }
+            return $recovered;
+        } );
+    }
+
+    private static function worker_key(): string {
+        return hash( 'sha256', 'tgnotify:worker:lease:v1' );
+    }
+
+    private function worker_condition(): string {
+        return "event_key=%s AND source='system' AND kind='worker' AND mode='async' AND state='control' AND active_slot IS NULL";
+    }
+
+    private function job_condition(): string {
+        return "id=%s AND state='processing' AND active_slot IS NOT NULL AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()";
+    }
+
+    private function worker_is_current( string $owner ) {
+        return $this->exists_where( $this->worker_condition() . ' AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()',
+            [ self::worker_key(), $owner ] );
+    }
+
+    private function exists_where( string $where, array $args ) {
+        $id = $this->db->get_var( $this->db->prepare( "SELECT id FROM $this->table WHERE $where", $args ) );
+        return '' !== $this->db->last_error ? self::error( 'database' ) : null !== $id;
+    }
+
+    private function change_owned( string $set, string $where, array $args, bool $allow_unchanged ) {
+        $changed = $this->db->query( $this->db->prepare( "UPDATE $this->table SET $set WHERE $where", $args ) );
+        if ( false === $changed ) {
+            return self::error( 'database' );
+        }
+        // Renewing twice in the same DB second can legitimately affect zero rows.
+        return 1 === $changed ? true : ( $allow_unchanged ? $this->exists_where( $where, $args ) : false );
+    }
+
+    private function with_connection( callable $operation ) {
+        global $wpdb;
+        if ( $this->db !== $wpdb || $this->table !== C0DX_TGNotify_Queue_Schema::table_name() ) {
+            return self::error( 'site_changed' );
+        }
+        $previous = $this->db->suppress_errors( true );
+        try {
+            $autocommit = $this->db->get_var( 'SELECT @@autocommit' );
+            if ( '' !== $this->db->last_error || null === $autocommit ) {
+                return self::error( 'database' );
+            }
+            if ( 1 !== (int) $autocommit ) {
+                return self::error( 'transaction' );
+            }
+            return $operation();
+        } finally {
+            $this->db->suppress_errors( $previous );
+        }
+    }
+
+    private static function valid_id( string $id ): bool {
+        return 1 === preg_match( '/^[1-9]\d{0,19}$/D', $id );
+    }
+
+    private static function valid_owner( ?string $owner ): bool {
+        return null !== $owner && 1 === preg_match( '/^[a-f0-9]{64}$/D', $owner );
     }
 
     private function existing( string $event_key, string $source, string $kind ) {
