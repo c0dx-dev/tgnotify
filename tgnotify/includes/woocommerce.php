@@ -68,6 +68,13 @@ trait C0DX_TGNotify_WooCommerce {
         try {
             $id = (int) $order->get_id();
             $to = (string) $order->get_status( 'edit' );
+            // Classic checkout leaves the in-memory edit status empty when
+            // the datastore persisted WooCommerce's default order status.
+            if ( $id && $frame['new'] && '' === $to ) {
+                $saved = $this->fresh_wc_order( $id );
+                if ( ! $saved ) { $this->record_delivery_error( 'metadata' ); return; }
+                $to = (string) $saved->get_status( 'edit' );
+            }
             if ( ! $id || ! $this->is_regular_order_status( $to ) ) { return; }
             // REST create saves the order before calculate_totals and final status.
             // Remember only the new candidate until the real REST insert hook.
