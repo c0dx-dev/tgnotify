@@ -80,5 +80,8 @@ fi
 export TGNOTIFY_TEST_UPGRADE_ZIP="$PWD/build/tgnotify.zip"
 mkdir -p "$TGNOTIFY_WP_ROOT/wp-content/plugins"
 unzip -q "$TGNOTIFY_TEST_UPGRADE_ZIP" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+# Check the actual installed catalogs, using WordPress core's locale switcher.
+php tests/localization.php php
+php tests/localization.php mo
 sed -i -E 's/^([[:space:]]*\*[[:space:]]*Version:).*/\1     0.0.1-beta.1/' "$TGNOTIFY_WP_ROOT/wp-content/plugins/tgnotify/tgnotify.php"
 php tests/queue-upgrade.php

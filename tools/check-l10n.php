@@ -2,7 +2,9 @@
 // Development-only consistency checks for the currently supported singular gettext catalog.
 // WP-CLI i18n commands may be used for external extraction/compilation; no runtime tooling.
 if ( PHP_SAPI !== 'cli' ) { exit( 1 ); }
-$root = rtrim( $argv[1] ?? __DIR__ . '/../tgnotify', '/\\' );
+$regenerate = in_array( '--regenerate', $argv, true );
+$arguments = array_values( array_filter( array_slice( $argv, 1 ), static fn( $arg ) => '--regenerate' !== $arg ) );
+$root = rtrim( $arguments[0] ?? __DIR__ . '/../tgnotify', '/\\' );
 function need( bool $ok, string $message ): void {
     if ( ! $ok ) { throw new RuntimeException( $message ); }
 }
@@ -48,6 +50,37 @@ function literal( string $value ): string {
     return "'" === $quote ? str_replace( ["\\\\", "\\'"], ["\\", "'"], $inner ) : stripcslashes( $inner );
 }
 $po = catalog( $root . '/languages/tgnotify-ru_RU.po' );
+if ( $regenerate ) {
+    ksort( $po, SORT_STRING );
+    need( isset( $po[''] ) && preg_match( '/^Plural-Forms: (.+)$/m', $po[''], $plural ), 'Missing plural-form metadata' );
+    $php = "<?php\nreturn [\n    'language' => 'ru_RU',\n    'plural-forms' => " . var_export( $plural[1], true ) . ",\n    'messages' => [\n";
+    $pot_header = preg_replace( '/^(?:Language|Plural-Forms):[^\n]*\n/m', '', $po[''] );
+    $pot_source = 'msgid ""' . "\nmsgstr " . json_encode( $pot_header, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR ) . "\n\n";
+    $ids = array_keys( $po );
+    $values = array_values( $po );
+    $count = count( $ids );
+    $table = '';
+    $body = '';
+    $offset = 28 + 16 * $count;
+    foreach ( [ $ids, $values ] as $strings ) {
+        foreach ( $strings as $string ) {
+            $table .= pack( 'V2', strlen( $string ), $offset );
+            $body .= $string . "\0";
+            $offset += strlen( $string ) + 1;
+        }
+    }
+    foreach ( $po as $id => $translated ) {
+        if ( '' === $id ) { continue; }
+        $php .= '        ' . var_export( $id, true ) . ' => ' . var_export( $translated, true ) . ",\n";
+        $pot_source .= 'msgid ' . json_encode( $id, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR ) . "\nmsgstr \"\"\n\n";
+    }
+    $php .= "    ],\n];\n";
+    $mo_bytes = pack( 'V7', 0x950412de, 0, $count, 28, 28 + 8 * $count, 0, 0 ) . $table . $body;
+    foreach ( [ 'tgnotify.pot' => rtrim( $pot_source ) . "\n", 'tgnotify-ru_RU.l10n.php' => $php, 'tgnotify-ru_RU.mo' => $mo_bytes ] as $file => $content ) {
+        need( strlen( $content ) === file_put_contents( $root . '/languages/' . $file, $content ), 'Unable to regenerate ' . $file );
+    }
+    echo "Regenerated POT, PHP and MO from Russian PO.\n";
+}
 $pot = catalog( $root . '/languages/tgnotify.pot' );
 $mo = binary_catalog( $root . '/languages/tgnotify-ru_RU.mo' );
 need( $po === $mo, 'PO and MO catalogs differ' );
@@ -81,5 +114,11 @@ foreach ( $po as $id => $translated ) {
     preg_match_all( '/%(?:\d+\$)?[sd]/', $translated, $b );
     sort( $a[0] ); sort( $b[0] );
     need( $a[0] === $b[0], 'Translation placeholders differ: ' . $id );
+    if ( str_contains( $id, '{order_id}' ) || str_contains( $id, '{all_fields}' ) ) {
+        preg_match_all( '/\{[a-z_]+\}/', $id, $a );
+        preg_match_all( '/\{[a-z_]+\}/', $translated, $b );
+        sort( $a[0] ); sort( $b[0] );
+        need( $a[0] === $b[0], 'Notification template placeholders differ: ' . $id );
+    }
 }
 echo 'Localization catalog checks passed: ' . count( $po ) . " strings\n";

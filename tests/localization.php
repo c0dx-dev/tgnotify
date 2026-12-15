@@ -1,0 +1,91 @@
+<?php
+if ( PHP_SAPI !== 'cli' || getenv( 'TGNOTIFY_DB_TEST' ) !== '1' ) { exit( 1 ); }
+$format = $argv[1] ?? '';
+if ( ! in_array( $format, [ 'php', 'mo' ], true ) ) { exit( 1 ); }
+$root = getenv( 'TGNOTIFY_WP_ROOT' );
+$dir = $root . '/wp-content/languages';
+if ( ! is_dir( $dir ) && ! mkdir( $dir, 0755, true ) ) { throw new RuntimeException( 'Cannot create locale fixtures' ); }
+// WordPress only switches to installed core locales. Register two synthetic
+// core-language files before bootstrap; the plugin catalogs themselves are real
+// files extracted from the installable ZIP. No external language-pack downloads.
+$header = "Content-Type: text/plain; charset=UTF-8\n";
+$fixture = pack( 'V7', 0x950412de, 0, 1, 28, 36, 0, 0 ) .
+    pack( 'V4', 0, 44, strlen( $header ), 45 ) . "\0" . $header . "\0";
+$created = [];
+foreach ( [ 'ru_RU', 'de_DE' ] as $locale ) {
+    $file = $dir . '/' . $locale . '.mo';
+    if ( ! file_exists( $file ) ) {
+        if ( false === file_put_contents( $file, $fixture ) ) { throw new RuntimeException( 'Cannot write locale fixture' ); }
+        $created[] = $file;
+    }
+}
+register_shutdown_function( static function() use ( $created ) {
+    foreach ( $created as $file ) { unlink( $file ); }
+} );
+require $root . '/wp-load.php';
+require_once WP_PLUGIN_DIR . '/tgnotify/tgnotify.php';
+$checks = 0;
+function verify( bool $ok, string $label ): void {
+    global $checks;
+    if ( ! $ok ) { throw new RuntimeException( $label ); }
+    ++$checks;
+    echo "PASS: $label\n";
+}
+$plugin = new C0DX_TGNotify();
+add_filter( 'translation_file_format', static fn( $preferred, $domain ) => 'tgnotify' === $domain ? $format : $preferred, 10, 2 );
+$plugin->load_textdomain();
+$help = new ReflectionMethod( $plugin, 'get_about_content' );
+if ( PHP_VERSION_ID < 80100 ) { $help->setAccessible( true ); }
+$admin = (int) get_users( [ 'role' => 'administrator', 'fields' => 'ID', 'number' => 1 ] )[0];
+wp_set_current_user( $admin );
+$option_keys = [ 'WPLANG', 'tgnotify_cf7_template', 'tgnotify_order_template', 'tgnotify_parse_mode' ];
+$snapshot = [];
+foreach ( $option_keys as $key ) { $snapshot[$key] = get_option( $key, false ); }
+$previous_user_locale = get_user_meta( $admin, 'locale', true );
+$initial_locale = determine_locale();
+try {
+    verify( 'en_US' === $initial_locale, 'fixture initially English' );
+    verify( in_array( 'ru_RU', get_available_languages(), true ) && in_array( 'de_DE', get_available_languages(), true ), 'core recognizes fixture locales' );
+    update_option( 'WPLANG', 'ru_RU' );
+    update_user_meta( $admin, 'locale', 'en_US' );
+    verify( 'en_US' === get_user_locale( $admin ) && 'Bot Token' === __( 'Bot Token', 'tgnotify' ), 'English profile interface' );
+    verify( str_contains( $help->invoke( $plugin ), 'Notification recipients' ), 'English help' );
+    $ru_order = $plugin->get_default_order_template( 'HTML' );
+    $ru_cf7 = $plugin->get_default_cf7_template( 'MarkdownV2' );
+    verify( str_starts_with( $ru_order, '<b>Новый заказ #{order_id}</b>' ) && str_starts_with( $ru_cf7, '*Новая отправка CF7*' ), 'Russian site defaults despite English request' );
+    verify( 'en_US' === determine_locale() && 'Bot Token' === __( 'Bot Token', 'tgnotify' ) && ! is_locale_switched(), 'site template generation restores caller locale' );
+    update_user_meta( $admin, 'locale', 'ru_RU' );
+    verify( switch_to_user_locale( $admin ), 'core switches to Russian profile' );
+    verify( 'ru_RU' === determine_locale() && 'Токен бота' === __( 'Bot Token', 'tgnotify' ) && 'Получатели уведомлений' === __( 'Notification recipients', 'tgnotify' )
+        && 'ID чата' === __( 'Chat ID', 'tgnotify' ) && 'Форматирование сообщений' === __( 'Message formatting', 'tgnotify' ), 'Russian terminology loaded from actual catalog' );
+    verify( str_contains( $help->invoke( $plugin ), 'Конфиденциальность' ), 'Russian help' );
+    $plugin->register_settings();
+    global $wp_settings_fields;
+    verify( 'Токен бота' === $wp_settings_fields['tgnotify']['tgnotify_general_section']['tgnotify_bot_token']['title']
+        && 'Получатели уведомлений' === $wp_settings_fields['tgnotify']['tgnotify_general_section']['tgnotify_chat_ids']['title']
+        && 'Форматирование сообщений' === $wp_settings_fields['tgnotify']['tgnotify_general_section']['tgnotify_parse_mode']['title'], 'actual settings labels localized' );
+    update_option( 'WPLANG', '' );
+    verify( str_starts_with( $plugin->get_default_order_template( 'MarkdownV2' ), '*New order \#{order_id}*' )
+        && str_starts_with( $plugin->get_default_cf7_template( 'HTML' ), '<b>New CF7 submission</b>' ), 'English site defaults despite Russian profile' );
+    verify( 'ru_RU' === determine_locale() && 'Токен бота' === __( 'Bot Token', 'tgnotify' ), 'nested locale restoration retains Russian profile' );
+    $custom = "*Сохранённый & custom* \!\n{all_fields}";
+    update_option( 'tgnotify_cf7_template', $custom );
+    update_option( 'tgnotify_order_template', '<b>Custom {order_id}</b>' );
+    update_option( 'tgnotify_parse_mode', 'MarkdownV2' );
+    verify( restore_previous_locale() === 'en_US', 'restore original request' );
+    update_user_meta( $admin, 'locale', 'de_DE' );
+    update_option( 'WPLANG', 'de_DE' );
+    verify( switch_to_user_locale( $admin ), 'core switches to other profile' );
+    verify( 'de_DE' === determine_locale() && 'Bot Token' === __( 'Bot Token', 'tgnotify' ) && str_contains( $help->invoke( $plugin ), 'Notification recipients' ), 'untranslated profile falls back to English' );
+    verify( str_starts_with( $plugin->get_default_cf7_template( 'HTML' ), '<b>New CF7 submission</b>' ), 'untranslated site defaults to English' );
+    verify( get_option( 'tgnotify_cf7_template' ) === $custom && '<b>Custom {order_id}</b>' === get_option( 'tgnotify_order_template' ), 'saved templates unchanged across locale switches' );
+    verify( restore_previous_locale() === 'en_US', 'restore other profile' );
+    verify( ! is_locale_switched(), 'no residual locale switch' );
+} finally {
+    restore_current_locale();
+    foreach ( $snapshot as $key => $value ) {
+        if ( false === $value ) { delete_option( $key ); } else { update_option( $key, $value ); }
+    }
+    if ( '' === $previous_user_locale ) { delete_user_meta( $admin, 'locale' ); } else { update_user_meta( $admin, 'locale', $previous_user_locale ); }
+}
+echo "WordPress localization checks passed ($format): $checks\n";
