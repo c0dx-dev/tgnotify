@@ -53,6 +53,8 @@ When replacing a plugin with the former main PHP filename, a clean installation 
 
 Stable updates are delivered through the native WordPress plugin updater from GitHub Releases. Use **Check for updates** on the Plugins screen or in TGNotify settings to check manually. Update checks and downloads require outbound HTTPS access to GitHub.
 
+WordPress also needs access to its own plugin update service at `api.wordpress.org` to populate the native update list. A GitHub release may be available even when WordPress does not offer it for installation. Restore connectivity and check again; TGNotify does not bypass the WordPress updater. Stale cached updates are not offered once the installed version is equal or newer. An intentional manual ZIP installation is unaffected.
+
 Back up your website before updating. Update TGNotify without deleting it to retain its settings.
 
 The requirements above are minimum targets. Verify compatibility and delivery for your actual website configuration before production use.
@@ -60,6 +62,8 @@ The requirements above are minimum targets. Verify compatibility and delivery fo
 ## Telegram bot token
 
 Create a Telegram bot and obtain its token through [@BotFather](https://t.me/BotFather).
+
+The administrator can explicitly show, hide and copy the token in settings. Browser clipboard access may require HTTPS; if copying is unavailable, show the token and copy it manually. Do not share the token or include it in screenshots or logs. A token defined in `wp-config.php` is not displayed or copied through the interface.
 
 The token can be stored outside the WordPress database:
 

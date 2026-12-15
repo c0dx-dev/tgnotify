@@ -181,6 +181,9 @@ verify(notification_row()===$snapshot['row'],'pending row preserved byte for byt
 verify(settings_snapshot()===$snapshot['settings'],'plugin options preserved across package replacement');
 verify(wp_next_scheduled(C0DX_TGNotify_Queue_Cron::HOOK)===$event->timestamp,'recurring schedule preserved across package replacement');
 verify(count($requests)===3,'upgrade itself issues no Telegram request');
+offer_update($item);
+$after=get_site_transient('update_plugins');
+verify(!isset($after->response[$base])&&!C0DX_TGNotify_Updater::native_offer_available($candidateVersion),'actual installed header removes stale offer after upgrade in same process');
 $snapshotFile=tempnam(sys_get_temp_dir(),'tgnotify-upgrade-');
 file_put_contents($snapshotFile,json_encode($snapshot,JSON_THROW_ON_ERROR));
 try{

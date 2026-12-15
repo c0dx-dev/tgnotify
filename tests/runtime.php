@@ -317,5 +317,19 @@ do_action(C0DX_TGNotify_Queue_Cron::HOOK);
 verify(count($requests)===3&&counts()['count']===0&&!counts()['repeated_failure_warning'],'confirmed recovery clears active failure warning');
 $problem=get_option('tgnotify_delivery_error_v1');
 verify(is_array($problem)&&isset($problem['reason'],$problem['at'])&&count($problem)===2,'bounded diagnostic option contains only category and timestamp');
+// A fresh instance must not display an expired diagnostic, or an unknown category.
+$diagnostic_fixture=new C0DX_TGNotify();
+$reader=new ReflectionMethod($diagnostic_fixture,'get_delivery_error');
+if(PHP_VERSION_ID<80100){$reader->setAccessible(true);}
+update_option('tgnotify_delivery_error_v1',['reason'=>'filter','at'=>time()-DAY_IN_SECONDS-1],false);
+verify($reader->invoke($diagnostic_fixture)===null,'expired diagnostic is hidden after 24 hours');
+update_option('tgnotify_delivery_error_v1',['reason'=>'synthetic private data','at'=>time()],false);
+verify($reader->invoke($diagnostic_fixture)===null,'unknown diagnostic category is not rendered');
+update_option('tgnotify_delivery_error_v1',$problem,false);
+define('TGNOTIFY_BOT_TOKEN','654321:HiddenFixtureToken');
+ob_start();$plugin->render_bot_token_field();$token_markup=ob_get_clean();
+verify(!str_contains($token_markup,'HiddenFixtureToken')&&!str_contains($token_markup,'123456:FakeSecret')
+    &&!str_contains($token_markup,'tgnotify-token-copy')&&!str_contains($token_markup,'tgnotify-token-toggle')
+    &&str_contains($token_markup,'__TGNOTIFY_KEEP_EXISTING__'),'constant token and DB fallback remain undisclosed with no copy controls');
 wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);
 echo "Runtime checks passed: $checks\n";
