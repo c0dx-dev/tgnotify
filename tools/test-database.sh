@@ -43,7 +43,7 @@ $_SERVER['HTTP_HOST']='example.test';
 $_SERVER['REQUEST_URI']='/';
 $_SERVER['SERVER_NAME']='example.test';
 $_SERVER['SERVER_PORT']='80';
-define('ABSPATH',__DIR__.'/');
+if (!defined('ABSPATH')) { define('ABSPATH',__DIR__.'/'); }
 require ABSPATH.'wp-settings.php';
 PHP
 php tests/queue-schema.php

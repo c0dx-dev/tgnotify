@@ -54,6 +54,7 @@ function outcome(string $id): array { return json_decode(row($id)['safe_result']
 
 $one=submit('one'); $two=submit('two');
 $o=$store->overview();
+if(is_wp_error($o)){throw new RuntimeException('overview: '.$o->get_error_code());}
 verify($o['count']===2 && $o['due']===2 && $o['processing']===0 && !$o['capacity_warning'],'aggregate pending overview');
 $worker=$store->acquire_worker();
 $claimed=$store->claim($one,'async',$worker);
@@ -77,6 +78,7 @@ verify(outcome($four)['outcome']==='partial' && outcome($four)['counts']['delive
 verify(row($four)['payload']===null && row($four)['active_slot']===null,'completed cancellation scrubs payload');
 verify(!str_contains(row($four)['safe_result'],'customer@example.test'),'summary excludes message data');
 $o=$store->overview();
+if(is_wp_error($o)){throw new RuntimeException('overview: '.$o->get_error_code());}
 verify($o['count']===0 && is_int($o['last_success']) && is_int($o['last_failure']),'independent success and failure timestamps');
 
 for($i=0;$i<25;++$i){submit('batch-clear-'.$i);}

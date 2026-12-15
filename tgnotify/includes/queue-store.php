@@ -581,24 +581,24 @@ final class C0DX_TGNotify_Queue_Store {
     public function overview() {
         return $this->with_connection( function () {
             $row = $this->db->get_row(
-                "SELECT COUNT(*) AS count,
+                "SELECT COUNT(*) AS `count`,
                 COALESCE(SUM(state='pending' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()
-                    AND next_attempt_at<=UNIX_TIMESTAMP()),0) AS due,
+                    AND next_attempt_at<=UNIX_TIMESTAMP()),0) AS `due`,
                 COALESCE(SUM(state='pending' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()
-                    AND next_attempt_at>UNIX_TIMESTAMP()),0) AS delayed,
-                COALESCE(SUM(state='processing'),0) AS processing,
-                COALESCE(SUM(cancel_requested=1),0) AS cancelling,
-                COALESCE(SUM(expires_at<=UNIX_TIMESTAMP()),0) AS expired,
-                MIN(created_at) AS oldest,
+                    AND next_attempt_at>UNIX_TIMESTAMP()),0) AS `delayed`,
+                COALESCE(SUM(state='processing'),0) AS `processing`,
+                COALESCE(SUM(cancel_requested=1),0) AS `cancelling`,
+                COALESCE(SUM(expires_at<=UNIX_TIMESTAMP()),0) AS `expired`,
+                MIN(created_at) AS `oldest`,
                 MIN(CASE WHEN state='pending' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()
-                    THEN next_attempt_at ELSE NULL END) AS earliest_attempt
+                    THEN next_attempt_at ELSE NULL END) AS `earliest_attempt`
                 FROM $this->table WHERE active_slot IS NOT NULL", ARRAY_A
             );
             if ( '' !== $this->db->last_error || ! is_array( $row ) ) { return self::error( 'database' ); }
             $last = $this->db->get_row(
-                "SELECT MAX(CASE WHEN LEFT(safe_result,20)='{\"outcome\":\"success\"' THEN finished_at END) AS last_success,
+                "SELECT MAX(CASE WHEN LEFT(safe_result,20)='{\"outcome\":\"success\"' THEN finished_at END) AS `last_success`,
                 MAX(CASE WHEN safe_result IS NULL OR LEFT(safe_result,20)<>'{\"outcome\":\"success\"'
-                    THEN finished_at END) AS last_failure
+                    THEN finished_at END) AS `last_failure`
                 FROM $this->table WHERE state='terminal' AND active_slot IS NULL", ARRAY_A
             );
             if ( '' !== $this->db->last_error || ! is_array( $last ) ) { return self::error( 'database' ); }
