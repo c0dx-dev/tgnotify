@@ -2,7 +2,8 @@
 define( 'ABSPATH', __DIR__ );
 define( 'DAY_IN_SECONDS', 86400 );
 $wp_version = '7.0';
-require __DIR__ . '/../tgnotify/updater.php';
+$plugin_dir = getenv( 'TGNOTIFY_TEST_PLUGIN_DIR' ) ?: __DIR__ . '/../tgnotify';
+require $plugin_dir . '/updater.php';
 function ensure( $condition, string $message ): void {
     if ( ! $condition ) { throw new RuntimeException( $message ); }
 }
@@ -103,6 +104,6 @@ ensure( C0DX_TGNotify_Updater::status( '2.3.0' )['state'] === 'empty', 'empty st
 $transients = []; $http = [ 'code' => 200, 'body' => json_encode( [ $draft ] ) ];
 C0DX_TGNotify_Updater::check( false, $data, $plugin );
 ensure( C0DX_TGNotify_Updater::status( '2.3.0' )['state'] === 'no_package', 'no eligible package status' );
-$translations = require __DIR__ . '/../tgnotify/languages/tgnotify-ru_RU.l10n.php';
+$translations = require $plugin_dir . '/languages/tgnotify-ru_RU.l10n.php';
 ensure( $translations['messages']['Check for updates'] === 'Проверить обновления', 'Russian update link' );
 echo "Updater selection, status, cache, failure and package checks passed.\n";

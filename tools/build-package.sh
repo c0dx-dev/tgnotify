@@ -3,10 +3,32 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
 rm -rf build/tgnotify build/tgnotify.zip
-mkdir -p build/tgnotify
-mkdir -p build/tgnotify/languages
-cp tgnotify/languages/tgnotify-ru_RU.l10n.php build/tgnotify/languages/
-cp tgnotify/tgnotify.php tgnotify/updater.php tgnotify/about.html tgnotify/.htaccess LICENSE build/tgnotify/
+mkdir -p build/tgnotify/includes build/tgnotify/languages
+files=(
+  .htaccess
+  about.html
+  tgnotify.php
+  updater.php
+  includes/settings.php
+  includes/admin.php
+  includes/woocommerce.php
+  includes/cf7.php
+  includes/formatter.php
+  includes/transport.php
+  includes/queue.php
+  includes/diagnostics.php
+  languages/tgnotify-ru_RU.l10n.php
+)
+for file in "${files[@]}"; do
+  cp "tgnotify/$file" "build/tgnotify/$file"
+done
+cp LICENSE build/tgnotify/
 (cd build && zip -q -r tgnotify.zip tgnotify)
 unzip -t build/tgnotify.zip
-diff -u <(printf '%s\n' 'tgnotify/' 'tgnotify/.htaccess' 'tgnotify/LICENSE' 'tgnotify/languages/' 'tgnotify/languages/tgnotify-ru_RU.l10n.php' 'tgnotify/about.html' 'tgnotify/tgnotify.php' 'tgnotify/updater.php' | sort) <(unzip -Z1 build/tgnotify.zip | sort)
+diff -u <(printf '%s\n' 'tgnotify/' 'tgnotify/includes/' 'tgnotify/languages/' 'tgnotify/LICENSE' "${files[@]/#/tgnotify/}" | sort) <(unzip -Z1 build/tgnotify.zip | sort)
+
+# Exercise the extracted package, not just the source checkout.
+package_dir=$(mktemp -d)
+trap 'rm -rf "$package_dir"' EXIT
+unzip -q build/tgnotify.zip -d "$package_dir"
+TGNOTIFY_TEST_PLUGIN_DIR="$package_dir/tgnotify" bash tools/test.sh

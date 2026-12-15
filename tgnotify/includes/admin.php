@@ -1,0 +1,826 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+trait C0DX_TGNotify_Admin {
+    private function set_admin_notice( string $message, string $type = 'success' ): void {
+        set_transient( $this->notice_transient_key, [
+            'message' => $message,
+            'type'    => $type,
+        ], MINUTE_IN_SECONDS );
+    }
+
+    private function get_send_result_summary( $result, string $success_message ): string {
+        if ( is_array( $result ) && ! empty( $result['queued'] ) ) {
+            return __( 'Сообщение добавлено в очередь отправки.', 'tgnotify' );
+        }
+
+        if ( is_array( $result ) && isset( $result['sent'] ) ) {
+            return sprintf(
+                /* translators: 1: success message, 2: number of destination chats */
+                __( '%1$s Доставлено в чатов: %2$d.', 'tgnotify' ),
+                $success_message,
+                (int) $result['sent']
+            );
+        }
+
+        return $success_message;
+    }
+
+    public function add_admin_menu() {
+        $icon = 'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="black" fill-rule="evenodd" d="M2 10.5 22 2 17 22 10 15 6 19 7 12.5ZM7.9 12.1l1.5 2L18 5.5Z"/></svg>' );
+
+        add_menu_page(
+            __( 'c0dx: TGNotify', 'tgnotify' ),
+            __( 'TGNotify', 'tgnotify' ),
+            'manage_options',
+            $this->settings_page_slug,
+            [ $this, 'settings_page' ],
+            $icon,
+            81
+        );
+    }
+
+    private function get_settings_page_url(): string {
+        return admin_url( 'admin.php?page=' . $this->settings_page_slug );
+    }
+
+    public function plugin_action_links( array $links ): array {
+        $settings_link = sprintf(
+            '<a href="%1$s">%2$s</a>',
+            esc_url( $this->get_settings_page_url() ),
+            esc_html__( 'Настройки', 'tgnotify' )
+        );
+
+        array_unshift( $links, $settings_link );
+        return $links;
+    }
+
+    public function render_bot_token_field() {
+        $option_name = $this->option_prefix . 'bot_token';
+        $value = (string) get_option( $option_name, '' );
+
+        if ( defined( 'TGNOTIFY_BOT_TOKEN' ) && TGNOTIFY_BOT_TOKEN ) {
+            printf(
+                '<input type="password" id="tgnotify-bot-token" value="%1$s" class="regular-text" disabled autocomplete="new-password" />' .
+                '<input type="hidden" name="%2$s" value="__TGNOTIFY_KEEP_EXISTING__" />' .
+                '<p class="description">%3$s</p>',
+                esc_attr( '••••••••••••' ),
+                esc_attr( $option_name ),
+                esc_html__( 'Токен задан через константу TGNOTIFY_BOT_TOKEN и не выводится в интерфейсе.', 'tgnotify' )
+            );
+        } else {
+            printf(
+                '<input type="password" id="tgnotify-bot-token" name="%1$s" value="%2$s" class="regular-text" autocomplete="new-password" />' .
+                '<p class="description">%3$s</p>',
+                esc_attr( $option_name ),
+                esc_attr( $value ),
+                esc_html__( 'Token от BotFather, например 123456:ABC-DEF...', 'tgnotify' )
+            );
+        }
+
+        echo '<p class="description">' .
+            esc_html__( 'Создать бота и получить токен:', 'tgnotify' ) .
+            ' <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a>.</p>';
+    }
+
+    public function render_chat_ids_field() {
+        $option_name = $this->option_prefix . 'chat_recipients';
+        $recipients = $this->get_chat_recipients();
+
+        if ( empty( $recipients ) ) {
+            $recipients[] = [
+                'id'    => '',
+                'label' => '',
+            ];
+        }
+
+        echo '<div id="tgnotify-chat-recipient-list" data-next-index="' .
+            esc_attr( (string) count( $recipients ) ) . '">';
+
+        foreach ( $recipients as $index => $recipient ) {
+            $id = (string) ( $recipient['id'] ?? '' );
+            $label = (string) ( $recipient['label'] ?? '' );
+
+            echo '<div class="tgnotify-chat-recipient-row">';
+
+            printf(
+                '<input type="text" class="regular-text tgnotify-chat-id" name="%1$s[%2$d][id]" value="%3$s" placeholder="%4$s" autocomplete="off" />',
+                esc_attr( $option_name ),
+                (int) $index,
+                esc_attr( $id ),
+                esc_attr__( 'Chat ID', 'tgnotify' )
+            );
+
+            printf(
+                '<input type="text" class="regular-text tgnotify-chat-label" name="%1$s[%2$d][label]" value="%3$s" placeholder="%4$s" />',
+                esc_attr( $option_name ),
+                (int) $index,
+                esc_attr( $label ),
+                esc_attr__( 'Описание (имя, канал и прочее)', 'tgnotify' )
+            );
+
+            echo '<button type="button" class="button button-link-delete tgnotify-remove-recipient">' .
+                esc_html__( 'Удалить', 'tgnotify' ) .
+                '</button>';
+
+            echo '</div>';
+        }
+
+        echo '</div>';
+
+        echo '<p><button type="button" class="button" id="tgnotify-add-recipient">' .
+            esc_html__( 'Добавить получателя', 'tgnotify' ) .
+            '</button></p>';
+
+        echo '<details class="tgnotify-bulk-import">';
+        echo '<summary>' . esc_html__( 'Массовый ввод Chat ID', 'tgnotify' ) . '</summary>';
+        echo '<p class="description">' .
+            esc_html__( 'Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя.', 'tgnotify' ) .
+            '</p>';
+        echo '<textarea id="tgnotify-chat-bulk" rows="4" class="large-text code" placeholder="200012345 | Иван&#10;-100123456789 | Рабочая группа"></textarea>';
+        echo '<p><button type="button" class="button" id="tgnotify-import-recipients">' .
+            esc_html__( 'Преобразовать в строки', 'tgnotify' ) .
+            '</button></p>';
+        echo '</details>';
+
+        echo '<p class="description">' .
+            esc_html__( 'Личный Chat ID обычно выглядит как 200012345. ID группы или канала обычно отрицательный и часто начинается с -100, например -100123456789. Для публичного канала также можно указать @channelusername.', 'tgnotify' ) .
+            '</p>';
+
+        echo '<p class="description">' .
+            esc_html__( 'Произвольное имя используется только в админке и не передаётся в Telegram.', 'tgnotify' ) .
+            '</p>';
+
+        if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
+            echo '<p class="description"><strong>' .
+                esc_html__( 'Внимание:', 'tgnotify' ) .
+                '</strong> ' .
+                esc_html__( 'При отправке используется список из константы TGNOTIFY_CHAT_IDS. Строки ниже сохраняются как подписи и резервная конфигурация.', 'tgnotify' ) .
+                '</p>';
+        }
+
+        echo '<div id="tgnotify-chat-ids-feedback" class="notice notice-error" style="display:none;margin-top:8px;"><p></p></div>';
+    }
+
+    public function render_parse_mode_field() {
+        $value = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
+        printf(
+            '<select id="tgnotify-parse-mode" name="%1$s">' .
+            '<option value="HTML" %2$s>HTML</option>' .
+            '<option value="MarkdownV2" %3$s>MarkdownV2</option>' .
+            '</select>',
+            esc_attr( $this->option_prefix . 'parse_mode' ),
+            selected( $value, 'HTML', false ),
+            selected( $value, 'MarkdownV2', false )
+        );
+    }
+
+    public function render_send_async_field() {
+        $value = (bool) get_option( $this->option_prefix . 'send_async', false );
+        printf(
+            '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
+            esc_attr( $this->option_prefix . 'send_async' ),
+            checked( $value, true, false ),
+            esc_html__( 'Не блокировать выполнение запроса (отправка через фон).', 'tgnotify' )
+        );
+    }
+
+    public function render_enable_wc_field() {
+        $value = (bool) get_option( $this->option_prefix . 'enable_wc_notifications', true );
+        printf(
+            '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
+            esc_attr( $this->option_prefix . 'enable_wc_notifications' ),
+            checked( $value, true, false ),
+            esc_html__( 'Включить отправку уведомлений о заказах WooCommerce.', 'tgnotify' )
+        );
+    }
+
+    public function render_enable_cf7_field() {
+        $value = (bool) get_option( $this->option_prefix . 'enable_cf7_notifications', true );
+        printf(
+            '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
+            esc_attr( $this->option_prefix . 'enable_cf7_notifications' ),
+            checked( $value, true, false ),
+            esc_html__( 'Включить отправку уведомлений из Contact Form 7.', 'tgnotify' )
+        );
+    }
+
+    public function render_cf7_forms_field() {
+        $selected = $this->get_cf7_enabled_form_ids();
+
+        if ( ! post_type_exists( 'wpcf7_contact_form' ) ) {
+            echo '<p>' . esc_html__( 'Contact Form 7 не установлен или не активен.', 'tgnotify' ) . '</p>';
+            return;
+        }
+
+        $forms = get_posts( [
+            'post_type'      => 'wpcf7_contact_form',
+            'post_status'    => 'publish',
+            'posts_per_page' => -1,
+            'orderby'        => 'title',
+            'order'          => 'ASC',
+        ] );
+
+        echo '<input type="hidden" name="' . esc_attr( $this->option_prefix . 'cf7_enabled_forms' ) . '[]" value="" />';
+
+        if ( empty( $forms ) ) {
+            echo '<p>' . esc_html__( 'Нет доступных форм.', 'tgnotify' ) . '</p>';
+            return;
+        }
+
+        echo '<p>' . esc_html__( 'Если не выбрано ни одной формы, то уведомления отправляются по всем формам.', 'tgnotify' ) . '</p>';
+
+        foreach ( $forms as $form ) {
+            $form_id = (int) $form->ID;
+            $form_title = get_the_title( $form_id );
+            $is_checked = in_array( $form_id, $selected, true );
+
+            printf(
+                '<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%1$s[]" value="%2$d" %3$s /> %4$s (ID: %2$d)</label>',
+                esc_attr( $this->option_prefix . 'cf7_enabled_forms' ),
+                $form_id,
+                checked( $is_checked, true, false ),
+                esc_html( $form_title )
+            );
+        }
+    }
+
+    public function render_templates_section_intro() {
+        echo '<p>' . esc_html__( 'Используйте плейсхолдеры, которые будут заменены реальными значениями.', 'tgnotify' ) . '</p>';
+        echo '<p><strong>' . esc_html__( 'Доступные плейсхолдеры', 'tgnotify' ) . '</strong></p>';
+        echo '<ul>';
+        echo '<li><code>{order_id}</code>, <code>{from_status}</code>, <code>{to_status}</code>, <code>{customer_name}</code>, <code>{phone}</code>, <code>{email}</code>, <code>{total}</code>, <code>{items}</code>, <code>{order_link}</code></li>';
+        echo '<li><code>{form_title}</code>, <code>{all_fields}</code>, <code>{field_{field_name}}</code></li>';
+        echo '</ul>';
+    }
+
+    public function render_order_template_field() {
+        $value = get_option( $this->option_prefix . 'order_template', $this->get_default_order_template() );
+        $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
+        printf(
+            '<textarea id="tgnotify-order-template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
+            esc_attr( $this->option_prefix . 'order_template' ),
+            esc_textarea( $value )
+        );
+        if ( 'MarkdownV2' === $parse_mode ) {
+            echo '<p class="description">' . esc_html__( 'В режиме MarkdownV2 экранируйте символы _ * [ ] ( ) ~ ` > # + - = | { } . ! и используйте двойной обратный слеш для \.', 'tgnotify' ) . '</p>';
+        }
+    }
+
+    public function render_cf7_template_field() {
+        $value = get_option( $this->option_prefix . 'cf7_template', $this->get_default_cf7_template() );
+        $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
+        printf(
+            '<textarea id="tgnotify-cf7-template" name="%1$s" rows="8" class="large-text code">%2$s</textarea>',
+            esc_attr( $this->option_prefix . 'cf7_template' ),
+            esc_textarea( $value )
+        );
+        if ( 'MarkdownV2' === $parse_mode ) {
+            echo '<p class="description">' . esc_html__( 'В MarkdownV2 не забывайте экранировать спецсимволы _ * [ ] ( ) ~ ` > # + - = | { } . ! и вставлять \\ перед ними в статичном тексте.', 'tgnotify' ) . '</p>';
+        }
+    }
+
+    public function render_stored_admin_notice() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        $notice = get_transient( $this->notice_transient_key );
+        if ( ! $notice || empty( $notice['message'] ) ) {
+            return;
+        }
+
+        delete_transient( $this->notice_transient_key );
+
+        $type = sanitize_html_class( $notice['type'] ?? 'info' );
+        printf(
+            '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
+            esc_attr( $type ),
+            esc_html( $notice['message'] )
+        );
+    }
+
+    public function settings_page() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        $last_error = get_option( $this->option_prefix . 'last_error', '' );
+        $about_content = $this->get_about_content();
+        $queue_overview = $this->get_queue_status_overview();
+
+        ?>
+        <div class="wrap">
+            <h1><?php esc_html_e( 'c0dx: TGNotify', 'tgnotify' ); ?></h1>
+
+            <div class="notice notice-info tgnotify-queue-summary">
+                <?php
+                $queue_count = (int) ( $queue_overview['count'] ?? 0 );
+                $earliest_attempt = $queue_overview['earliest_attempt'] ?? null;
+                $scheduled_time = $queue_overview['scheduled'] ?? null;
+
+                if ( $queue_count > 0 ) {
+                    printf(
+                        '<p><strong>%s</strong> %s</p>',
+                        esc_html__( 'Очередь сообщений:', 'tgnotify' ),
+                        esc_html( sprintf( __( '%d задач(и) ожидают отправки.', 'tgnotify' ), $queue_count ) )
+                    );
+                } else {
+                    echo '<p>' . esc_html__( 'Очередь сообщений пуста.', 'tgnotify' ) . '</p>';
+                }
+
+                if ( $earliest_attempt ) {
+                    $formatted = wp_date( 'd.m.Y H:i:s', $earliest_attempt );
+                    echo '<p>' . sprintf( esc_html__( 'Ближайшая попытка отправки: %s', 'tgnotify' ), esc_html( $formatted ) ) . '</p>';
+                } else {
+                    echo '<p>' . esc_html__( 'Ближайшая попытка отправки не запланирована.', 'tgnotify' ) . '</p>';
+                }
+
+                if ( $scheduled_time ) {
+                    $formatted_schedule = wp_date( 'd.m.Y H:i:s', $scheduled_time );
+                    echo '<p>' . sprintf( esc_html__( 'Следующее cron-событие: %s', 'tgnotify' ), esc_html( $formatted_schedule ) ) . '</p>';
+                } else {
+                    echo '<p>' . esc_html__( 'Событие wp-cron для очереди не запланировано.', 'tgnotify' ) . '</p>';
+                }
+                ?>
+            </div>
+
+            <?php if ( $about_content ) : ?>
+                <p>
+                    <button type="button" class="button" id="tgnotify-about-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tgnotify-about-modal">
+                        <?php esc_html_e( 'Описание и примеры', 'tgnotify' ); ?>
+                    </button>
+                </p>
+                <div id="tgnotify-about-modal" class="tgnotify-modal" role="dialog" aria-modal="true" aria-labelledby="tgnotify-about-title" style="display:none;">
+                    <div class="tgnotify-modal__backdrop" data-dismiss="modal"></div>
+                    <div class="tgnotify-modal__dialog" role="document" tabindex="-1">
+                        <div class="tgnotify-modal__header">
+                            <h2 id="tgnotify-about-title"><?php esc_html_e( 'Описание и примеры', 'tgnotify' ); ?></h2>
+                            <button type="button" class="button-link tgnotify-modal__close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Закрыть', 'tgnotify' ); ?>">&times;</button>
+                        </div>
+                        <div class="tgnotify-modal__body">
+                            <?php echo $about_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        </div>
+                    </div>
+                </div>
+                <style>
+                    .tgnotify-modal {
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        z-index: 100000;
+                    }
+                    .tgnotify-modal__backdrop {
+                        position: absolute;
+                        inset: 0;
+                        background: rgba(0,0,0,0.5);
+                    }
+                    .tgnotify-modal__dialog {
+                        position: relative;
+                        max-width: 860px;
+                        margin: 60px auto;
+                        background: #fff;
+                        border-radius: 6px;
+                        box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+                        max-height: calc(100vh - 120px);
+                        display: flex;
+                        flex-direction: column;
+                    }
+                    .tgnotify-modal__header {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 16px 20px;
+                        border-bottom: 1px solid #e2e4e7;
+                    }
+                    .tgnotify-modal__body {
+                        padding: 0 20px 20px;
+                        overflow: auto;
+                    }
+                    .tgnotify-modal__close {
+                        font-size: 26px;
+                        line-height: 1;
+                        color: #646970;
+                    }
+                    .tgnotify-modal__close:hover,
+                    .tgnotify-modal__close:focus {
+                        color: #1d2327;
+                    }
+                    .tgnotify-modal .tgnotify-about-content h1,
+                    .tgnotify-modal .tgnotify-about-content h2 {
+                        margin-top: 1.2em;
+                    }
+                    .tgnotify-modal .tgnotify-about-content pre {
+                        background: #f6f7f7;
+                        padding: 12px;
+                        overflow: auto;
+                        border-radius: 4px;
+                    }
+                    .tgnotify-invalid {
+                        border-color: #d63638 !important;
+                        box-shadow: 0 0 0 1px rgba(214, 54, 56, 0.2);
+                    }
+                    #tgnotify-chat-ids-feedback {
+                        max-width: 760px;
+                    }
+                    .tgnotify-chat-recipient-row {
+                        display: grid;
+                        grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
+                        gap: 8px;
+                        align-items: center;
+                        max-width: 900px;
+                        margin-bottom: 8px;
+                    }
+                    .tgnotify-chat-recipient-row .regular-text {
+                        width: 100%;
+                    }
+                    .tgnotify-bulk-import {
+                        max-width: 900px;
+                        margin: 12px 0;
+                        padding: 10px 12px;
+                        border: 1px solid #c3c4c7;
+                        background: #fff;
+                    }
+                    .tgnotify-bulk-import summary {
+                        cursor: pointer;
+                        font-weight: 600;
+                    }
+                    @media (max-width: 782px) {
+                        .tgnotify-chat-recipient-row {
+                            grid-template-columns: 1fr;
+                        }
+                        .tgnotify-chat-recipient-row .tgnotify-remove-recipient {
+                            justify-self: start;
+                        }
+                    }
+                </style>
+                <script>
+                ( function( $ ) {
+                    $( function() {
+                        var $modal = $( '#tgnotify-about-modal' );
+                        var $openBtn = $( '#tgnotify-about-open' );
+
+                        function closeModal() {
+                            $modal.hide();
+                            $openBtn.attr( 'aria-expanded', 'false' ).focus();
+                            $( document.body ).removeClass( 'modal-open' );
+                        }
+
+                        $openBtn.on( 'click', function() {
+                            $modal.show();
+                            $openBtn.attr( 'aria-expanded', 'true' );
+                            $( document.body ).addClass( 'modal-open' );
+                            $modal.find( '.tgnotify-modal__dialog' ).focus();
+                        } );
+
+                        $modal.on( 'click', '[data-dismiss="modal"]', function() {
+                            closeModal();
+                        } );
+
+                        $( document ).on( 'keyup', function( event ) {
+                            if ( event.key === 'Escape' && $modal.is( ':visible' ) ) {
+                                closeModal();
+                            }
+                        } );
+
+                        var $recipientList = $( '#tgnotify-chat-recipient-list' );
+                        var $feedback = $( '#tgnotify-chat-ids-feedback' );
+                        var recipientOptionName = <?php echo wp_json_encode( $this->option_prefix . 'chat_recipients' ); ?>;
+                        var deleteMessage = <?php echo wp_json_encode( __( 'Удалить этого получателя?', 'tgnotify' ) ); ?>;
+                        var invalidMessage = <?php echo wp_json_encode( __( 'Проверьте Chat ID. Допустимы числовой ID, отрицательный ID группы/канала или @channelusername.', 'tgnotify' ) ); ?>;
+
+                        function escapeHtml( value ) {
+                            return $( '<div>' ).text( value || '' ).html();
+                        }
+
+                        function createRecipientRow( id, label ) {
+                            var index = parseInt( $recipientList.attr( 'data-next-index' ), 10 ) || 0;
+                            $recipientList.attr( 'data-next-index', index + 1 );
+
+                            return $(
+                                '<div class="tgnotify-chat-recipient-row">' +
+                                '<input type="text" class="regular-text tgnotify-chat-id" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][id]" value="' + escapeHtml( id ) + '" placeholder="Chat ID" autocomplete="off" />' +
+                                '<input type="text" class="regular-text tgnotify-chat-label" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][label]" value="' + escapeHtml( label ) + '" placeholder="Описание (имя, канал и прочее)" />' +
+                                '<button type="button" class="button button-link-delete tgnotify-remove-recipient"><?php echo esc_js( __( 'Удалить', 'tgnotify' ) ); ?></button>' +
+                                '</div>'
+                            );
+                        }
+
+                        function isValidChatId( value ) {
+                            return /^-?\d+$/.test( value ) || /^@[A-Za-z0-9_]{5,}$/.test( value );
+                        }
+
+                        function validateRecipientRows() {
+                            var invalid = [];
+
+                            $recipientList.find( '.tgnotify-chat-id' ).each( function() {
+                                var $field = $( this );
+                                var value = ( $field.val() || '' ).trim();
+
+                                if ( value === '' ) {
+                                    $field.removeClass( 'tgnotify-invalid' );
+                                    return;
+                                }
+
+                                if ( ! isValidChatId( value ) ) {
+                                    invalid.push( value );
+                                    $field.addClass( 'tgnotify-invalid' );
+                                } else {
+                                    $field.removeClass( 'tgnotify-invalid' );
+                                }
+                            } );
+
+                            if ( invalid.length ) {
+                                $feedback.show().find( 'p' ).text(
+                                    invalidMessage + ' ' + invalid.join( ', ' )
+                                );
+                                return false;
+                            }
+
+                            $feedback.hide().find( 'p' ).text( '' );
+                            return true;
+                        }
+
+                        $( '#tgnotify-add-recipient' ).on( 'click', function() {
+                            $recipientList.append( createRecipientRow( '', '' ) );
+                            $recipientList.find( '.tgnotify-chat-id' ).last().focus();
+                        } );
+
+                        $recipientList.on( 'click', '.tgnotify-remove-recipient', function() {
+                            if ( ! window.confirm( deleteMessage ) ) {
+                                return;
+                            }
+
+                            $( this ).closest( '.tgnotify-chat-recipient-row' ).remove();
+
+                            if ( ! $recipientList.children().length ) {
+                                $recipientList.append( createRecipientRow( '', '' ) );
+                            }
+
+                            validateRecipientRows();
+                        } );
+
+                        $( '#tgnotify-import-recipients' ).on( 'click', function() {
+                            var raw = $( '#tgnotify-chat-bulk' ).val() || '';
+                            var parts = raw.split( /[\r\n,;]+/ );
+                            var existing = {};
+
+                            $recipientList.find( '.tgnotify-chat-id' ).each( function() {
+                                var value = ( $( this ).val() || '' ).trim();
+                                if ( value ) {
+                                    existing[ value ] = true;
+                                }
+                            } );
+
+                            parts.forEach( function( item ) {
+                                item = item.trim();
+                                if ( ! item ) {
+                                    return;
+                                }
+
+                                var pair = item.split( '|' );
+                                var id = ( pair.shift() || '' ).trim();
+                                var label = pair.join( '|' ).trim();
+
+                                if ( ! id || existing[ id ] ) {
+                                    return;
+                                }
+
+                                var $emptyRow = $recipientList.find( '.tgnotify-chat-recipient-row' ).filter( function() {
+                                    return ( $( this ).find( '.tgnotify-chat-id' ).val() || '' ).trim() === '';
+                                } ).first();
+
+                                if ( $emptyRow.length ) {
+                                    $emptyRow.find( '.tgnotify-chat-id' ).val( id );
+                                    $emptyRow.find( '.tgnotify-chat-label' ).val( label );
+                                } else {
+                                    $recipientList.append( createRecipientRow( id, label ) );
+                                }
+
+                                existing[ id ] = true;
+                            } );
+
+                            $( '#tgnotify-chat-bulk' ).val( '' );
+                            validateRecipientRows();
+                        } );
+
+                        $recipientList.on( 'input blur', '.tgnotify-chat-id', validateRecipientRows );
+
+                        $( 'form[action="options.php"]' ).on( 'submit', function( event ) {
+                            if ( ! validateRecipientRows() ) {
+                                event.preventDefault();
+                                $recipientList.find( '.tgnotify-invalid' ).first().focus();
+                            }
+                        } );
+
+                        validateRecipientRows();
+                    } );
+                } )( window.jQuery );
+                </script>
+            <?php endif; ?>
+
+            <?php C0DX_TGNotify_Updater::render_status(); ?>
+
+            <form method="post" action="options.php">
+                <?php
+                    settings_fields( $this->settings_group );
+                    do_settings_sections( $this->settings_page_slug );
+                    submit_button( __( 'Сохранить настройки', 'tgnotify' ) );
+                ?>
+            </form>
+
+            <hr />
+
+            <h2><?php esc_html_e( 'Тестовые действия', 'tgnotify' ); ?></h2>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-bottom:15px;">
+                <?php wp_nonce_field( 'tgnotify_test_order', 'tgnotify_test_order_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_send_test_order" />
+                <?php submit_button( __( 'Отправить тестовый заказ', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <p class="description"><?php esc_html_e( 'Подставит пример данных заказа и отправит сообщение по текущему шаблону.', 'tgnotify' ); ?></p>
+            </form>
+
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-bottom:15px;">
+                <?php wp_nonce_field( 'tgnotify_test_cf7', 'tgnotify_test_cf7_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_send_test_cf7" />
+                <?php submit_button( __( 'Отправить тестовую форму CF7', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <p class="description"><?php esc_html_e( 'Сгенерирует пример отправки формы и проверит текущий шаблон CF7.', 'tgnotify' ); ?></p>
+            </form>
+
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <?php wp_nonce_field( 'tgnotify_test', 'tgnotify_test_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_save_test_message" />
+                <input type="text" name="tgnotify_test_message" class="regular-text" placeholder="<?php esc_attr_e( 'Тестовое сообщение', 'tgnotify' ); ?>" />
+                <?php submit_button( __( 'Отправить тест', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+            </form>
+
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:15px;">
+                <?php wp_nonce_field( 'tgnotify_clear_queue', 'tgnotify_clear_queue_nonce' ); ?>
+                <input type="hidden" name="action" value="tgnotify_clear_queue" />
+                <?php submit_button( __( 'Очистить очередь сообщений', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+            </form>
+
+            <?php if ( $last_error ) : ?>
+                <h3><?php esc_html_e( 'Последний результат отправки', 'tgnotify' ); ?></h3>
+                <code><?php echo esc_html( $last_error ); ?></code>
+            <?php endif; ?>
+
+            <h3><?php esc_html_e( 'Отладочные логи (последние)', 'tgnotify' ); ?></h3>
+            <pre><?php echo esc_html( $this->get_debug_log() ); ?></pre>
+        </div>
+        <?php
+    }
+
+    public function handle_test_message() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Нет доступа' );
+        }
+
+        check_admin_referer( 'tgnotify_test', 'tgnotify_test_nonce' );
+
+        $msg = isset( $_POST['tgnotify_test_message'] ) ? sanitize_text_field( wp_unslash( $_POST['tgnotify_test_message'] ) ) : 'Test message';
+        $res = $this->send_message_to_configured_chats( $msg );
+
+        if ( is_wp_error( $res ) ) {
+            update_option( $this->option_prefix . 'last_error', $res->get_error_message() );
+            $this->set_admin_notice( $res->get_error_message(), 'error' );
+        } else {
+            $summary = $this->get_send_result_summary( $res, __( 'Тест отправлен.', 'tgnotify' ) );
+            update_option( $this->option_prefix . 'last_error', $summary );
+            $this->set_admin_notice( $summary, 'success' );
+        }
+
+        $redirect = $this->get_settings_page_url();
+        wp_safe_redirect( $redirect );
+        exit;
+    }
+
+    public function handle_send_test_order() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Нет доступа' );
+        }
+
+        check_admin_referer( 'tgnotify_test_order', 'tgnotify_test_order_nonce' );
+
+        $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
+        if ( ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ) {
+            $parse_mode = 'HTML';
+        }
+
+        $sample = [
+            'order_id'      => 12345,
+            'from_status'   => 'pending',
+            'to_status'     => 'processing',
+            'customer_name' => 'Иван Иванов',
+            'phone'         => '+7 900 000-00-00',
+            'email'         => 'test@example.com',
+            'total'         => '10 500 ₽',
+            'items'         => "1 × Тестовый товар\n2 × Аксессуар",
+            'order_link'    => admin_url( 'edit.php?post_type=shop_order' ),
+        ];
+
+        $placeholders = [
+            '{order_id}'      => $sample['order_id'],
+            '{from_status}'   => $this->prepare_text_for_parse_mode( $sample['from_status'], $parse_mode ),
+            '{to_status}'     => $this->prepare_text_for_parse_mode( $sample['to_status'], $parse_mode ),
+            '{customer_name}' => $this->prepare_text_for_parse_mode( $sample['customer_name'], $parse_mode ),
+            '{phone}'         => $this->prepare_text_for_parse_mode( $sample['phone'], $parse_mode ),
+            '{email}'         => $this->prepare_text_for_parse_mode( $sample['email'], $parse_mode ),
+            '{total}'         => $this->prepare_text_for_parse_mode( $sample['total'], $parse_mode ),
+            '{items}'         => $this->prepare_text_for_parse_mode( $sample['items'], $parse_mode ),
+            '{order_link}'    => $this->prepare_url_for_parse_mode( $sample['order_link'], $parse_mode ),
+        ];
+
+        $template = get_option( $this->option_prefix . 'order_template', $this->get_default_order_template() );
+        $message  = strtr( $template, $placeholders );
+        $message  = $this->apply_filters_safely( 'tgnotify_order_message', $message, null );
+
+        $result = $this->send_message_to_configured_chats( $message );
+
+        if ( is_wp_error( $result ) ) {
+            update_option( $this->option_prefix . 'last_error', $result->get_error_message() );
+            $this->set_admin_notice( $result->get_error_message(), 'error' );
+        } else {
+            $summary = $this->get_send_result_summary( $result, __( 'Тестовый заказ отправлен.', 'tgnotify' ) );
+            update_option( $this->option_prefix . 'last_error', $summary );
+            $this->set_admin_notice( $summary, 'success' );
+        }
+
+        wp_safe_redirect( $this->get_settings_page_url() );
+        exit;
+    }
+
+    public function handle_send_test_cf7() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Нет доступа' );
+        }
+
+        check_admin_referer( 'tgnotify_test_cf7', 'tgnotify_test_cf7_nonce' );
+
+        $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
+        if ( ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ) {
+            $parse_mode = 'HTML';
+        }
+
+        $fields = [
+            'name'    => 'Иван Иванов',
+            'email'   => 'test@example.com',
+            'phone'   => '+7 900 000-00-00',
+            'message' => 'Здравствуйте! Хочу узнать про сроки доставки.',
+        ];
+
+        $all_lines = [];
+        foreach ( $fields as $key => $value ) {
+            $all_lines[] = $key . ': ' . $value;
+        }
+        $all_fields_text = implode( "\r\n", $all_lines );
+
+        $template = get_option( $this->option_prefix . 'cf7_template', $this->get_default_cf7_template() );
+
+        $message = strtr( $template, [
+            '{form_title}' => $this->prepare_text_for_parse_mode( 'Тестовая форма', $parse_mode ),
+            '{all_fields}' => $this->prepare_text_for_parse_mode( $all_fields_text, $parse_mode ),
+        ] );
+
+        foreach ( $fields as $key => $value ) {
+            $prepared_value = $this->prepare_text_for_parse_mode( $value, $parse_mode );
+            $message = str_replace( '{field_' . sanitize_key( $key ) . '}', $prepared_value, $message );
+        }
+
+        $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, null, $fields );
+
+        $result = $this->send_message_to_configured_chats( $message );
+
+        if ( is_wp_error( $result ) ) {
+            update_option( $this->option_prefix . 'last_error', $result->get_error_message() );
+            $this->set_admin_notice( $result->get_error_message(), 'error' );
+        } else {
+            $summary = $this->get_send_result_summary( $result, __( 'Тестовая отправка CF7 выполнена.', 'tgnotify' ) );
+            update_option( $this->option_prefix . 'last_error', $summary );
+            $this->set_admin_notice( $summary, 'success' );
+        }
+
+        wp_safe_redirect( $this->get_settings_page_url() );
+        exit;
+    }
+
+    private function get_about_content(): string {
+        if ( empty( $this->about_file_path ) || ! file_exists( $this->about_file_path ) ) {
+            return '';
+        }
+
+        $raw = file_get_contents( $this->about_file_path );
+        if ( false === $raw ) {
+            return '';
+        }
+
+        if ( preg_match( '/<main[^>]*>(.*)<\/main>/is', $raw, $matches ) ) {
+            $raw = $matches[1];
+        }
+
+        return wp_kses_post( $raw );
+    }
+}

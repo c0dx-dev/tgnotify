@@ -7,7 +7,8 @@ set_error_handler( static function ( $severity, $message, $file, $line ) {
     return false;
 } );
 require __DIR__ . '/wp-stubs.php';
-require __DIR__ . '/../tgnotify/tgnotify.php';
+$plugin_dir = getenv( 'TGNOTIFY_TEST_PLUGIN_DIR' ) ?: __DIR__ . '/../tgnotify';
+require $plugin_dir . '/tgnotify.php';
 
 $checks = 0;
 function expect( $condition, string $message ): void {

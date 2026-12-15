@@ -48,7 +48,7 @@ jobs:
           grep -Eq '^ \* Text Domain:[[:space:]]+tgnotify$' tgnotify/tgnotify.php
           grep -Eq '^ \* Update URI:[[:space:]]+https://github\.com/c0dx-dev/tgnotify$' tgnotify/tgnotify.php
           grep -Eq '^class C0DX_TGNotify \{' tgnotify/tgnotify.php
-          if grep -En 'TN_Telegram_Notify_Enhanced|TN_TELEGRAM_|TN_KEEP_EXISTING|tn_enh_|tn-enh-|(^|[^a-zA-Z0-9])tn_[a-z]|telegram-notify|telegram_notify_enhanced\.php|Telegram Notify Enhanced' tgnotify/tgnotify.php tgnotify/updater.php tgnotify/about.html README.md README.ru.md; then
+          if grep -En 'TN_Telegram_Notify_Enhanced|TN_TELEGRAM_|TN_KEEP_EXISTING|tn_enh_|tn-enh-|(^|[^a-zA-Z0-9])tn_[a-z]|telegram-notify|telegram_notify_enhanced\.php|Telegram Notify Enhanced' tgnotify/tgnotify.php tgnotify/updater.php tgnotify/includes/*.php tgnotify/about.html README.md README.ru.md; then
             echo "Unexpected legacy identifiers"
             exit 1
           fi
