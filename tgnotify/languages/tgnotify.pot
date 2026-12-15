@@ -121,6 +121,9 @@ msgstr ""
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
 msgstr ""
 
+msgid "Every minute"
+msgstr ""
+
 msgid "General settings"
 msgstr ""
 

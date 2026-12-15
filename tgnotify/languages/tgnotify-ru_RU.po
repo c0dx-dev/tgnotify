@@ -121,6 +121,9 @@ msgstr "Включить отправку уведомлений о заказа
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
 msgstr "Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя."
 
+msgid "Every minute"
+msgstr "Каждую минуту"
+
 msgid "General settings"
 msgstr "Основные настройки"
 

@@ -45,6 +45,7 @@ return [
         'Enable Contact Form 7 notifications.' => 'Включить отправку уведомлений из Contact Form 7.',
         'Enable WooCommerce order notifications.' => 'Включить отправку уведомлений о заказах WooCommerce.',
         'Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name.' => 'Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя.',
+        'Every minute' => 'Каждую минуту',
         'General settings' => 'Основные настройки',
         'GitHub releases' => 'Релизы на GitHub',
         'GitHub reports a newer release, but WordPress has not offered the update. Check access to WordPress.org and refresh the update check.' => 'На GitHub доступна новая версия, но WordPress не предлагает обновление. Проверьте доступность WordPress.org и повторите проверку.',
