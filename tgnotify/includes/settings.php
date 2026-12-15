@@ -71,7 +71,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_section(
             'tgnotify_general_section',
-            __( 'Основные настройки', 'tgnotify' ),
+            __( 'General settings', 'tgnotify' ),
             '__return_null',
             $this->settings_page_slug
         );
@@ -86,7 +86,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_field(
             'tgnotify_chat_ids',
-            __( 'Chat ID(s)', 'tgnotify' ),
+            __( 'Notification recipients', 'tgnotify' ),
             [ $this, 'render_chat_ids_field' ],
             $this->settings_page_slug,
             'tgnotify_general_section'
@@ -94,7 +94,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_field(
             'tgnotify_parse_mode',
-            __( 'Parse Mode', 'tgnotify' ),
+            __( 'Message formatting', 'tgnotify' ),
             [ $this, 'render_parse_mode_field' ],
             $this->settings_page_slug,
             'tgnotify_general_section'
@@ -102,7 +102,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_field(
             'tgnotify_send_async',
-            __( 'Асинхронная отправка', 'tgnotify' ),
+            __( 'Background sending', 'tgnotify' ),
             [ $this, 'render_send_async_field' ],
             $this->settings_page_slug,
             'tgnotify_general_section'
@@ -110,7 +110,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_field(
             'tgnotify_enable_wc_notifications',
-            __( 'Уведомления WooCommerce', 'tgnotify' ),
+            __( 'WooCommerce notifications', 'tgnotify' ),
             [ $this, 'render_enable_wc_field' ],
             $this->settings_page_slug,
             'tgnotify_general_section'
@@ -126,7 +126,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_field(
             'tgnotify_enable_cf7_notifications',
-            __( 'Уведомления Contact Form 7', 'tgnotify' ),
+            __( 'Contact Form 7 notifications', 'tgnotify' ),
             [ $this, 'render_enable_cf7_field' ],
             $this->settings_page_slug,
             'tgnotify_general_section'
@@ -134,7 +134,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_field(
             'tgnotify_cf7_forms_filter',
-            __( 'Выберите формы CF7 для уведомлений', 'tgnotify' ),
+            __( 'Select CF7 forms for notifications', 'tgnotify' ),
             [ $this, 'render_cf7_forms_field' ],
             $this->settings_page_slug,
             'tgnotify_general_section'
@@ -142,14 +142,14 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_section(
             'tgnotify_templates_section',
-            __( 'Шаблоны сообщений', 'tgnotify' ),
+            __( 'Message templates', 'tgnotify' ),
             [ $this, 'render_templates_section_intro' ],
             $this->settings_page_slug
         );
 
         add_settings_field(
             'tgnotify_order_template',
-            __( 'Шаблон для заказов WooCommerce', 'tgnotify' ),
+            __( 'WooCommerce order template', 'tgnotify' ),
             [ $this, 'render_order_template_field' ],
             $this->settings_page_slug,
             'tgnotify_templates_section'
@@ -157,7 +157,7 @@ trait C0DX_TGNotify_Settings {
 
         add_settings_field(
             'tgnotify_cf7_template',
-            __( 'Шаблон для сообщений CF7', 'tgnotify' ),
+            __( 'CF7 message template', 'tgnotify' ),
             [ $this, 'render_cf7_template_field' ],
             $this->settings_page_slug,
             'tgnotify_templates_section'

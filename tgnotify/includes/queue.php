@@ -20,7 +20,7 @@ trait C0DX_TGNotify_Queue {
 
     public function handle_clear_queue() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( 'Нет доступа' );
+            wp_die( esc_html( __( 'Access denied.', 'tgnotify' ) ) );
         }
         check_admin_referer( 'tgnotify_clear_queue', 'tgnotify_clear_queue_nonce' );
         $store = C0DX_TGNotify_Queue_Lifecycle::open_runtime();

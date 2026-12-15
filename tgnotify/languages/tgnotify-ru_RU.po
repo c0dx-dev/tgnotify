@@ -1,0 +1,407 @@
+msgid ""
+msgstr "Project-Id-Version: TGNotify\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: ru_RU\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "%1$s Delivered to chats: %2$d."
+msgstr "%1$s Доставлено в чатов: %2$d."
+
+msgid "%d notifications paused because the bot token changed."
+msgstr "Приостановлено из-за смены токена бота: %d."
+
+msgid "200012345 | Alex\n-100123456789 | Work group"
+msgstr "200012345 | Иван\n-100123456789 | Рабочая группа"
+
+msgid "A message filter failed."
+msgstr "Ошибка фильтра сообщения."
+
+msgid "A personal chat ID usually looks like 200012345. Group or channel IDs are negative and often start with -100, for example -100123456789. A public channel may also be specified as @channelusername."
+msgstr "ID личного чата обычно выглядит как 200012345. ID группы или канала отрицательный и часто начинается с -100, например -100123456789. Публичный канал также можно указать в виде @channelusername."
+
+msgid "Access denied."
+msgstr "Нет доступа"
+
+msgid "Add recipient"
+msgstr "Добавить получателя"
+
+msgid "Also notify about subsequent order status changes."
+msgstr "Уведомлять также о последующих изменениях статуса заказа."
+
+msgid "An old TGNotify queue worker may still be active."
+msgstr "Возможно, ещё работает обработчик старой очереди TGNotify."
+
+msgid "Available placeholders"
+msgstr "Доступные плейсхолдеры"
+
+msgid "Background maintenance scheduling could not be confirmed."
+msgstr "Не удалось подтвердить планирование фонового обслуживания."
+
+msgid "Background sending"
+msgstr "Фоновая отправка"
+
+msgid "Bot Token"
+msgstr "Токен бота"
+
+msgid "Bot token or recipients are missing or invalid for this integration."
+msgstr "Токен бота или получатели этой интеграции отсутствуют или указаны неверно."
+
+msgid "Bulk Chat ID input"
+msgstr "Массовый ввод ID чатов"
+
+msgid "CF7 message template"
+msgstr "Шаблон для сообщений CF7"
+
+msgid "CF7 test sent."
+msgstr "Тестовая отправка CF7 выполнена."
+
+msgid "Cancellation requested for %d notifications. An HTTP request already started cannot be recalled."
+msgstr "Запрошена отмена уведомлений: %d. Уже начатый HTTP-запрос нельзя отозвать."
+
+msgid "Chat ID"
+msgstr "ID чата"
+
+msgid "Check for updates"
+msgstr "Проверить обновления"
+
+msgid "Check the chat ID. Use a numeric ID, a negative group/channel ID or @channelusername."
+msgstr "Проверьте ID чата. Допустимы числовой ID, отрицательный ID группы или канала либо @channelusername."
+
+msgid "Clear message queue"
+msgstr "Очистить очередь сообщений"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Contact Form 7 is not installed or active."
+msgstr "Contact Form 7 не установлен или не активен."
+
+msgid "Contact Form 7 notifications"
+msgstr "Уведомления Contact Form 7"
+
+msgid "Convert to rows"
+msgstr "Преобразовать в строки"
+
+msgid "Copy token"
+msgstr "Скопировать токен"
+
+msgid "Could not check for updates (GitHub HTTP %d)."
+msgstr "Не удалось проверить обновления (GitHub HTTP %d)."
+
+msgid "Could not check for updates. Check connectivity to GitHub and try again."
+msgstr "Не удалось проверить обновления. Проверьте доступность GitHub и повторите попытку."
+
+msgid "Could not copy the token. Show it and copy it manually."
+msgstr "Не удалось скопировать токен. Покажите его и скопируйте вручную."
+
+msgid "Create a bot and obtain a token:"
+msgstr "Создать бота и получить токен:"
+
+msgid "Delivery queue is full or busy."
+msgstr "Очередь доставки заполнена или занята."
+
+msgid "Delivery queue is nearing capacity."
+msgstr "Очередь доставки близка к заполнению."
+
+msgid "Delivery was refused because the database transaction boundary was not safe."
+msgstr "Доставка отклонена из-за небезопасного состояния транзакции базы данных."
+
+msgid "Description (name, channel, etc.)"
+msgstr "Описание (имя, канал и прочее)"
+
+msgid "Description and examples"
+msgstr "Описание и примеры"
+
+msgid "Determines how messages are formatted in Telegram. HTML uses tags; MarkdownV2 uses special characters and escaping."
+msgstr "Определяет способ оформления сообщений в Telegram. HTML использует теги, MarkdownV2 — специальные символы и правила экранирования."
+
+msgid "Enable Contact Form 7 notifications."
+msgstr "Включить отправку уведомлений из Contact Form 7."
+
+msgid "Enable WooCommerce order notifications."
+msgstr "Включить отправку уведомлений о заказах WooCommerce."
+
+msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
+msgstr "Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя."
+
+msgid "General settings"
+msgstr "Основные настройки"
+
+msgid "GitHub releases"
+msgstr "Релизы на GitHub"
+
+msgid "GitHub reports a newer release, but WordPress has not offered the update. Check access to WordPress.org and refresh the update check."
+msgstr "На GitHub доступна новая версия, но WordPress не предлагает обновление. Проверьте доступность WordPress.org и повторите проверку."
+
+msgid "Go to installed plugins"
+msgstr "Перейти к списку плагинов"
+
+msgid "Hide token"
+msgstr "Скрыть токен"
+
+msgid "If no forms are selected, notifications are sent for all forms."
+msgstr "Если не выбрано ни одной формы, то уведомления отправляются по всем формам."
+
+msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
+msgstr "В MarkdownV2 перед специальными символами _ * [ ] ( ) ~ ` > # + - = | { } . ! необходимо ставить обратную косую черту. Саму обратную косую черту нужно экранировать второй."
+
+msgid "Installed version: %s"
+msgstr "Установленная версия: %s"
+
+msgid "Last check: %s"
+msgstr "Последняя проверка: %s"
+
+msgid "Last confirmed successful notification: %s"
+msgstr "Последняя подтверждённая успешная доставка: %s"
+
+msgid "Last result codes: %s"
+msgstr "Коды последнего результата: %s"
+
+msgid "Last unsuccessful or incomplete notification: %s"
+msgstr "Последняя неуспешная или неполная доставка: %s"
+
+msgid "Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes."
+msgstr "Оставьте шаблон пустым, чтобы использовать стандартный шаблон выбранного формата. Сохранённые пользовательские шаблоны при смене формата не преобразуются."
+
+msgid "Message formatting"
+msgstr "Форматирование сообщений"
+
+msgid "Message queue:"
+msgstr "Очередь сообщений:"
+
+msgid "Message templates"
+msgstr "Шаблоны сообщений"
+
+msgid "Next cron event: %s"
+msgstr "Следующее cron-событие: %s"
+
+msgid "Next delivery attempt: %s"
+msgstr "Ближайшая попытка отправки: %s"
+
+msgid "No WP-Cron event is scheduled for the queue."
+msgstr "Событие wp-cron для очереди не запланировано."
+
+msgid "No delivery attempt is scheduled."
+msgstr "Ближайшая попытка отправки не запланирована."
+
+msgid "No eligible release with a valid installation package was found."
+msgstr "Не найден подходящий релиз с корректным установочным пакетом."
+
+msgid "No forms available."
+msgstr "Нет доступных форм."
+
+msgid "No newer version is available on this channel."
+msgstr "На этом канале нет более новой версии."
+
+msgid "No recent update check. Check for updates to refresh the status."
+msgstr "Нет данных о недавней проверке. Проверьте обновления."
+
+msgid "No releases have been published on this channel."
+msgstr "На этом канале пока нет опубликованных релизов."
+
+msgid "No stable release found (GitHub HTTP 404)."
+msgstr "Стабильный релиз не найден (GitHub HTTP 404)."
+
+msgid "No token to copy."
+msgstr "Нет токена для копирования."
+
+msgid "Note:"
+msgstr "Внимание:"
+
+msgid "Notification accepted, but delivery scheduling could not be confirmed."
+msgstr "Уведомление принято, но планирование доставки не подтверждено."
+
+msgid "Notification added to the delivery queue."
+msgstr "Сообщение добавлено в очередь отправки."
+
+msgid "Notification recipients"
+msgstr "Получатели уведомлений"
+
+msgid "Notifications awaiting delivery: %d."
+msgstr "Ожидают отправки: %d."
+
+msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
+msgstr "Сохранились данные старой очереди TGNotify. Дождитесь её обработки или явно очистите её на предыдущей версии перед переключением доставки."
+
+msgid "Oldest queued notification: %s"
+msgstr "Самое раннее уведомление в очереди: %s"
+
+msgid "Only new status events are affected; accepted notifications remain in the queue."
+msgstr "Настройка влияет только на новые события изменения статуса; уже принятые уведомления остаются в очереди."
+
+msgid "Order notification metadata could not be saved."
+msgstr "Не удалось сохранить метаданные уведомления о заказе."
+
+msgid "Plugin updates"
+msgstr "Обновления плагина"
+
+msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
+msgstr "Готовы: %1$d; отложены: %2$d; обрабатываются: %3$d; отменяются: %4$d; просрочены: %5$d."
+
+msgid "Recent delivery problem"
+msgstr "Недавняя проблема доставки"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "Remove this recipient?"
+msgstr "Удалить этого получателя?"
+
+msgid "Repeated delivery failures have been observed over at least ten minutes."
+msgstr "Повторные ошибки доставки наблюдаются в течение как минимум десяти минут."
+
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+msgid "Select CF7 forms for notifications"
+msgstr "Выберите формы CF7 для уведомлений"
+
+msgid "Send a test CF7 form"
+msgstr "Отправить тестовую форму CF7"
+
+msgid "Send a test order"
+msgstr "Отправить тестовый заказ"
+
+msgid "Send in the background without waiting for Telegram in the current request."
+msgstr "Не блокировать выполнение запроса (отправка через фон)."
+
+msgid "Send sample form data using the current CF7 template."
+msgstr "Сгенерирует пример отправки формы и проверит текущий шаблон CF7."
+
+msgid "Send sample order data using the current template."
+msgstr "Подставит пример данных заказа и отправит сообщение по текущему шаблону."
+
+msgid "Send test"
+msgstr "Отправить тест"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Show token"
+msgstr "Показать токен"
+
+msgid "Stable"
+msgstr "Стабильный"
+
+msgid "TGNotify"
+msgstr "TGNotify"
+
+msgid "TGNotify cannot verify an overridden update download."
+msgstr "TGNotify не может проверить переопределённую загрузку обновления."
+
+msgid "TGNotify could not complete a delivery operation."
+msgstr "TGNotify не удалось завершить операцию доставки."
+
+msgid "TGNotify could not complete the delivery operation."
+msgstr "TGNotify не удалось завершить операцию доставки."
+
+msgid "TGNotify could not register the notification."
+msgstr "TGNotify не удалось зарегистрировать уведомление."
+
+msgid "TGNotify delivery is busy."
+msgstr "Система доставки TGNotify занята."
+
+msgid "TGNotify delivery scheduling is unavailable."
+msgstr "Планирование доставки TGNotify недоступно."
+
+msgid "TGNotify recipient configuration is unavailable."
+msgstr "Настройки получателей TGNotify недоступны."
+
+msgid "TGNotify update checksum does not match."
+msgstr "Контрольная сумма обновления TGNotify не совпадает."
+
+msgid "TGNotify update is no longer newer than the installed version. Check for updates again."
+msgstr "Предложенное обновление TGNotify уже не новее установленной версии. Повторите проверку обновлений."
+
+msgid "TGNotify update metadata is missing or invalid. Check for updates again."
+msgstr "Метаданные обновления TGNotify отсутствуют или некорректны. Повторите проверку обновлений."
+
+msgid "Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting."
+msgstr "Telegram допускает 4096 символов после форматирования. Сообщения сверх лимита отклоняются без обрезания или разделения."
+
+msgid "Telegram delivery was not fully confirmed."
+msgstr "Доставка в Telegram подтверждена не полностью."
+
+msgid "Telegram delivery was not fully confirmed. Delivered: %d."
+msgstr "Доставка в Telegram подтверждена не полностью. Доставлено: %d."
+
+msgid "Telegram message exceeds 4096 characters after formatting. No message was sent."
+msgstr "Сообщение превышает 4096 символов после форматирования. Сообщение не отправлено."
+
+msgid "Telegram message exceeds 4096 characters after formatting. Shorten the message template or select fewer fields."
+msgstr "Сообщение превышает 4096 символов после форматирования. Сократите шаблон или выберите меньше полей."
+
+msgid "Telegram refused an oversized message (4096 characters after formatting)."
+msgstr "Telegram отклонил слишком длинное сообщение (лимит — 4096 символов после форматирования)."
+
+msgid "Telegram refused an oversized message. Shorten the template or select fewer fields."
+msgstr "Telegram отклонил слишком длинное сообщение. Сократите шаблон или выберите меньше полей."
+
+msgid "Test actions"
+msgstr "Тестовые действия"
+
+msgid "Test message"
+msgstr "Тестовое сообщение"
+
+msgid "Test order sent."
+msgstr "Тестовый заказ отправлен."
+
+msgid "Test sent."
+msgstr "Тест отправлен."
+
+msgid "Testing"
+msgstr "Тестовый"
+
+msgid "The TGNOTIFY_CHAT_IDS constant overrides delivery recipients. The saved rows remain available as labels and fallback configuration."
+msgstr "При отправке используется список из константы TGNOTIFY_CHAT_IDS. Строки ниже сохраняются как подписи и резервная конфигурация."
+
+msgid "The TGNotify delivery table is unavailable or incompatible."
+msgstr "Таблица доставки TGNotify недоступна или несовместима."
+
+msgid "The TGNotify update package has an unexpected structure or version."
+msgstr "Неожиданная структура или версия установочного пакета TGNotify."
+
+msgid "The description is used only in the administration area and is not sent to Telegram."
+msgstr "Произвольное имя используется только в админке и не передаётся в Telegram."
+
+msgid "The message queue is empty."
+msgstr "Очередь сообщений пуста."
+
+msgid "The notification is empty or invalid."
+msgstr "Уведомление пустое или некорректное."
+
+msgid "The notification is invalid or exceeds the queue size limit."
+msgstr "Уведомление некорректно или превышает ограничение размера очереди."
+
+msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
+msgstr "Токен задан через константу TGNOTIFY_BOT_TOKEN и не выводится в интерфейсе."
+
+msgid "Token copied."
+msgstr "Токен скопирован."
+
+msgid "Token from BotFather, for example 123456:ABC-DEF..."
+msgstr "Токен от BotFather, например 123456:ABC-DEF..."
+
+msgid "Update available: %s."
+msgstr "Доступно обновление: %s."
+
+msgid "Update channel: %s"
+msgstr "Канал обновлений: %s"
+
+msgid "Use placeholders that will be replaced with actual values."
+msgstr "Используйте плейсхолдеры, которые будут заменены реальными значениями."
+
+msgid "Version %s requires a newer WordPress or PHP version."
+msgstr "Версия %s требует более новой версии WordPress или PHP."
+
+msgid "WooCommerce notifications"
+msgstr "Уведомления WooCommerce"
+
+msgid "WooCommerce order template"
+msgstr "Шаблон для заказов WooCommerce"
+
+msgid "WooCommerce status changes"
+msgstr "Изменения статусов WooCommerce"
+
+msgid "You are not allowed to update plugins."
+msgstr "У вас нет прав на обновление плагинов."
+
+msgid "c0dx: TGNotify"
+msgstr "c0dx: TGNotify"

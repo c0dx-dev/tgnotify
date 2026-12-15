@@ -1,0 +1,407 @@
+msgid ""
+msgstr "Project-Id-Version: TGNotify\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "%1$s Delivered to chats: %2$d."
+msgstr ""
+
+msgid "%d notifications paused because the bot token changed."
+msgstr ""
+
+msgid "200012345 | Alex\n-100123456789 | Work group"
+msgstr ""
+
+msgid "A message filter failed."
+msgstr ""
+
+msgid "A personal chat ID usually looks like 200012345. Group or channel IDs are negative and often start with -100, for example -100123456789. A public channel may also be specified as @channelusername."
+msgstr ""
+
+msgid "Access denied."
+msgstr ""
+
+msgid "Add recipient"
+msgstr ""
+
+msgid "Also notify about subsequent order status changes."
+msgstr ""
+
+msgid "An old TGNotify queue worker may still be active."
+msgstr ""
+
+msgid "Available placeholders"
+msgstr ""
+
+msgid "Background maintenance scheduling could not be confirmed."
+msgstr ""
+
+msgid "Background sending"
+msgstr ""
+
+msgid "Bot Token"
+msgstr ""
+
+msgid "Bot token or recipients are missing or invalid for this integration."
+msgstr ""
+
+msgid "Bulk Chat ID input"
+msgstr ""
+
+msgid "CF7 message template"
+msgstr ""
+
+msgid "CF7 test sent."
+msgstr ""
+
+msgid "Cancellation requested for %d notifications. An HTTP request already started cannot be recalled."
+msgstr ""
+
+msgid "Chat ID"
+msgstr ""
+
+msgid "Check for updates"
+msgstr ""
+
+msgid "Check the chat ID. Use a numeric ID, a negative group/channel ID or @channelusername."
+msgstr ""
+
+msgid "Clear message queue"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Contact Form 7 is not installed or active."
+msgstr ""
+
+msgid "Contact Form 7 notifications"
+msgstr ""
+
+msgid "Convert to rows"
+msgstr ""
+
+msgid "Copy token"
+msgstr ""
+
+msgid "Could not check for updates (GitHub HTTP %d)."
+msgstr ""
+
+msgid "Could not check for updates. Check connectivity to GitHub and try again."
+msgstr ""
+
+msgid "Could not copy the token. Show it and copy it manually."
+msgstr ""
+
+msgid "Create a bot and obtain a token:"
+msgstr ""
+
+msgid "Delivery queue is full or busy."
+msgstr ""
+
+msgid "Delivery queue is nearing capacity."
+msgstr ""
+
+msgid "Delivery was refused because the database transaction boundary was not safe."
+msgstr ""
+
+msgid "Description (name, channel, etc.)"
+msgstr ""
+
+msgid "Description and examples"
+msgstr ""
+
+msgid "Determines how messages are formatted in Telegram. HTML uses tags; MarkdownV2 uses special characters and escaping."
+msgstr ""
+
+msgid "Enable Contact Form 7 notifications."
+msgstr ""
+
+msgid "Enable WooCommerce order notifications."
+msgstr ""
+
+msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
+msgstr ""
+
+msgid "General settings"
+msgstr ""
+
+msgid "GitHub releases"
+msgstr ""
+
+msgid "GitHub reports a newer release, but WordPress has not offered the update. Check access to WordPress.org and refresh the update check."
+msgstr ""
+
+msgid "Go to installed plugins"
+msgstr ""
+
+msgid "Hide token"
+msgstr ""
+
+msgid "If no forms are selected, notifications are sent for all forms."
+msgstr ""
+
+msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
+msgstr ""
+
+msgid "Installed version: %s"
+msgstr ""
+
+msgid "Last check: %s"
+msgstr ""
+
+msgid "Last confirmed successful notification: %s"
+msgstr ""
+
+msgid "Last result codes: %s"
+msgstr ""
+
+msgid "Last unsuccessful or incomplete notification: %s"
+msgstr ""
+
+msgid "Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes."
+msgstr ""
+
+msgid "Message formatting"
+msgstr ""
+
+msgid "Message queue:"
+msgstr ""
+
+msgid "Message templates"
+msgstr ""
+
+msgid "Next cron event: %s"
+msgstr ""
+
+msgid "Next delivery attempt: %s"
+msgstr ""
+
+msgid "No WP-Cron event is scheduled for the queue."
+msgstr ""
+
+msgid "No delivery attempt is scheduled."
+msgstr ""
+
+msgid "No eligible release with a valid installation package was found."
+msgstr ""
+
+msgid "No forms available."
+msgstr ""
+
+msgid "No newer version is available on this channel."
+msgstr ""
+
+msgid "No recent update check. Check for updates to refresh the status."
+msgstr ""
+
+msgid "No releases have been published on this channel."
+msgstr ""
+
+msgid "No stable release found (GitHub HTTP 404)."
+msgstr ""
+
+msgid "No token to copy."
+msgstr ""
+
+msgid "Note:"
+msgstr ""
+
+msgid "Notification accepted, but delivery scheduling could not be confirmed."
+msgstr ""
+
+msgid "Notification added to the delivery queue."
+msgstr ""
+
+msgid "Notification recipients"
+msgstr ""
+
+msgid "Notifications awaiting delivery: %d."
+msgstr ""
+
+msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
+msgstr ""
+
+msgid "Oldest queued notification: %s"
+msgstr ""
+
+msgid "Only new status events are affected; accepted notifications remain in the queue."
+msgstr ""
+
+msgid "Order notification metadata could not be saved."
+msgstr ""
+
+msgid "Plugin updates"
+msgstr ""
+
+msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
+msgstr ""
+
+msgid "Recent delivery problem"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Remove this recipient?"
+msgstr ""
+
+msgid "Repeated delivery failures have been observed over at least ten minutes."
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Select CF7 forms for notifications"
+msgstr ""
+
+msgid "Send a test CF7 form"
+msgstr ""
+
+msgid "Send a test order"
+msgstr ""
+
+msgid "Send in the background without waiting for Telegram in the current request."
+msgstr ""
+
+msgid "Send sample form data using the current CF7 template."
+msgstr ""
+
+msgid "Send sample order data using the current template."
+msgstr ""
+
+msgid "Send test"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Show token"
+msgstr ""
+
+msgid "Stable"
+msgstr ""
+
+msgid "TGNotify"
+msgstr ""
+
+msgid "TGNotify cannot verify an overridden update download."
+msgstr ""
+
+msgid "TGNotify could not complete a delivery operation."
+msgstr ""
+
+msgid "TGNotify could not complete the delivery operation."
+msgstr ""
+
+msgid "TGNotify could not register the notification."
+msgstr ""
+
+msgid "TGNotify delivery is busy."
+msgstr ""
+
+msgid "TGNotify delivery scheduling is unavailable."
+msgstr ""
+
+msgid "TGNotify recipient configuration is unavailable."
+msgstr ""
+
+msgid "TGNotify update checksum does not match."
+msgstr ""
+
+msgid "TGNotify update is no longer newer than the installed version. Check for updates again."
+msgstr ""
+
+msgid "TGNotify update metadata is missing or invalid. Check for updates again."
+msgstr ""
+
+msgid "Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting."
+msgstr ""
+
+msgid "Telegram delivery was not fully confirmed."
+msgstr ""
+
+msgid "Telegram delivery was not fully confirmed. Delivered: %d."
+msgstr ""
+
+msgid "Telegram message exceeds 4096 characters after formatting. No message was sent."
+msgstr ""
+
+msgid "Telegram message exceeds 4096 characters after formatting. Shorten the message template or select fewer fields."
+msgstr ""
+
+msgid "Telegram refused an oversized message (4096 characters after formatting)."
+msgstr ""
+
+msgid "Telegram refused an oversized message. Shorten the template or select fewer fields."
+msgstr ""
+
+msgid "Test actions"
+msgstr ""
+
+msgid "Test message"
+msgstr ""
+
+msgid "Test order sent."
+msgstr ""
+
+msgid "Test sent."
+msgstr ""
+
+msgid "Testing"
+msgstr ""
+
+msgid "The TGNOTIFY_CHAT_IDS constant overrides delivery recipients. The saved rows remain available as labels and fallback configuration."
+msgstr ""
+
+msgid "The TGNotify delivery table is unavailable or incompatible."
+msgstr ""
+
+msgid "The TGNotify update package has an unexpected structure or version."
+msgstr ""
+
+msgid "The description is used only in the administration area and is not sent to Telegram."
+msgstr ""
+
+msgid "The message queue is empty."
+msgstr ""
+
+msgid "The notification is empty or invalid."
+msgstr ""
+
+msgid "The notification is invalid or exceeds the queue size limit."
+msgstr ""
+
+msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
+msgstr ""
+
+msgid "Token copied."
+msgstr ""
+
+msgid "Token from BotFather, for example 123456:ABC-DEF..."
+msgstr ""
+
+msgid "Update available: %s."
+msgstr ""
+
+msgid "Update channel: %s"
+msgstr ""
+
+msgid "Use placeholders that will be replaced with actual values."
+msgstr ""
+
+msgid "Version %s requires a newer WordPress or PHP version."
+msgstr ""
+
+msgid "WooCommerce notifications"
+msgstr ""
+
+msgid "WooCommerce order template"
+msgstr ""
+
+msgid "WooCommerce status changes"
+msgstr ""
+
+msgid "You are not allowed to update plugins."
+msgstr ""
+
+msgid "c0dx: TGNotify"
+msgstr ""

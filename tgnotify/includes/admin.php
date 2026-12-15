@@ -15,13 +15,13 @@ trait C0DX_TGNotify_Admin {
         if ( is_array( $result ) && ! empty( $result['queued'] ) ) {
             return ! empty( $result['schedule_warning'] )
                 ? __( 'Notification accepted, but delivery scheduling could not be confirmed.', 'tgnotify' )
-                : __( 'Сообщение добавлено в очередь отправки.', 'tgnotify' );
+                : __( 'Notification added to the delivery queue.', 'tgnotify' );
         }
 
         if ( is_array( $result ) && isset( $result['sent'] ) ) {
             $summary = sprintf(
                 /* translators: 1: success message, 2: number of destination chats */
-                __( '%1$s Доставлено в чатов: %2$d.', 'tgnotify' ),
+                __( '%1$s Delivered to chats: %2$d.', 'tgnotify' ),
                 $success_message,
                 (int) $result['sent']
             );
@@ -55,7 +55,7 @@ trait C0DX_TGNotify_Admin {
         $settings_link = sprintf(
             '<a href="%1$s">%2$s</a>',
             esc_url( $this->get_settings_page_url() ),
-            esc_html__( 'Настройки', 'tgnotify' )
+            esc_html__( 'Settings', 'tgnotify' )
         );
 
         array_unshift( $links, $settings_link );
@@ -74,7 +74,7 @@ trait C0DX_TGNotify_Admin {
                 '<p class="description">%3$s</p>',
                 esc_attr( '••••••••••••' ),
                 esc_attr( $option_name ),
-                esc_html__( 'Токен задан через константу TGNOTIFY_BOT_TOKEN и не выводится в интерфейсе.', 'tgnotify' )
+                esc_html__( 'The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface.', 'tgnotify' )
             );
         } else {
             printf(
@@ -82,7 +82,7 @@ trait C0DX_TGNotify_Admin {
                 '<p class="description">%3$s</p>',
                 esc_attr( $option_name ),
                 esc_attr( $value ),
-                esc_html__( 'Token от BotFather, например 123456:ABC-DEF...', 'tgnotify' )
+                esc_html__( 'Token from BotFather, for example 123456:ABC-DEF...', 'tgnotify' )
             );
             echo '<p><button type="button" class="button" id="tgnotify-token-toggle" aria-controls="tgnotify-bot-token" aria-pressed="false" hidden>' .
                 esc_html__( 'Show token', 'tgnotify' ) . '</button> ' .
@@ -92,7 +92,7 @@ trait C0DX_TGNotify_Admin {
         }
 
         echo '<p class="description">' .
-            esc_html__( 'Создать бота и получить токен:', 'tgnotify' ) .
+            esc_html__( 'Create a bot and obtain a token:', 'tgnotify' ) .
             ' <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a>.</p>';
     }
 
@@ -131,7 +131,7 @@ trait C0DX_TGNotify_Admin {
                 esc_attr( $option_name ),
                 (int) $index,
                 esc_attr( $label ),
-                esc_attr__( 'Описание (имя, канал и прочее)', 'tgnotify' )
+                esc_attr__( 'Description (name, channel, etc.)', 'tgnotify' )
             );
 
             echo '<span class="tgnotify-recipient-sources">';
@@ -143,7 +143,7 @@ trait C0DX_TGNotify_Admin {
             echo '</span>';
 
             echo '<button type="button" class="button button-link-delete tgnotify-remove-recipient">' .
-                esc_html__( 'Удалить', 'tgnotify' ) .
+                esc_html__( 'Remove', 'tgnotify' ) .
                 '</button>';
 
             echo '</div>';
@@ -152,33 +152,33 @@ trait C0DX_TGNotify_Admin {
         echo '</div>';
 
         echo '<p><button type="button" class="button" id="tgnotify-add-recipient">' .
-            esc_html__( 'Добавить получателя', 'tgnotify' ) .
+            esc_html__( 'Add recipient', 'tgnotify' ) .
             '</button></p>';
 
         echo '<details class="tgnotify-bulk-import">';
-        echo '<summary>' . esc_html__( 'Массовый ввод Chat ID', 'tgnotify' ) . '</summary>';
+        echo '<summary>' . esc_html__( 'Bulk Chat ID input', 'tgnotify' ) . '</summary>';
         echo '<p class="description">' .
-            esc_html__( 'Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя.', 'tgnotify' ) .
+            esc_html__( 'Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name.', 'tgnotify' ) .
             '</p>';
-        echo '<textarea id="tgnotify-chat-bulk" rows="4" class="large-text code" placeholder="200012345 | Иван&#10;-100123456789 | Рабочая группа"></textarea>';
+        printf( '<textarea id="tgnotify-chat-bulk" rows="4" class="large-text code" placeholder="%s"></textarea>', esc_attr( __( "200012345 | Alex\n-100123456789 | Work group", 'tgnotify' ) ) );
         echo '<p><button type="button" class="button" id="tgnotify-import-recipients">' .
-            esc_html__( 'Преобразовать в строки', 'tgnotify' ) .
+            esc_html__( 'Convert to rows', 'tgnotify' ) .
             '</button></p>';
         echo '</details>';
 
         echo '<p class="description">' .
-            esc_html__( 'Личный Chat ID обычно выглядит как 200012345. ID группы или канала обычно отрицательный и часто начинается с -100, например -100123456789. Для публичного канала также можно указать @channelusername.', 'tgnotify' ) .
+            esc_html__( 'A personal chat ID usually looks like 200012345. Group or channel IDs are negative and often start with -100, for example -100123456789. A public channel may also be specified as @channelusername.', 'tgnotify' ) .
             '</p>';
 
         echo '<p class="description">' .
-            esc_html__( 'Произвольное имя используется только в админке и не передаётся в Telegram.', 'tgnotify' ) .
+            esc_html__( 'The description is used only in the administration area and is not sent to Telegram.', 'tgnotify' ) .
             '</p>';
 
         if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
             echo '<p class="description"><strong>' .
-                esc_html__( 'Внимание:', 'tgnotify' ) .
+                esc_html__( 'Note:', 'tgnotify' ) .
                 '</strong> ' .
-                esc_html__( 'При отправке используется список из константы TGNOTIFY_CHAT_IDS. Строки ниже сохраняются как подписи и резервная конфигурация.', 'tgnotify' ) .
+                esc_html__( 'The TGNOTIFY_CHAT_IDS constant overrides delivery recipients. The saved rows remain available as labels and fallback configuration.', 'tgnotify' ) .
                 '</p>';
         }
 
@@ -196,6 +196,7 @@ trait C0DX_TGNotify_Admin {
             selected( $value, 'HTML', false ),
             selected( $value, 'MarkdownV2', false )
         );
+        echo '<p class="description">' . esc_html__( 'Determines how messages are formatted in Telegram. HTML uses tags; MarkdownV2 uses special characters and escaping.', 'tgnotify' ) . '</p>';
     }
 
     public function render_send_async_field() {
@@ -204,7 +205,7 @@ trait C0DX_TGNotify_Admin {
             '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
             esc_attr( $this->option_prefix . 'send_async' ),
             checked( $value, true, false ),
-            esc_html__( 'Не блокировать выполнение запроса (отправка через фон).', 'tgnotify' )
+            esc_html__( 'Send in the background without waiting for Telegram in the current request.', 'tgnotify' )
         );
     }
 
@@ -214,7 +215,7 @@ trait C0DX_TGNotify_Admin {
             '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
             esc_attr( $this->option_prefix . 'enable_wc_notifications' ),
             checked( $value, true, false ),
-            esc_html__( 'Включить отправку уведомлений о заказах WooCommerce.', 'tgnotify' )
+            esc_html__( 'Enable WooCommerce order notifications.', 'tgnotify' )
         );
     }
 
@@ -235,7 +236,7 @@ trait C0DX_TGNotify_Admin {
             '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
             esc_attr( $this->option_prefix . 'enable_cf7_notifications' ),
             checked( $value, true, false ),
-            esc_html__( 'Включить отправку уведомлений из Contact Form 7.', 'tgnotify' )
+            esc_html__( 'Enable Contact Form 7 notifications.', 'tgnotify' )
         );
     }
 
@@ -243,7 +244,7 @@ trait C0DX_TGNotify_Admin {
         $selected = $this->get_cf7_enabled_form_ids();
 
         if ( ! post_type_exists( 'wpcf7_contact_form' ) ) {
-            echo '<p>' . esc_html__( 'Contact Form 7 не установлен или не активен.', 'tgnotify' ) . '</p>';
+            echo '<p>' . esc_html__( 'Contact Form 7 is not installed or active.', 'tgnotify' ) . '</p>';
             return;
         }
 
@@ -256,13 +257,13 @@ trait C0DX_TGNotify_Admin {
         ] );
 
         if ( empty( $forms ) ) {
-            echo '<p>' . esc_html__( 'Нет доступных форм.', 'tgnotify' ) . '</p>';
+            echo '<p>' . esc_html__( 'No forms available.', 'tgnotify' ) . '</p>';
             return;
         }
 
         echo '<input type="hidden" name="' . esc_attr( $this->option_prefix . 'cf7_enabled_forms' ) . '[]" value="" />';
 
-        echo '<p>' . esc_html__( 'Если не выбрано ни одной формы, то уведомления отправляются по всем формам.', 'tgnotify' ) . '</p>';
+        echo '<p>' . esc_html__( 'If no forms are selected, notifications are sent for all forms.', 'tgnotify' ) . '</p>';
 
         foreach ( $forms as $form ) {
             $form_id = (int) $form->ID;
@@ -280,10 +281,10 @@ trait C0DX_TGNotify_Admin {
     }
 
     public function render_templates_section_intro() {
-        echo '<p>' . esc_html__( 'Используйте плейсхолдеры, которые будут заменены реальными значениями.', 'tgnotify' ) . '</p>';
+        echo '<p>' . esc_html__( 'Use placeholders that will be replaced with actual values.', 'tgnotify' ) . '</p>';
         echo '<p>' . esc_html__( 'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.', 'tgnotify' ) . '</p>';
         echo '<p>' . esc_html__( 'Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting.', 'tgnotify' ) . '</p>';
-        echo '<p><strong>' . esc_html__( 'Доступные плейсхолдеры', 'tgnotify' ) . '</strong></p>';
+        echo '<p><strong>' . esc_html__( 'Available placeholders', 'tgnotify' ) . '</strong></p>';
         echo '<ul>';
         echo '<li><code>{order_id}</code>, <code>{from_status}</code>, <code>{to_status}</code>, <code>{customer_name}</code>, <code>{phone}</code>, <code>{email}</code>, <code>{total}</code>, <code>{items}</code>, <code>{order_link}</code></li>';
         echo '<li><code>{form_title}</code>, <code>{all_fields}</code>, <code>{field_{field_name}}</code></li>';
@@ -299,7 +300,7 @@ trait C0DX_TGNotify_Admin {
             esc_textarea( $value ), esc_attr( $this->get_default_order_template( $parse_mode ) )
         );
         if ( 'MarkdownV2' === $parse_mode ) {
-            echo '<p class="description">' . esc_html__( 'В режиме MarkdownV2 экранируйте символы _ * [ ] ( ) ~ ` > # + - = | { } . ! и используйте двойной обратный слеш для \.', 'tgnotify' ) . '</p>';
+            echo '<p class="description">' . esc_html__( 'In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash.', 'tgnotify' ) . '</p>';
         }
     }
 
@@ -312,7 +313,7 @@ trait C0DX_TGNotify_Admin {
             esc_textarea( $value ), esc_attr( $this->get_default_cf7_template( $parse_mode ) )
         );
         if ( 'MarkdownV2' === $parse_mode ) {
-            echo '<p class="description">' . esc_html__( 'В MarkdownV2 не забывайте экранировать спецсимволы _ * [ ] ( ) ~ ` > # + - = | { } . ! и вставлять \\ перед ними в статичном тексте.', 'tgnotify' ) . '</p>';
+            echo '<p class="description">' . esc_html__( 'In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash.', 'tgnotify' ) . '</p>';
         }
     }
 
@@ -360,11 +361,11 @@ trait C0DX_TGNotify_Admin {
                 } elseif ( $queue_count > 0 ) {
                     printf(
                         '<p><strong>%s</strong> %s</p>',
-                        esc_html__( 'Очередь сообщений:', 'tgnotify' ),
-                        esc_html( sprintf( __( '%d задач(и) ожидают отправки.', 'tgnotify' ), $queue_count ) )
+                        esc_html__( 'Message queue:', 'tgnotify' ),
+                        esc_html( sprintf( __( 'Notifications awaiting delivery: %d.', 'tgnotify' ), $queue_count ) )
                     );
                 } else {
-                    echo '<p>' . esc_html__( 'Очередь сообщений пуста.', 'tgnotify' ) . '</p>';
+                    echo '<p>' . esc_html__( 'The message queue is empty.', 'tgnotify' ) . '</p>';
                 }
 
                 if ( ! isset( $queue_overview['error'] ) ) {
@@ -398,16 +399,16 @@ trait C0DX_TGNotify_Admin {
                 }
                 if ( $earliest_attempt ) {
                     $formatted = wp_date( 'd.m.Y H:i:s', $earliest_attempt );
-                    echo '<p>' . sprintf( esc_html__( 'Ближайшая попытка отправки: %s', 'tgnotify' ), esc_html( $formatted ) ) . '</p>';
+                    echo '<p>' . sprintf( esc_html__( 'Next delivery attempt: %s', 'tgnotify' ), esc_html( $formatted ) ) . '</p>';
                 } else {
-                    echo '<p>' . esc_html__( 'Ближайшая попытка отправки не запланирована.', 'tgnotify' ) . '</p>';
+                    echo '<p>' . esc_html__( 'No delivery attempt is scheduled.', 'tgnotify' ) . '</p>';
                 }
 
                 if ( $scheduled_time ) {
                     $formatted_schedule = wp_date( 'd.m.Y H:i:s', $scheduled_time );
-                    echo '<p>' . sprintf( esc_html__( 'Следующее cron-событие: %s', 'tgnotify' ), esc_html( $formatted_schedule ) ) . '</p>';
+                    echo '<p>' . sprintf( esc_html__( 'Next cron event: %s', 'tgnotify' ), esc_html( $formatted_schedule ) ) . '</p>';
                 } else {
-                    echo '<p>' . esc_html__( 'Событие wp-cron для очереди не запланировано.', 'tgnotify' ) . '</p>';
+                    echo '<p>' . esc_html__( 'No WP-Cron event is scheduled for the queue.', 'tgnotify' ) . '</p>';
                 }
                 ?>
             </div>
@@ -415,15 +416,15 @@ trait C0DX_TGNotify_Admin {
             <?php if ( $about_content ) : ?>
                 <p>
                     <button type="button" class="button" id="tgnotify-about-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tgnotify-about-modal">
-                        <?php esc_html_e( 'Описание и примеры', 'tgnotify' ); ?>
+                        <?php esc_html_e( 'Description and examples', 'tgnotify' ); ?>
                     </button>
                 </p>
                 <div id="tgnotify-about-modal" class="tgnotify-modal" role="dialog" aria-modal="true" aria-labelledby="tgnotify-about-title" style="display:none;">
                     <div class="tgnotify-modal__backdrop" data-dismiss="modal"></div>
                     <div class="tgnotify-modal__dialog" role="document" tabindex="-1">
                         <div class="tgnotify-modal__header">
-                            <h2 id="tgnotify-about-title"><?php esc_html_e( 'Описание и примеры', 'tgnotify' ); ?></h2>
-                            <button type="button" class="button-link tgnotify-modal__close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Закрыть', 'tgnotify' ); ?>">&times;</button>
+                            <h2 id="tgnotify-about-title"><?php esc_html_e( 'Description and examples', 'tgnotify' ); ?></h2>
+                            <button type="button" class="button-link tgnotify-modal__close" data-dismiss="modal" aria-label="<?php esc_attr_e( 'Close', 'tgnotify' ); ?>">&times;</button>
                         </div>
                         <div class="tgnotify-modal__body">
                             <?php echo $about_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -587,9 +588,10 @@ trait C0DX_TGNotify_Admin {
                         var $recipientList = $( '#tgnotify-chat-recipient-list' );
                         var $feedback = $( '#tgnotify-chat-ids-feedback' );
                         var recipientOptionName = <?php echo wp_json_encode( $this->option_prefix . 'chat_recipients', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
-                        var deleteMessage = <?php echo wp_json_encode( __( 'Удалить этого получателя?', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
-                        var invalidMessage = <?php echo wp_json_encode( __( 'Проверьте Chat ID. Допустимы числовой ID, отрицательный ID группы/канала или @channelusername.', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                        var deleteMessage = <?php echo wp_json_encode( __( 'Remove this recipient?', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                        var invalidMessage = <?php echo wp_json_encode( __( 'Check the chat ID. Use a numeric ID, a negative group/channel ID or @channelusername.', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
 
+                        var chatIdPlaceholder = <?php echo wp_json_encode( __( 'Chat ID', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
                         var labelPlaceholder = <?php echo wp_json_encode( __( 'Description (name, channel, etc.)', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
                         var removeLabel = <?php echo wp_json_encode( __( 'Remove', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
 
@@ -599,7 +601,7 @@ trait C0DX_TGNotify_Admin {
                             var prefix = recipientOptionName + '[' + index + ']';
                             var $row = $( '<div>' ).addClass( 'tgnotify-chat-recipient-row' );
                             var $id = $( '<input>' ).attr( {
-                                type: 'text', name: prefix + '[id]', placeholder: 'Chat ID', autocomplete: 'off'
+                                type: 'text', name: prefix + '[id]', placeholder: chatIdPlaceholder, autocomplete: 'off'
                             } ).addClass( 'regular-text tgnotify-chat-id' ).val( id );
                             var $label = $( '<input>' ).attr( {
                                 type: 'text', name: prefix + '[label]', placeholder: labelPlaceholder
@@ -736,38 +738,38 @@ trait C0DX_TGNotify_Admin {
                 <?php
                     settings_fields( $this->settings_group );
                     do_settings_sections( $this->settings_page_slug );
-                    submit_button( __( 'Сохранить настройки', 'tgnotify' ) );
+                    submit_button( __( 'Save settings', 'tgnotify' ) );
                 ?>
             </form>
 
             <hr />
 
-            <h2><?php esc_html_e( 'Тестовые действия', 'tgnotify' ); ?></h2>
+            <h2><?php esc_html_e( 'Test actions', 'tgnotify' ); ?></h2>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-bottom:15px;">
                 <?php wp_nonce_field( 'tgnotify_test_order', 'tgnotify_test_order_nonce' ); ?>
                 <input type="hidden" name="action" value="tgnotify_send_test_order" />
-                <?php submit_button( __( 'Отправить тестовый заказ', 'tgnotify' ), 'secondary', 'submit', false ); ?>
-                <p class="description"><?php esc_html_e( 'Подставит пример данных заказа и отправит сообщение по текущему шаблону.', 'tgnotify' ); ?></p>
+                <?php submit_button( __( 'Send a test order', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <p class="description"><?php esc_html_e( 'Send sample order data using the current template.', 'tgnotify' ); ?></p>
             </form>
 
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-bottom:15px;">
                 <?php wp_nonce_field( 'tgnotify_test_cf7', 'tgnotify_test_cf7_nonce' ); ?>
                 <input type="hidden" name="action" value="tgnotify_send_test_cf7" />
-                <?php submit_button( __( 'Отправить тестовую форму CF7', 'tgnotify' ), 'secondary', 'submit', false ); ?>
-                <p class="description"><?php esc_html_e( 'Сгенерирует пример отправки формы и проверит текущий шаблон CF7.', 'tgnotify' ); ?></p>
+                <?php submit_button( __( 'Send a test CF7 form', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <p class="description"><?php esc_html_e( 'Send sample form data using the current CF7 template.', 'tgnotify' ); ?></p>
             </form>
 
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <?php wp_nonce_field( 'tgnotify_test', 'tgnotify_test_nonce' ); ?>
                 <input type="hidden" name="action" value="tgnotify_save_test_message" />
-                <input type="text" name="tgnotify_test_message" class="regular-text" placeholder="<?php esc_attr_e( 'Тестовое сообщение', 'tgnotify' ); ?>" />
-                <?php submit_button( __( 'Отправить тест', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <input type="text" name="tgnotify_test_message" class="regular-text" placeholder="<?php esc_attr_e( 'Test message', 'tgnotify' ); ?>" />
+                <?php submit_button( __( 'Send test', 'tgnotify' ), 'secondary', 'submit', false ); ?>
             </form>
 
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:15px;">
                 <?php wp_nonce_field( 'tgnotify_clear_queue', 'tgnotify_clear_queue_nonce' ); ?>
                 <input type="hidden" name="action" value="tgnotify_clear_queue" />
-                <?php submit_button( __( 'Очистить очередь сообщений', 'tgnotify' ), 'secondary', 'submit', false ); ?>
+                <?php submit_button( __( 'Clear message queue', 'tgnotify' ), 'secondary', 'submit', false ); ?>
             </form>
 
             <?php if ( $last_error ) : ?>
@@ -780,7 +782,7 @@ trait C0DX_TGNotify_Admin {
 
     public function handle_test_message() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( 'Нет доступа' );
+            wp_die( esc_html( __( 'Access denied.', 'tgnotify' ) ) );
         }
 
         check_admin_referer( 'tgnotify_test', 'tgnotify_test_nonce' );
@@ -791,7 +793,7 @@ trait C0DX_TGNotify_Admin {
         if ( is_wp_error( $res ) ) {
             $this->set_admin_notice( $res->get_error_message(), 'error' );
         } else {
-            $summary = $this->get_send_result_summary( $res, __( 'Тест отправлен.', 'tgnotify' ) );
+            $summary = $this->get_send_result_summary( $res, __( 'Test sent.', 'tgnotify' ) );
             $this->set_admin_notice( $summary, ! empty( $res['schedule_warning'] ) ? 'warning' : 'success' );
         }
 
@@ -802,7 +804,7 @@ trait C0DX_TGNotify_Admin {
 
     public function handle_send_test_order() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( 'Нет доступа' );
+            wp_die( esc_html( __( 'Access denied.', 'tgnotify' ) ) );
         }
 
         check_admin_referer( 'tgnotify_test_order', 'tgnotify_test_order_nonce' );
@@ -846,7 +848,7 @@ trait C0DX_TGNotify_Admin {
         if ( is_wp_error( $result ) ) {
             $this->set_admin_notice( $result->get_error_message(), 'error' );
         } else {
-            $summary = $this->get_send_result_summary( $result, __( 'Тестовый заказ отправлен.', 'tgnotify' ) );
+            $summary = $this->get_send_result_summary( $result, __( 'Test order sent.', 'tgnotify' ) );
             $this->set_admin_notice( $summary, ! empty( $result['schedule_warning'] ) ? 'warning' : 'success' );
         }
 
@@ -856,7 +858,7 @@ trait C0DX_TGNotify_Admin {
 
     public function handle_send_test_cf7() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( 'Нет доступа' );
+            wp_die( esc_html( __( 'Access denied.', 'tgnotify' ) ) );
         }
 
         check_admin_referer( 'tgnotify_test_cf7', 'tgnotify_test_cf7_nonce' );
@@ -884,7 +886,7 @@ trait C0DX_TGNotify_Admin {
         if ( is_wp_error( $result ) ) {
             $this->set_admin_notice( $result->get_error_message(), 'error' );
         } else {
-            $summary = $this->get_send_result_summary( $result, __( 'Тестовая отправка CF7 выполнена.', 'tgnotify' ) );
+            $summary = $this->get_send_result_summary( $result, __( 'CF7 test sent.', 'tgnotify' ) );
             $this->set_admin_notice( $summary, ! empty( $result['schedule_warning'] ) ? 'warning' : 'success' );
         }
 
