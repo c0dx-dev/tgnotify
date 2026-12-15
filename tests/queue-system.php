@@ -102,10 +102,20 @@ function terminal(string $key,string $outcome): bool{
 function measure(callable $fn): array{
     global $wpdb;
     if(function_exists('memory_reset_peak_usage')){memory_reset_peak_usage();}
-    $mem=memory_get_usage(true);$queries=$wpdb->num_queries;$t=hrtime(true);
+    // Questions counts server statements from both wpdb and the direct
+    // transaction boundary probe. The second SHOW itself adds one statement.
+    $start=(int)$wpdb->get_row("SHOW SESSION STATUS LIKE 'Questions'",ARRAY_N)[1];
+    if(function_exists('memory_reset_peak_usage')){memory_reset_peak_usage();}
+    $mem=memory_get_usage(false);$queries=$wpdb->num_queries;$t=hrtime(true);
     $fn();
-    return ['ms'=>round((hrtime(true)-$t)/1e6,2),'wpdb_queries'=>$wpdb->num_queries-$queries,
-        'peak_delta_bytes'=>max(0,memory_get_peak_usage(true)-$mem),'peak_bytes'=>memory_get_peak_usage(true)];
+    $ms=round((hrtime(true)-$t)/1e6,2);
+    $wpQueries=$wpdb->num_queries-$queries;
+    $peak=memory_get_peak_usage(false);
+    $allocated=memory_get_peak_usage(true);
+    $end=(int)$wpdb->get_row("SHOW SESSION STATUS LIKE 'Questions'",ARRAY_N)[1];
+    return ['ms'=>$ms,'wpdb_queries'=>$wpQueries,'session_statements'=>max(0,$end-$start-1),
+        'php_used_baseline_bytes'=>$mem,'php_used_peak_delta_bytes'=>max(0,$peak-$mem),
+        'php_allocated_peak_bytes'=>$allocated];
 }
 add_filter('pre_http_request',static function($pre,$args,$url){
     global $dir;

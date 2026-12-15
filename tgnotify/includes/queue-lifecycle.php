@@ -40,6 +40,14 @@ final class C0DX_TGNotify_Queue_Lifecycle {
         try {
             $ready = self::preflight();
             if ( true !== $ready ) { return $ready; }
+            // The first lookup may have populated this request's options cache
+            // before a different worker repaired the schedule. Re-read inside
+            // our lease before writing WordPress's shared cron option.
+            // Core can store cron either in alloptions or as a separate entry.
+            wp_cache_delete( 'alloptions', 'options' );
+            wp_cache_delete( 'cron', 'options' );
+            wp_cache_delete( 'notoptions', 'options' );
+            if ( C0DX_TGNotify_Queue_Cron::is_scheduled() ) { return true; }
             $event = wp_get_scheduled_event( C0DX_TGNotify_Queue_Cron::HOOK );
             if ( $event && ! $event->schedule ) {
                 $removed = wp_clear_scheduled_hook( C0DX_TGNotify_Queue_Cron::HOOK, [], true );
