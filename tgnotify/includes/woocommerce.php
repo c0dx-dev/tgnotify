@@ -4,45 +4,157 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 trait C0DX_TGNotify_WooCommerce {
-    private function resolve_order( int $order_id, $order = null ) {
-        if ( $order instanceof WC_Order ) {
-            return $order;
-        }
+    // Weak keys prevent retaining every order object during large imports.
+    private ?WeakMap $wc_save_frames = null;
+    private ?WeakMap $wc_rest_creating = null;
+    private array $wc_rest_new_ids = [];
 
-        if ( ! function_exists( 'wc_get_order' ) ) {
-            return null;
-        }
-
-        $resolved = wc_get_order( $order_id );
-        return $resolved instanceof WC_Order ? $resolved : null;
+    private function is_regular_order( $order ): bool {
+        return $order instanceof WC_Order && 'shop_order' === $order->get_type();
     }
 
-    private function get_order_meta_value( $order, string $key ) {
-        if ( $order instanceof WC_Order ) {
-            return $order->get_meta( $key, true );
-        }
-
-        return get_post_meta( (int) $order, $key, true );
+    private function is_regular_order_status( string $status ): bool {
+        return ! in_array( $status, [ '', 'new', 'draft', 'auto-draft', 'checkout-draft', 'trash' ], true ) &&
+            isset( wc_get_order_statuses()[ 'wc-' . $status ] );
     }
 
-    private function update_order_meta_value( $order, string $key, $value ): void {
-        if ( $order instanceof WC_Order ) {
-            $order->update_meta_data( $key, $value );
-            $order->save_meta_data();
-            return;
-        }
-
-        update_post_meta( (int) $order, $key, $value );
+    private function wc_status_notifications_enabled(): bool {
+        return $this->is_wc_notifications_enabled() &&
+            (bool) get_option( $this->option_prefix . 'enable_wc_status_notifications', false );
     }
 
-    private function delete_order_meta_value( $order, string $key ): void {
-        if ( $order instanceof WC_Order ) {
-            $order->delete_meta_data( $key );
-            $order->save_meta_data();
-            return;
+    /**
+     * WC_Data::get_data contains the persisted props; get_changes contains
+     * the changes about to be written. Capture a distinct save occurrence,
+     * not a permanent status pair or a time-window deduplication key.
+     */
+    public function on_order_before_save( $order, $data_store = null ): void {
+        if ( ! $this->is_regular_order( $order ) ) { return; }
+        try {
+            $this->wc_save_frames ??= new WeakMap();
+            $frames = $this->wc_save_frames[$order] ?? [];
+            $data = $order->get_data();
+            $changes = $order->get_changes();
+            $frames[] = [
+                'from' => (string) ( $data['status'] ?? '' ),
+                'to' => (string) ( $changes['status'] ?? $order->get_status( 'edit' ) ),
+                'transition' => (bool) $order->get_id() && array_key_exists( 'status', $changes ),
+                'new' => false,
+                'occurrence' => bin2hex( random_bytes( 32 ) ),
+            ];
+            $this->wc_save_frames[$order] = $frames;
+        } catch ( Throwable $error ) {
+            $this->record_delivery_error( 'metadata' );
         }
+    }
 
-        delete_post_meta( (int) $order, $key );
+    /** Datastore hook: items may not yet be persisted; never send here. */
+    public function on_order_created_candidate( $order_id, $order = null ): void {
+        if ( ! $this->is_regular_order( $order ) || ! $this->wc_save_frames ||
+            ! isset( $this->wc_save_frames[$order] ) || (int) $order_id !== (int) $order->get_id() ) { return; }
+        $frames = $this->wc_save_frames[$order];
+        $frames[count( $frames ) - 1]['new'] = true;
+        $this->wc_save_frames[$order] = $frames;
+    }
+
+    /** After datastore and save_items, consume this save exactly once. */
+    public function on_order_after_save( $order, $data_store = null ): void {
+        if ( ! $this->is_regular_order( $order ) || ! $this->wc_save_frames ||
+            ! isset( $this->wc_save_frames[$order] ) ) { return; }
+        $frames = $this->wc_save_frames[$order];
+        $frame = array_pop( $frames );
+        if ( $frames ) { $this->wc_save_frames[$order] = $frames; }
+        else { unset( $this->wc_save_frames[$order] ); }
+        try {
+            $id = (int) $order->get_id();
+            $to = (string) $order->get_status( 'edit' );
+            if ( ! $id || ! $this->is_regular_order_status( $to ) ) { return; }
+            // REST create saves the order before calculate_totals and final status.
+            // Remember only the new candidate until the real REST insert hook.
+            if ( $this->wc_rest_creating && isset( $this->wc_rest_creating[$order] ) ) {
+                if ( $frame['new'] ) { $this->wc_rest_new_ids[$id] = true; }
+                return;
+            }
+            if ( isset( $this->wc_rest_new_ids[$id] ) ) { return; }
+            if ( ! $this->is_wc_notifications_enabled() ) { return; }
+            if ( $frame['new'] ) {
+                $this->submit_wc_event( $order, null, $to, null );
+                return;
+            }
+            // Only a completed CRUD save with a real transition is authoritative.
+            // A replay of woocommerce_order_status_changed alone cannot create a job.
+            if ( $this->wc_status_notifications_enabled() && $frame['transition'] &&
+                $frame['from'] !== $to && $frame['to'] === $to &&
+                $this->is_regular_order_status( $frame['from'] ) ) {
+                $this->submit_wc_event( $order, $frame['from'], $to, $frame['occurrence'] );
+            }
+        } catch ( Throwable $error ) {
+            $this->record_delivery_error( 'metadata' );
+        }
+    }
+
+    public function on_rest_order_pre_insert( $order, $request, $creating ) {
+        if ( $creating && $this->is_regular_order( $order ) ) {
+            $this->wc_rest_creating ??= new WeakMap();
+            $this->wc_rest_creating[$order] = true;
+        }
+        return $order;
+    }
+
+    public function on_rest_order_inserted( $order, $request, $creating ): void {
+        if ( ! $creating || ! $this->is_regular_order( $order ) ) { return; }
+        $id = (int) $order->get_id();
+        if ( ! isset( $this->wc_rest_new_ids[$id] ) ) { return; }
+        unset( $this->wc_rest_new_ids[$id] );
+        try {
+            $to = (string) $order->get_status( 'edit' );
+            if ( $this->is_wc_notifications_enabled() && $this->is_regular_order_status( $to ) ) {
+                $this->submit_wc_event( $order, null, $to, null );
+            }
+        } catch ( Throwable $error ) {
+            $this->record_delivery_error( 'metadata' );
+        }
+    }
+
+    /** Read a separate WC object so force-reading metadata cannot erase caller changes. */
+    private function fresh_wc_order( int $id ) {
+        if ( ! function_exists( 'wc_get_order' ) ) { return null; }
+        $order = wc_get_order( $id );
+        if ( ! $this->is_regular_order( $order ) ) { return null; }
+        $order = new WC_Order( $id );
+        $order->read_meta_data( true );
+        return $order;
+    }
+
+    /** Accepted is not delivered. The durable event key is the admission fence. */
+    private function record_wc_new_metadata( int $id, bool $delivered ): void {
+        try {
+            if ( ! C0DX_TGNotify_Queue_Schema::transaction_boundary() ) {
+                $this->record_delivery_error( 'metadata' );
+                return;
+            }
+            $order = $this->fresh_wc_order( $id );
+            if ( ! $order ) { $this->record_delivery_error( 'metadata' ); return; }
+            $changed = false;
+            if ( ! $order->get_meta( '_tgnotify_new_event', true ) ) {
+                $order->update_meta_data( '_tgnotify_new_event', 1 );
+                $changed = true;
+            }
+            if ( $delivered && ! $order->get_meta( '_tgnotify_sent', true ) ) {
+                $order->update_meta_data( '_tgnotify_sent', 1 );
+                $changed = true;
+            }
+            if ( $changed ) {
+                $order->save_meta_data();
+                $verified = $this->fresh_wc_order( $id );
+                if ( ! $verified || ! $verified->get_meta( '_tgnotify_new_event', true ) ||
+                    ( $delivered && ! $verified->get_meta( '_tgnotify_sent', true ) ) ) {
+                    $this->record_delivery_error( 'metadata' );
+                }
+            }
+        } catch ( Throwable $error ) {
+            $this->record_delivery_error( 'metadata' );
+        }
     }
 
     private function get_order_edit_url( $order ): string {
@@ -60,174 +172,13 @@ trait C0DX_TGNotify_WooCommerce {
         return admin_url( 'edit.php?post_type=shop_order' );
     }
 
-    private function build_order_queue_context( WC_Order $order, string $to_status, ?string $from_status, bool $is_new_order ): array {
-        return [
-            'type'         => 'order',
-            'order_id'     => (int) $order->get_id(),
-            'to_status'    => $to_status,
-            'from_status'  => $from_status,
-            'is_new_order' => $is_new_order,
-        ];
-    }
-
-    private function finalize_order_notification( WC_Order $order, string $to_status, ?string $from_status, bool $is_new_order ): void {
-        $this->mark_sent_for_status( (int) $order->get_id(), $to_status, $from_status, $order );
-
-        if ( $is_new_order ) {
-            $this->update_order_meta_value( $order, '_tgnotify_sent', 1 );
-            $this->update_order_meta_value( $order, '_tgnotify_skip_once_status', $to_status );
-
-            if ( 'pending' === $to_status ) {
-                $this->update_order_meta_value( $order, '_tgnotify_skip_processing_once', 1 );
-            }
-            return;
-        }
-
-        if ( 'pending' === $to_status ) {
-            $this->update_order_meta_value( $order, '_tgnotify_skip_processing_once', 1 );
-            $this->update_order_meta_value( $order, '_tgnotify_skip_once_status', 'pending' );
-        }
-    }
-
-    private function finalize_queued_job( array $job ): void {
-        $context = isset( $job['context'] ) && is_array( $job['context'] ) ? $job['context'] : [];
-        if ( 'order' !== ( $context['type'] ?? '' ) ) {
-            return;
-        }
-
-        $order_id = isset( $context['order_id'] ) ? absint( $context['order_id'] ) : 0;
-        $to_status = isset( $context['to_status'] ) ? sanitize_key( $context['to_status'] ) : '';
-        $from_status = isset( $context['from_status'] ) && null !== $context['from_status']
-            ? sanitize_key( $context['from_status'] )
-            : null;
-        $is_new_order = ! empty( $context['is_new_order'] );
-
-        if ( $order_id <= 0 || '' === $to_status ) {
-            return;
-        }
-
-        $order = $this->resolve_order( $order_id );
-        if ( ! $order ) {
-            $this->record_delivery_error( 'metadata' );
-            return;
-        }
-
-        $this->finalize_order_notification( $order, $to_status, $from_status, $is_new_order );
-    }
-
-    public function on_order_status_changed( $order_id, $from_status, $to_status, $order ) {
-        if ( ! $this->is_wc_notifications_enabled() ) {
-            return;
-        }
-
-
-        $order = $this->resolve_order( (int) $order_id, $order );
-        if ( ! $order ) {
-            return;
-        }
-
-        $skip_once = $this->get_order_meta_value( $order, '_tgnotify_skip_once_status' );
-        if ( $skip_once && $skip_once === $to_status ) {
-            $this->delete_order_meta_value( $order, '_tgnotify_skip_once_status' );
-            return;
-        }
-
-        if ( 'pending' === $from_status && 'processing' === $to_status ) {
-            $skip_processing = $this->get_order_meta_value( $order, '_tgnotify_skip_processing_once' );
-            if ( $skip_processing ) {
-                $this->delete_order_meta_value( $order, '_tgnotify_skip_processing_once' );
-                return;
-            }
-        }
-
-        if ( $this->has_sent_for_status( (int) $order_id, (string) $to_status, (string) $from_status, $order ) ) {
-            return;
-        }
-
-        $items_text_arr = [];
-        foreach ( $order->get_items() as $item ) {
-            $qty = $item->get_quantity();
-            $name = wp_strip_all_tags( $item->get_name() );
-            $items_text_arr[] = $qty . ' × ' . $name;
-        }
-        $items_text = implode( "\n", $items_text_arr );
-
-        $customer_name = trim( (string) $order->get_formatted_billing_full_name() ?: ( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ) );
-        $email = $order->get_billing_email();
-        $phone = $order->get_billing_phone();
-
-        $raw_total = (float) $order->get_total();
-        $currency = method_exists( $order, 'get_currency' ) ? $order->get_currency() : get_woocommerce_currency();
-        $total_html = wc_price( $raw_total, [ 'currency' => $currency ] );
-        $total_plain = wp_strip_all_tags( $total_html );
-        $total_plain = str_replace( [ '&nbsp;', '&#160;', "\u{00A0}" ], ' ', $total_plain );
-        $total = $this->normalize_plain_text( $total_plain );
-        $order_link = $this->get_order_edit_url( $order );
-
-        $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
-        if ( ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ) {
-            $parse_mode = 'HTML';
-        }
-
-        $customer_name = $this->prepare_text_for_parse_mode( $customer_name, $parse_mode );
-        $email = $this->prepare_text_for_parse_mode( $email, $parse_mode );
-        $phone = $this->prepare_text_for_parse_mode( $phone, $parse_mode );
-        $total = $this->prepare_text_for_parse_mode( $total, $parse_mode );
-        $items_text = $this->prepare_text_for_parse_mode( $items_text, $parse_mode );
-        $order_link = $this->prepare_url_for_parse_mode( $order_link, $parse_mode );
-        $from_status_prepared = $this->prepare_text_for_parse_mode( (string) $from_status, $parse_mode );
-        $to_status_prepared = $this->prepare_text_for_parse_mode( (string) $to_status, $parse_mode );
-
-        $template = get_option( $this->option_prefix . 'order_template' );
-        if ( ! $template ) {
-            $template = $this->get_default_order_template();
-        }
-
-        $placeholders = [
-            '{order_id}'      => $order->get_id(),
-            '{from_status}'   => $from_status_prepared,
-            '{to_status}'     => $to_status_prepared,
-            '{customer_name}' => $customer_name,
-            '{phone}'         => $phone,
-            '{email}'         => $email,
-            '{total}'         => $total,
-            '{items}'         => $items_text,
-            '{order_link}'    => $order_link,
-        ];
-
-        $message = strtr( $template, $placeholders );
-        $message = $this->apply_filters_safely( 'tgnotify_order_message', $message, $order );
-
-        $context = $this->build_order_queue_context( $order, (string) $to_status, (string) $from_status, false );
-        $res = $this->send_message_to_configured_chats( $message, $context );
-
-        if ( is_wp_error( $res ) ) {
-            return;
-        }
-
-        if ( empty( $res['queued'] ) && empty( $res['duplicate'] ) ) {
-            $this->finalize_order_notification( $order, (string) $to_status, (string) $from_status, false );
-        }
-    }
-
-    public function on_order_created_fallback( $order_id, $arg2 = null, $arg3 = null ) {
-        if ( ! $this->is_wc_notifications_enabled() ) {
-            return;
-        }
-
-        $order = $this->resolve_order( (int) $order_id );
-        if ( ! $order ) {
-            return;
-        }
-
-        $to_status = (string) $order->get_status();
-        if ( $this->has_sent_for_status( (int) $order->get_id(), $to_status, null, $order ) ) {
-            return;
-        }
-
-
-        if ( $this->get_order_meta_value( $order, '_tgnotify_sent' ) ) {
-            return;
+    private function submit_wc_event( WC_Order $order, ?string $from_status, string $to_status, ?string $occurrence ): void {
+        $id = (int) $order->get_id();
+        $new = null === $from_status;
+        if ( $new ) {
+            $fresh = $this->fresh_wc_order( $id );
+            if ( ! $fresh ) { $this->record_delivery_error( 'metadata' ); return; }
+            if ( $fresh->get_meta( '_tgnotify_new_event', true ) || $fresh->get_meta( '_tgnotify_sent', true ) ) { return; }
         }
 
         $items_arr = [];
@@ -263,7 +214,7 @@ trait C0DX_TGNotify_WooCommerce {
 
         $placeholders = [
             '{order_id}'      => $order->get_id(),
-            '{from_status}'   => '',
+            '{from_status}'   => $this->prepare_text_for_parse_mode( $from_status ?? '', $parse_mode ),
             '{to_status}'     => $to_status_prepared,
             '{customer_name}' => $customer_name,
             '{phone}'         => $phone,
@@ -280,97 +231,16 @@ trait C0DX_TGNotify_WooCommerce {
 
         $message = strtr( $template, $placeholders );
         $message = $this->apply_filters_safely( 'tgnotify_order_message', $message, $order );
+        if ( ! is_string( $message ) ) { $this->record_delivery_error( 'filter' ); return; }
 
-        $context = $this->build_order_queue_context( $order, $to_status, null, true );
-        $res = $this->send_message_to_configured_chats( $message, $context );
 
-        if ( is_wp_error( $res ) ) {
-            return;
-        }
-
-        if ( empty( $res['queued'] ) && empty( $res['duplicate'] ) ) {
-            $this->finalize_order_notification( $order, $to_status, null, true );
-        }
-
-    }
-
-    private function build_status_key( string $to_status ): string {
-        return 'status:' . sanitize_key( $to_status );
-    }
-
-    /**
-     * Checks if a notification has already been sent for the order and status.
-     */
-    private function has_sent_for_status( int $order_id, string $to_status, ?string $from_status = null, $order = null ): bool {
-        $order = $this->resolve_order( $order_id, $order );
-        $storage = $order ?: $order_id;
-
-        $sent = $this->get_order_meta_value( $storage, '_tgnotify_sent_statuses' );
-        if ( ! is_array( $sent ) ) {
-            $sent = [];
-        }
-
-        $normalized_key = $this->build_status_key( $to_status );
-        if ( in_array( $normalized_key, $sent, true ) ) {
-            return true;
-        }
-
-        $needs_upgrade = false;
-        foreach ( $sent as $idx => $stored_key ) {
-            if ( $stored_key === $to_status ) {
-                unset( $sent[ $idx ] );
-                $needs_upgrade = true;
-                continue;
-            }
-
-            if ( is_string( $stored_key ) && false !== strpos( $stored_key, ':' ) ) {
-                [ $stored_to ] = explode( ':', $stored_key, 2 );
-                if ( $stored_to === $to_status ) {
-                    unset( $sent[ $idx ] );
-                    $needs_upgrade = true;
-                }
-            }
-        }
-
-        if ( $needs_upgrade ) {
-            $sent[] = $normalized_key;
-            $sent = array_values( array_unique( $sent ) );
-            $this->update_order_meta_value( $storage, '_tgnotify_sent_statuses', $sent );
-            return true;
-        }
-
-        return false;
-    }
-
-    private function mark_sent_for_status( int $order_id, string $to_status, ?string $from_status = null, $order = null ): void {
-        $order = $this->resolve_order( $order_id, $order );
-        $storage = $order ?: $order_id;
-
-        $sent = $this->get_order_meta_value( $storage, '_tgnotify_sent_statuses' );
-        if ( ! is_array( $sent ) ) {
-            $sent = [];
-        }
-
-        $normalized_key = $this->build_status_key( $to_status );
-
-        foreach ( $sent as $idx => $stored_key ) {
-            if ( $stored_key === $to_status ) {
-                unset( $sent[ $idx ] );
-                continue;
-            }
-
-            if ( is_string( $stored_key ) && false !== strpos( $stored_key, ':' ) ) {
-                [ $stored_to ] = explode( ':', $stored_key, 2 );
-                if ( $stored_to === $to_status ) {
-                    unset( $sent[ $idx ] );
-                }
-            }
-        }
-
-        if ( ! in_array( $normalized_key, $sent, true ) ) {
-            $sent[] = $normalized_key;
-            $sent = array_values( array_unique( $sent ) );
-            $this->update_order_meta_value( $storage, '_tgnotify_sent_statuses', $sent );
-        }
+        $context = [
+            'order_id' => $id,
+            'from_status' => $from_status,
+            'to_status' => $to_status,
+        ];
+        $key = $new ? hash( 'sha256', 'tgnotify:wc:new:' . $id ) :
+            hash( 'sha256', 'tgnotify:wc:status:' . $id . ':' . $occurrence );
+        $this->send_message_to_configured_chats( $message, $context, 'wc', $new ? 'new' : 'status', $key );
     }
 }

@@ -50,14 +50,8 @@ trait C0DX_TGNotify_Queue {
     private function run_durable_queue_tick(): void {
         $store = C0DX_TGNotify_Queue_Lifecycle::open_runtime();
         if ( is_wp_error( $store ) ) { $this->record_delivery_error( $store ); return; }
-        $delivery = new C0DX_TGNotify_Queue_Delivery( $store, function( array $context, string $kind ): void {
-            try {
-                $this->finalize_queued_job( [ 'context' => $context + [
-                    'type' => 'order', 'is_new_order' => 'new' === $kind,
-                ] ] );
-            } catch ( Throwable $error ) {
-                $this->record_delivery_error( 'metadata' );
-            }
+        $delivery = new C0DX_TGNotify_Queue_Delivery( $store, function( array $context, bool $delivered ): void {
+            $this->record_wc_new_metadata( $context['order_id'], $delivered );
         } );
         $result = $delivery->run_async();
         if ( is_wp_error( $result ) ) { $this->record_delivery_error( $result ); }

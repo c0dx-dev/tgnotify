@@ -43,23 +43,22 @@ trait C0DX_TGNotify_Transport {
             return new WP_Error( 'tgnotify_queue_invalid_message', __( 'The notification is invalid.', 'tgnotify' ) );
         }
 
-        if ( 'order' === ( $context['type'] ?? null ) ) {
-            $source = 'wc';
-            $kind = ! empty( $context['is_new_order'] ) ? 'new' : 'status';
-            unset( $context['type'], $context['is_new_order'] );
-            if ( 'new' === $kind ) {
-                $event_key = hash( 'sha256', 'tgnotify:wc:new:' . $context['order_id'] );
-            }
-            // Status occurrence identity is deliberately provisional until the WooCommerce stage.
-        }
         $event_key = $event_key ?? bin2hex( random_bytes( 32 ) );
         $mode = get_option( $this->option_prefix . 'send_async' ) ? 'async' : 'sync';
         $store = C0DX_TGNotify_Queue_Lifecycle::open_runtime();
         if ( is_wp_error( $store ) ) { return $store; }
         $admitted = $store->admit_configured( $event_key, $source, $kind, $mode, $message, $parse_mode, $context );
         if ( is_wp_error( $admitted ) ) { return $admitted; }
-        $scheduled = C0DX_TGNotify_Queue_Lifecycle::ensure_schedule( $store );
-        $warning = is_wp_error( $scheduled );
+        if ( 'wc' === $source && 'new' === $kind ) {
+            // Record confirmed admission even when a previous request won the unique key.
+            $this->record_wc_new_metadata( $context['order_id'], false );
+        }
+        try {
+            $scheduled = C0DX_TGNotify_Queue_Lifecycle::ensure_schedule( $store );
+            $warning = is_wp_error( $scheduled );
+        } catch ( Throwable $error ) {
+            $warning = true;
+        }
         if ( $warning ) { $this->record_delivery_error( 'scheduling' ); }
         if ( ! $admitted['created'] ) { return [ 'duplicate' => true ]; }
         if ( 'async' === $mode ) {
@@ -68,6 +67,10 @@ trait C0DX_TGNotify_Transport {
         $result = ( new C0DX_TGNotify_Queue_Delivery( $store ) )->run_sync( $admitted['id'] );
         if ( is_wp_error( $result ) ) { return $result; }
         $sent = (int) ( $result['counts']['delivered'] ?? 0 );
+        if ( 'wc' === $source && 'new' === $kind ) {
+            // Retry accepted metadata on normal completion, even if delivery failed.
+            $this->record_wc_new_metadata( $context['order_id'], 'success' === ( $result['outcome'] ?? null ) );
+        }
         if ( 'success' !== ( $result['outcome'] ?? null ) ) {
             return new WP_Error( 'tgnotify_send_failed', sprintf(
                 /* translators: %d: confirmed deliveries */

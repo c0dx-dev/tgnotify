@@ -77,12 +77,14 @@ class C0DX_TGNotify {
         add_action( 'admin_post_tgnotify_send_test_cf7', [ $this, 'handle_send_test_cf7' ] );
         add_action( 'admin_notices', [ $this, 'render_stored_admin_notice' ] );
 
-        add_action( 'woocommerce_order_status_changed', [ $this, 'on_order_status_changed' ], 10, 4 );
         add_action( 'wpcf7_mail_sent', [ $this, 'on_cf7_mail_sent' ], 10, 1 );
 
-        // Register fallback hooks only if WooCommerce functions are available
         if ( function_exists( 'wc_get_order' ) ) {
-            add_action( 'woocommerce_new_order', [ $this, 'on_order_created_fallback' ], 10, 1 );
+            add_action( 'woocommerce_before_order_object_save', [ $this, 'on_order_before_save' ], 999, 2 );
+            add_action( 'woocommerce_new_order', [ $this, 'on_order_created_candidate' ], 10, 2 );
+            add_action( 'woocommerce_after_order_object_save', [ $this, 'on_order_after_save' ], 1, 2 );
+            add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'on_rest_order_pre_insert' ], 999, 3 );
+            add_action( 'woocommerce_rest_insert_shop_order_object', [ $this, 'on_rest_order_inserted' ], 999, 3 );
         }
 
         C0DX_TGNotify_Queue_Cron::register( [ $this, 'process_message_queue' ] );

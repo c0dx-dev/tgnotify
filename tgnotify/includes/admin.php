@@ -212,6 +212,17 @@ trait C0DX_TGNotify_Admin {
         );
     }
 
+    public function render_enable_wc_status_field() {
+        $value = (bool) get_option( $this->option_prefix . 'enable_wc_status_notifications', false );
+        printf(
+            '<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
+            esc_attr( $this->option_prefix . 'enable_wc_status_notifications' ),
+            checked( $value, true, false ),
+            esc_html__( 'Also notify about subsequent order status changes.', 'tgnotify' )
+        );
+        echo '<p class="description">' . esc_html__( 'Only new status events are affected; accepted notifications remain in the queue.', 'tgnotify' ) . '</p>';
+    }
+
     public function render_enable_cf7_field() {
         $value = (bool) get_option( $this->option_prefix . 'enable_cf7_notifications', true );
         printf(

@@ -127,20 +127,14 @@ submission();$plugin->on_cf7_mail_sent(new Test_Form());
 verify(count($requests)===4,'CF7 disabled');
 update_option('tgnotify_enable_cf7_notifications',true);
 $requests=[];
-$GLOBALS['order']=new WC_Order();
-update_option('tgnotify_order_template','{order_id}|{to_status}|{customer_name}|{items}|{total}|{order_link}');
-$plugin->on_order_created_fallback(42);
-verify(chats()===['101','303'],'provisional WC handler routes only WC recipients');
-verify($requests[0]['body']['text']==='42|pending|Sample &amp; Co|2 × Sample product|25.00 USD|https://example.test/wp-admin/order/42','WC placeholders unchanged');
-verify(!empty($GLOBALS['order']->meta['_tgnotify_sent'])&&$GLOBALS['order']->meta_saves>0,'WC meta after confirmed sync');
-$plugin->on_order_created_fallback(42);
-verify(count($requests)===2,'repeat new order after success ignored');
-$plugin->on_order_status_changed(42,'pending','on-hold',$GLOBALS['order']);
-verify(count($requests)===4&&str_contains($requests[2]['body']['text'],'|on-hold|'),'provisional status event still wired');
-update_option('tgnotify_enable_wc_notifications',false);
-$plugin->on_order_status_changed(42,'on-hold','completed',$GLOBALS['order']);
-verify(count($requests)===4,'WC disabled');
-update_option('tgnotify_enable_wc_notifications',true);
+// Exercise WC routing through the facade with a status fixture; lifecycle is
+// separately tested with installed WooCommerce rather than emulated CRUD.
+$result=call_private('send_message_to_configured_chats','WC route',[
+    'order_id'=>42,'from_status'=>'pending','to_status'=>'on-hold'
+],'wc','status',hash('sha256','runtime-wc-status'));
+verify(chats()===['101','303'],'WC source routes only WC recipients');
+verify(is_array($result)&&$result['sent']===2,'WC status fixture confirmed sync');
+verify(stored_job('wc','status')['payload']===null,'WC terminal fixture scrubbed');
 $requests=[];
 update_option('tgnotify_send_async',true);
 submission();$plugin->on_cf7_mail_sent(new Test_Form());
@@ -161,15 +155,15 @@ do_action(C0DX_TGNotify_Queue_Cron::HOOK);
 verify(chats()===['202','303','303']&&counts()['count']===0,'actual hook retries only failed recipient');
 verify(stored_job('cf7','submission')['payload']===null,'completed async job scrubbed');
 verify(false===get_transient('tgnotify_queue'),'no legacy queue writes');
-$wpdb->query("DELETE FROM $table WHERE source='wc'");
-$GLOBALS['order']=new WC_Order();
 $requests=[];
-$plugin->on_order_created_fallback(42);
-verify(!$requests&&empty($GLOBALS['order']->meta['_tgnotify_sent'])&&counts()['count']===1,'async WC not marked delivered on admission');
-$plugin->on_order_created_fallback(42);
-verify(counts()['count']===1,'stable new WC key prevents duplicate admission');
+$context=['order_id'=>42,'from_status'=>'pending','to_status'=>'on-hold'];
+$key=hash('sha256','runtime-wc-async-status');
+$result=call_private('send_message_to_configured_chats','WC async route',$context,'wc','status',$key);
+verify(!$requests&&!empty($result['queued'])&&counts()['count']===1,'WC async routing accepts without HTTP');
+$result=call_private('send_message_to_configured_chats','WC async route',$context,'wc','status',$key);
+verify(!empty($result['duplicate'])&&counts()['count']===1,'same status occurrence key not duplicated');
 do_action(C0DX_TGNotify_Queue_Cron::HOOK);
-verify(chats()===['101','303']&&!empty($GLOBALS['order']->meta['_tgnotify_sent']),'async WC metadata after confirmed delivery');
+verify(chats()===['101','303']&&counts()['count']===0,'WC async fixture delivered once');
 $requests=[];
 update_option('tgnotify_send_async',false);
 $responses=[['response'=>['code'=>200],'body'=>'{"ok":true,"result":{"message_id":1}}','headers'=>[]],

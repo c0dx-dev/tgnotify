@@ -51,7 +51,6 @@ reset_state();
 $plugin = new C0DX_TGNotify();
 foreach ( [
     'wpcf7_mail_sent' => [ 'on_cf7_mail_sent', 1 ],
-    'woocommerce_order_status_changed' => [ 'on_order_status_changed', 4 ],
     'tgnotify_send_queued_messages' => [ 'process_message_queue', 1 ],
     'admin_post_tgnotify_save_test_message' => [ 'handle_test_message', 1 ],
     'admin_post_tgnotify_clear_queue' => [ 'handle_clear_queue', 1 ],
@@ -62,6 +61,12 @@ foreach ( [
     expect( $entry === [ [ $plugin, $method ], 10, $accepted ], 'registered hook ' . $hook );
 }
 expect( isset( $GLOBALS['hooks']['woocommerce_new_order'] ) === function_exists( 'wc_get_order' ), 'optional WooCommerce hook' );
+expect( ! isset( $GLOBALS['hooks']['woocommerce_order_status_changed'] ), 'no unbound status callback' );
+if ( function_exists( 'wc_get_order' ) ) {
+    expect( $GLOBALS['hooks']['woocommerce_new_order'][0] === [ [ $plugin, 'on_order_created_candidate' ], 10, 2 ], 'new order candidate only' );
+    expect( $GLOBALS['hooks']['woocommerce_before_order_object_save'][0] === [ [ $plugin, 'on_order_before_save' ], 999, 2 ], 'before save capture' );
+    expect( $GLOBALS['hooks']['woocommerce_after_order_object_save'][0] === [ [ $plugin, 'on_order_after_save' ], 1, 2 ], 'after save delivery' );
+}
 expect( isset( $GLOBALS['hooks']['plugins_loaded'], $GLOBALS['hooks']['before_woocommerce_init'] ), 'bootstrap hooks' );
 expect( isset( $GLOBALS['registered_filters']['plugin_action_links_tgnotify/tgnotify.php'] ), 'plugin action links' );
 $plugin->load_textdomain();
@@ -73,7 +78,7 @@ $plugin->register_settings();
 expect( $GLOBALS['settings'] === [], 'settings capability' );
 $GLOBALS['allowed'] = true;
 $plugin->register_settings();
-foreach ( [ 'bot_token', 'chat_recipients', 'parse_mode', 'send_async', 'enable_wc_notifications', 'enable_cf7_notifications', 'cf7_enabled_forms', 'order_template', 'cf7_template' ] as $name ) {
+foreach ( [ 'bot_token', 'chat_recipients', 'parse_mode', 'send_async', 'enable_wc_notifications', 'enable_wc_status_notifications', 'enable_cf7_notifications', 'cf7_enabled_forms', 'order_template', 'cf7_template' ] as $name ) {
     expect( ($GLOBALS['settings']['tgnotify_' . $name][0] ?? '') === 'tgnotify_settings', 'registered option ' . $name );
 }
 expect( $plugin->sanitize_bot_token( '__TGNOTIFY_KEEP_EXISTING__' ) === 'TEST:FAKE', 'keep existing token' );
@@ -115,7 +120,7 @@ if ( ! class_exists( 'WPCF7_Submission' ) ) {
     expect( !$GLOBALS['requests'], 'CF7 absent' );
 }
 if ( ! class_exists( 'WC_Order' ) ) {
-    $plugin->on_order_created_fallback( 42 );
+    $plugin->on_order_created_candidate( 42 );
     expect( !$GLOBALS['requests'], 'WooCommerce absent' );
 }
 

@@ -11,10 +11,10 @@ final class C0DX_TGNotify_Queue_Delivery {
     private const START_BUDGET = 20;
     private const TERMINAL = [ 'delivered', 'permanent_failed', 'unknown', 'expired', 'unsent', 'cancelled' ];
 
-    private $on_order_success;
+    private $on_new_order_complete;
 
-    public function __construct( private C0DX_TGNotify_Queue_Store $store, ?callable $on_order_success = null ) {
-        $this->on_order_success = $on_order_success;
+    public function __construct( private C0DX_TGNotify_Queue_Store $store, ?callable $on_new_order_complete = null ) {
+        $this->on_new_order_complete = $on_new_order_complete;
     }
 
     /** Caller passes the newly accepted sync event id, never a duplicate admission. */
@@ -273,12 +273,12 @@ final class C0DX_TGNotify_Queue_Delivery {
     private function complete( array $row, array $summary ) {
         $saved = $this->store->finish( $row, self::encode( $summary ) );
         if ( true !== $saved ) { return is_wp_error( $saved ) ? $saved : self::error( 'ownership' ); }
-        // Preserve the provisional legacy WooCommerce metadata behavior only after confirmed delivery.
-        // The row is already terminal and scrubbed; stage 5 defines durable occurrence metadata.
-        if ( $this->on_order_success && 'success' === $summary['outcome'] &&
-            'async' === $row['mode'] && 'wc' === $row['source'] && 'test' !== $row['kind'] ) {
+        // Only a new order may acquire the confirmed-delivery marker.
+        // Also retry the accepted marker if its initial write failed.
+        if ( $this->on_new_order_complete && 'async' === $row['mode'] &&
+            'wc' === $row['source'] && 'new' === $row['kind'] ) {
             $payload = self::decode( $row['payload'] );
-            if ( null !== $payload ) { ( $this->on_order_success )( $payload['context'], $row['kind'] ); }
+            if ( null !== $payload ) { ( $this->on_new_order_complete )( $payload['context'], 'success' === $summary['outcome'] ); }
         }
         return $summary;
     }

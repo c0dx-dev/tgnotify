@@ -39,6 +39,12 @@ trait C0DX_TGNotify_Settings {
             'default'           => true,
         ] );
 
+        register_setting( $this->settings_group, $this->option_prefix . 'enable_wc_status_notifications', [
+            'type'              => 'boolean',
+            'sanitize_callback' => [ $this, 'sanitize_checkbox' ],
+            'default'           => false,
+        ] );
+
         register_setting( $this->settings_group, $this->option_prefix . 'enable_cf7_notifications', [
             'type'              => 'boolean',
             'sanitize_callback' => [ $this, 'sanitize_checkbox' ],
@@ -106,6 +112,14 @@ trait C0DX_TGNotify_Settings {
             'tgnotify_enable_wc_notifications',
             __( 'Уведомления WooCommerce', 'tgnotify' ),
             [ $this, 'render_enable_wc_field' ],
+            $this->settings_page_slug,
+            'tgnotify_general_section'
+        );
+
+        add_settings_field(
+            'tgnotify_enable_wc_status_notifications',
+            __( 'WooCommerce status changes', 'tgnotify' ),
+            [ $this, 'render_enable_wc_status_field' ],
             $this->settings_page_slug,
             'tgnotify_general_section'
         );
