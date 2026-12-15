@@ -26,6 +26,8 @@ $root = getenv( 'TGNOTIFY_WP_ROOT' );
     } );
 })( $root );
 require $root . '/wp-load.php';
+// CLI bootstrap does not load the admin Settings API; mirror the runtime fixture.
+require_once ABSPATH . 'wp-admin/includes/template.php';
 require_once WP_PLUGIN_DIR . '/tgnotify/tgnotify.php';
 $checks = 0;
 function verify( bool $ok, string $label ): void {
