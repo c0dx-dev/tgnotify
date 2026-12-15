@@ -13,3 +13,4 @@ php tests/plugin.php --constants
 php tests/plugin.php --without-wc
 php tests/plugin.php --without-cf7
 php tests/plugin.php --without-wc --without-cf7
+php tests/telegram-transport.php

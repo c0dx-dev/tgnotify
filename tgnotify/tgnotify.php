@@ -28,6 +28,7 @@ require_once __DIR__ . '/includes/woocommerce.php';
 require_once __DIR__ . '/includes/cf7.php';
 require_once __DIR__ . '/includes/formatter.php';
 require_once __DIR__ . '/includes/transport.php';
+require_once __DIR__ . '/includes/telegram-transport.php';
 require_once __DIR__ . '/includes/queue.php';
 require_once __DIR__ . '/includes/queue-schema.php';
 require_once __DIR__ . '/includes/queue-store.php';

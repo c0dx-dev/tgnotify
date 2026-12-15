@@ -49,3 +49,4 @@ PHP
 php tests/queue-schema.php
 php tests/queue-admission.php
 php tests/queue-leases.php
+php tests/telegram-transport.php --wordpress

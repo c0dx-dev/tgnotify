@@ -15,6 +15,7 @@ files=(
   includes/cf7.php
   includes/formatter.php
   includes/transport.php
+  includes/telegram-transport.php
   includes/queue.php
   includes/queue-schema.php
   includes/queue-store.php
