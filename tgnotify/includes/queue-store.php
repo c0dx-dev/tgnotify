@@ -496,6 +496,119 @@ final class C0DX_TGNotify_Queue_Store {
         } );
     }
 
+
+    /**
+     * Mark only already visible active jobs. A processing owner's lease is
+     * never deleted by clear; its next request is fenced by cancel_requested.
+     */
+    public function request_clear() {
+        return $this->with_connection( function () {
+            $cutoff = $this->db->get_var( "SELECT MAX(id) FROM $this->table WHERE active_slot IS NOT NULL" );
+            if ( '' !== $this->db->last_error ) { return self::error( 'database' ); }
+            if ( null === $cutoff ) { return 0; }
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table SET cancel_requested=1 WHERE active_slot IS NOT NULL
+                AND state IN ('pending','processing') AND cancel_requested=0 AND id<=CAST(%s AS UNSIGNED)",
+                (string) $cutoff
+            ) );
+            return false === $changed ? self::error( 'database' ) : $changed;
+        } );
+    }
+
+    /** Cancelled pending jobs cannot be claimed, even if a clear was interrupted. */
+    public function cancelled_pending() {
+        return $this->with_connection( function () {
+            $rows = $this->db->get_results(
+                "SELECT * FROM $this->table WHERE state='pending' AND active_slot IS NOT NULL
+                AND cancel_requested=1 ORDER BY id LIMIT 20", ARRAY_A
+            );
+            return '' !== $this->db->last_error ? self::error( 'database' ) : $rows;
+        } );
+    }
+
+    public function finish_cancelled( array $row, string $summary ) {
+        return $this->with_connection( function () use ( $row, $summary ) {
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table SET state='terminal',payload=NULL,active_slot=NULL,
+                lease_owner=NULL,lease_until=NULL,next_attempt_at=NULL,finished_at=UNIX_TIMESTAMP(),safe_result=%s
+                WHERE id=CAST(%s AS UNSIGNED) AND state='pending' AND active_slot IS NOT NULL
+                AND cancel_requested=1 AND BINARY payload=BINARY %s",
+                $summary, (string) $row['id'], $row['payload']
+            ) );
+            return false === $changed ? self::error( 'database' ) : 1 === $changed;
+        } );
+    }
+
+    /** Read cancellation only while this exact job lease is still valid. */
+    public function cancellation( array $row ) {
+        return $this->with_connection( function () use ( $row ) {
+            $flag = $this->db->get_var( $this->db->prepare(
+                "SELECT cancel_requested FROM $this->table WHERE " . $this->job_condition(),
+                (string) $row['id'], $row['lease_owner']
+            ) );
+            if ( '' !== $this->db->last_error ) { return self::error( 'database' ); }
+            return null === $flag ? self::error( 'invalid_lease' ) : 1 === (int) $flag;
+        } );
+    }
+
+    /** Bounded terminal-only retention; never touch an active or control row. */
+    public function prune() {
+        return $this->with_connection( function () {
+            $deleted = $this->db->query(
+                "DELETE FROM $this->table WHERE state='terminal' AND active_slot IS NULL
+                AND finished_at<=UNIX_TIMESTAMP()-86400 ORDER BY finished_at,id LIMIT 100"
+            );
+            if ( false === $deleted ) { return self::error( 'database' ); }
+            // Keep the newest 1000 summaries, with a bounded additional cleanup.
+            $ids = $this->db->get_col(
+                "SELECT id FROM $this->table WHERE state='terminal' AND active_slot IS NULL
+                ORDER BY finished_at DESC,id DESC LIMIT 100 OFFSET 1000"
+            );
+            if ( '' !== $this->db->last_error ) { return self::error( 'database' ); }
+            foreach ( $ids as $id ) {
+                $changed = $this->db->query( $this->db->prepare(
+                    "DELETE FROM $this->table WHERE id=CAST(%s AS UNSIGNED)
+                    AND state='terminal' AND active_slot IS NULL", (string) $id
+                ) );
+                if ( false === $changed ) { return self::error( 'database' ); }
+                $deleted += $changed;
+            }
+            return $deleted;
+        } );
+    }
+
+    /** Aggregate diagnostics only; never return stored payload, tokens, ids or SQL. */
+    public function overview() {
+        return $this->with_connection( function () {
+            $row = $this->db->get_row(
+                "SELECT COUNT(*) AS count,
+                COALESCE(SUM(state='pending' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()
+                    AND next_attempt_at<=UNIX_TIMESTAMP()),0) AS due,
+                COALESCE(SUM(state='pending' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()
+                    AND next_attempt_at>UNIX_TIMESTAMP()),0) AS delayed,
+                COALESCE(SUM(state='processing'),0) AS processing,
+                COALESCE(SUM(cancel_requested=1),0) AS cancelling,
+                COALESCE(SUM(expires_at<=UNIX_TIMESTAMP()),0) AS expired,
+                MIN(created_at) AS oldest,
+                MIN(CASE WHEN state='pending' AND cancel_requested=0 AND expires_at>UNIX_TIMESTAMP()
+                    THEN next_attempt_at ELSE NULL END) AS earliest_attempt
+                FROM $this->table WHERE active_slot IS NOT NULL", ARRAY_A
+            );
+            if ( '' !== $this->db->last_error || ! is_array( $row ) ) { return self::error( 'database' ); }
+            $last = $this->db->get_row(
+                "SELECT MAX(CASE WHEN LEFT(safe_result,20)='{\"outcome\":\"success\"' THEN finished_at END) AS last_success,
+                MAX(CASE WHEN safe_result IS NULL OR LEFT(safe_result,20)<>'{\"outcome\":\"success\"'
+                    THEN finished_at END) AS last_failure
+                FROM $this->table WHERE state='terminal' AND active_slot IS NULL", ARRAY_A
+            );
+            if ( '' !== $this->db->last_error || ! is_array( $last ) ) { return self::error( 'database' ); }
+            $out = [];
+            foreach ( array_merge( $row, $last ) as $key => $value ) { $out[$key] = null === $value ? null : (int) $value; }
+            $out['capacity_warning'] = $out['count'] >= (int) (self::CAPACITY * 0.8);
+            return $out;
+        } );
+    }
+
     private static function worker_key(): string {
         return hash( 'sha256', 'tgnotify:worker:lease:v1' );
     }

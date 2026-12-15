@@ -34,6 +34,10 @@ final class C0DX_TGNotify_Queue_Delivery {
         $requests = 0;
         $jobs = 0;
         try {
+            $swept = $this->sweep_cancelled();
+            if ( is_wp_error( $swept ) ) { return $swept; }
+            $pruned = $this->store->prune();
+            if ( is_wp_error( $pruned ) ) { return $pruned; }
             $recovered = $this->store->recover_abandoned( $worker );
             if ( is_wp_error( $recovered ) ) { return $recovered; }
             $expired = $this->store->expired_pending( $worker );
@@ -92,6 +96,9 @@ final class C0DX_TGNotify_Queue_Delivery {
         unset( $recipient );
 
         foreach ( array_keys( $payload['recipients'] ) as $index ) {
+            $cancel = $this->store->cancellation( $row );
+            if ( is_wp_error( $cancel ) ) { return $cancel; }
+            if ( $cancel ) { self::stop_remaining( $payload, 'cancelled', 'cleared' ); break; }
             $recipient = &$payload['recipients'][$index];
             if ( in_array( $recipient['state'], self::TERMINAL, true ) ) { unset( $recipient ); continue; }
             $now = $this->store->now();
@@ -183,6 +190,9 @@ final class C0DX_TGNotify_Queue_Delivery {
         $now = $this->store->now();
         if ( is_wp_error( $now ) ) { return $now; }
         if ( $now >= (int) $row['expires_at'] ) { self::stop_remaining( $payload, 'expired' ); }
+        $cancel = $this->store->cancellation( $row );
+        if ( is_wp_error( $cancel ) ) { return $cancel; }
+        if ( $cancel ) { self::stop_remaining( $payload, 'cancelled', 'cleared' ); }
         $due = [];
         foreach ( $payload['recipients'] as $recipient ) {
             if ( ! in_array( $recipient['state'], self::TERMINAL, true ) ) {
@@ -202,6 +212,34 @@ final class C0DX_TGNotify_Queue_Delivery {
         $yielded = $this->store->yield_job( (string) $row['id'], $row['lease_owner'], max( min( $due ), $blocked_until ?? 0 ) );
         if ( true !== $yielded ) { return is_wp_error( $yielded ) ? $yielded : self::error( 'ownership' ); }
         return [ 'outcome' => 'pending', 'rate_limited' => $rate_limited ];
+    }
+
+    /** Mark existing jobs, then scrub a bounded batch of cancelled pending jobs. */
+    public function clear() {
+        $marked = $this->store->request_clear();
+        if ( is_wp_error( $marked ) ) { return $marked; }
+        $swept = $this->sweep_cancelled();
+        if ( is_wp_error( $swept ) ) { return $swept; }
+        return [ 'marked' => $marked, 'finished' => $swept ];
+    }
+
+    private function sweep_cancelled() {
+        $rows = $this->store->cancelled_pending();
+        if ( is_wp_error( $rows ) ) { return $rows; }
+        $count = 0;
+        foreach ( $rows as $row ) {
+            $payload = self::decode( $row['payload'] );
+            if ( null === $payload ) {
+                $summary = self::invalid_summary();
+            } else {
+                self::stop_remaining( $payload, 'cancelled', 'cleared' );
+                $summary = self::summary( $payload );
+            }
+            $saved = $this->store->finish_cancelled( $row, self::encode( $summary ) );
+            if ( is_wp_error( $saved ) ) { return $saved; }
+            if ( $saved ) { ++$count; }
+        }
+        return $count;
     }
 
     private function save( array &$row, array $payload, ?string $worker, bool $begin ) {
@@ -246,7 +284,7 @@ final class C0DX_TGNotify_Queue_Delivery {
         if ( isset( $payload['blocked'] ) ) { $reasons['token_changed'] = true; }
         return [
             'outcome' => $counts['delivered'] === $total ? 'success' : ( $counts['delivered'] > 0 ? 'partial' :
-                ( $counts['unknown'] > 0 ? 'unknown' : ( $counts['expired'] === $total ? 'expired' : 'failed' ) ) ),
+                ( $counts['unknown'] > 0 ? 'unknown' : ( $counts['expired'] === $total ? 'expired' : ( $counts['cancelled'] === $total ? 'cancelled' : 'failed' ) ) ) ),
             'counts' => $counts,
             'reasons' => array_keys( $reasons ),
         ];
@@ -268,7 +306,7 @@ final class C0DX_TGNotify_Queue_Delivery {
         $seen = [];
         $reasons = [ 'accepted', 'invalid_token', 'invalid_recipient', 'invalid_message', 'transport_error', 'transport_exception',
             'malformed_response', 'rate_limited', 'server_error', 'request_timeout', 'bad_request', 'unauthorized', 'forbidden',
-            'not_found', 'client_error', 'unexpected_response', 'interrupted', 'attempts_exhausted', 'recipient_removed', 'token_changed' ];
+            'not_found', 'client_error', 'unexpected_response', 'interrupted', 'attempts_exhausted', 'recipient_removed', 'token_changed', 'cleared' ];
         foreach ( $p['recipients'] as $r ) {
             if ( ! is_array( $r ) || ! is_string( $r['chat_id'] ?? null ) ||
                 ! preg_match( '/^(?:-?\d+|@[A-Za-z0-9_]{5,})$/D', $r['chat_id'] ) || isset( $seen[$r['chat_id']] ) ||

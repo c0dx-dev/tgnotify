@@ -35,6 +35,7 @@ require_once __DIR__ . '/includes/recipient-routing.php';
 require_once __DIR__ . '/includes/queue-store.php';
 require_once __DIR__ . '/includes/queue-delivery.php';
 require_once __DIR__ . '/includes/queue-cron.php';
+require_once __DIR__ . '/includes/queue-lifecycle.php';
 require_once __DIR__ . '/includes/diagnostics.php';
 
 add_action( 'before_woocommerce_init', static function() {
