@@ -16,6 +16,7 @@ files=(
   includes/formatter.php
   includes/transport.php
   includes/queue.php
+  includes/queue-schema.php
   includes/diagnostics.php
   languages/tgnotify-ru_RU.l10n.php
 )

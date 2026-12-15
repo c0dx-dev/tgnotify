@@ -28,8 +28,23 @@ jobs:
         env:
           PHP_VERSION: ${{ matrix.php }}
         run: docker run --rm --network none -v "$PWD:/app:ro" -w /app "php:$PHP_VERSION-cli" bash tools/test.sh
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: ['mysql:5.7', 'mysql:8.0', 'mysql:8.4', 'mariadb:10.6', 'mariadb:10.11']
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test schema on WordPress and database
+        env:
+          DATABASE_IMAGE: ${{ matrix.database }}
+        run: bash tools/test-database.sh "$DATABASE_IMAGE"
   build:
-    needs: test
+    needs: [test, database]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:

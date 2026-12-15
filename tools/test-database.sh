@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+image="$1"
+wp_version=6.8
+if [ "$#" -gt 1 ]; then wp_version="$2"; fi
+work=$(mktemp -d)
+container="tgnotify-db-$$"
+trap 'docker rm -f "$container" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+docker run -d --name "$container" -p 127.0.0.1::3306 \
+  -e MYSQL_ROOT_PASSWORD=test-root -e MYSQL_DATABASE=tgnotify \
+  -e MYSQL_USER=tgnotify -e MYSQL_PASSWORD=test-db "$image"
+port=$(docker port "$container" 3306/tcp | head -1 | cut -d: -f2)
+export TGNOTIFY_DB_PORT="$port"
+php -r '
+mysqli_report(MYSQLI_REPORT_OFF);
+for ($i=0; $i<90; ++$i) {
+    $db=@new mysqli("127.0.0.1","tgnotify","test-db","tgnotify",(int)getenv("TGNOTIFY_DB_PORT"));
+    if (!$db->connect_errno) { exit(0); }
+    sleep(1);
+}
+fwrite(STDERR,"Database did not become ready\n"); exit(1);'
+docker exec "$container" sh -c 'client=$(command -v mariadb || command -v mysql); "$client" -uroot -ptest-root -e "CREATE USER '\''tgnotify_dml'\''@'\''%'\'' IDENTIFIED BY '\''test-dml'\''; GRANT SELECT, INSERT, UPDATE, DELETE ON tgnotify.* TO '\''tgnotify_dml'\''@'\''%'\'';"'
+curl --fail --silent --show-error --location --retry 3 "https://wordpress.org/wordpress-$wp_version.tar.gz" -o "$work/wp.tar.gz"
+tar -xzf "$work/wp.tar.gz" -C "$work"
+export TGNOTIFY_WP_ROOT="$work/wordpress"
+export TGNOTIFY_DB_TEST=1
+cat > "$TGNOTIFY_WP_ROOT/wp-config.php" <<'PHP'
+<?php
+define('DB_NAME','tgnotify');
+define('DB_USER','tgnotify');
+define('DB_PASSWORD','test-db');
+define('DB_HOST','127.0.0.1:' . getenv('TGNOTIFY_DB_PORT'));
+define('DB_CHARSET','utf8mb4');
+define('DB_COLLATE','');
+define('WP_DEBUG',false);
+define('WP_HOME','http://example.test');
+define('WP_SITEURL','http://example.test');
+define('WP_HTTP_BLOCK_EXTERNAL',true);
+define('DISABLE_WP_CRON',true);
+$table_prefix='tgtest_';
+$_SERVER['HTTP_HOST']='example.test';
+$_SERVER['REQUEST_URI']='/';
+$_SERVER['SERVER_NAME']='example.test';
+$_SERVER['SERVER_PORT']='80';
+define('ABSPATH',__DIR__.'/');
+require ABSPATH.'wp-settings.php';
+PHP
+php tests/queue-schema.php
