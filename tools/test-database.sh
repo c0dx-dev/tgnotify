@@ -54,3 +54,4 @@ php tests/queue-delivery.php
 php tests/recipient-routing.php
 php tests/queue-maintenance.php
 php tests/runtime.php
+php tests/queue-system.php
