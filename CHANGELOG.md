@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+- Standardized the product name as c0dx: TGNotify and the author name as c0dx.
+- Standardized the plugin filename, text domain, settings, hooks and internal identifiers. A clean installation is required when replacing earlier builds; settings from earlier builds are not migrated.
+- Added the dedicated Update URI and an installable ZIP build check.
+
 ## 2.3.0
 
 - Moved the settings page to a top-level WordPress admin menu.
