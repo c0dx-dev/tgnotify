@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 trait C0DX_TGNotify_Diagnostics {
-    private const ERROR_OPTION = 'tgnotify_delivery_error_v1';
+    private string $delivery_error_option = 'tgnotify_delivery_error_v1';
     private ?array $current_delivery_error = null;
 
     /** Only fixed categories and timestamps; never persist external error text. */
@@ -27,12 +27,12 @@ trait C0DX_TGNotify_Diagnostics {
         global $wpdb;
         if ( isset( $wpdb ) && C0DX_TGNotify_Queue_Schema::transaction_boundary() ) {
             // Bounded single option, no event history. A later unrelated success does not erase it.
-            update_option( self::ERROR_OPTION, $this->current_delivery_error, false );
+            update_option( $this->delivery_error_option, $this->current_delivery_error, false );
         }
     }
 
     private function get_delivery_error(): ?array {
-        $value = $this->current_delivery_error ?? get_option( self::ERROR_OPTION, null );
+        $value = $this->current_delivery_error ?? get_option( $this->delivery_error_option, null );
         if ( ! is_array( $value ) || ! is_int( $value['at'] ?? null ) ||
             $value['at'] <= time() - DAY_IN_SECONDS || ! is_string( $value['reason'] ?? null ) ) { return null; }
         $messages = [
