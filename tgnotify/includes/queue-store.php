@@ -85,8 +85,9 @@ final class C0DX_TGNotify_Queue_Store {
                     'expires_at' => $now + self::TTL,
                     'next_attempt_at' => $now,
                 ], [ '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%d', '%d' ] );
-                if ( 1 === $inserted && (string) $this->db->insert_id !== '0' ) {
-                    return [ 'id' => (string) $this->db->insert_id, 'created' => true ];
+                $id = (string) $this->db->insert_id;
+                if ( 1 === $inserted && preg_match( '/^[1-9]\d*$/D', $id ) ) {
+                    return [ 'id' => $id, 'created' => true ];
                 }
 
                 // Reconcile an ambiguous write or a competing insert by stable key.
@@ -148,7 +149,7 @@ final class C0DX_TGNotify_Queue_Store {
             }
             $seen[$chat] = true;
             // Each distinct address must fit within the serialized payload.
-            $bytes += strlen( $chat );
+            $bytes += strlen( $chat ) + strlen( '{"chat_id":"","state":"pending","attempts":0,"next_attempt_at":null}' ) + 1;
             if ( $bytes > self::MAX_PAYLOAD_BYTES ) {
                 return self::error( 'payload_limit' );
             }

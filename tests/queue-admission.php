@@ -55,6 +55,7 @@ verify( has_error( submit( 'no-chats', 'Sample', [] ), 'no_recipients' ), 'empty
 verify( has_error( submit( 'bad-chat', 'Sample', [ '101', 'invalid' ] ), 'invalid_recipient' ), 'invalid recipient rejects entire job' );
 verify( has_error( submit( 'large', str_repeat( 'a', 65537 ) ), 'payload_limit' ), 'oversized raw text rejected' );
 verify( has_error( submit( 'large-json', str_repeat( '😀', 6000 ) ), 'payload_limit' ), 'serialized byte limit checked' );
+verify( has_error( submit( 'large-recipients', 'Sample', array_map( 'strval', range( 1, 1500 ) ) ), 'payload_limit' ), 'recipient-state size included in limit' );
 verify( has_error( $store->admit( 'bad', 'cf7', 'submission', 'async', 'Sample', 'HTML', [ '101' ] ), 'invalid_event' ), 'invalid key rejected' );
 verify( has_error( $store->admit( hash( 'sha256', 'context' ), 'cf7', 'submission', 'async', 'Sample', 'HTML', [ '101' ], [ 'unexpected' => 'value' ] ), 'invalid_context' ), 'unrecognized context rejected' );
 verify( $count === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table" ), 'invalid submissions do not create rows' );
@@ -75,7 +76,25 @@ try {
     $wpdb->query( 'SET autocommit=1' );
 }
 
-// Real write failure on the same connection: table absent, no implicit recreation.
+// Force a real SQL INSERT failure after the reads have succeeded.
+$invalid_insert = static function ( $sql ) {
+    return preg_match( '/^INSERT INTO .*tgnotify_queue/i', $sql )
+        ? preg_replace( '/event_key/', 'invalid_fixture_column', $sql, 1 ) : $sql;
+};
+add_filter( 'query', $invalid_insert );
+$before_failure = $wpdb->get_results( "SELECT * FROM $table ORDER BY id", ARRAY_A );
+$wpdb->suppress_errors( false );
+try {
+    $failed = submit( 'insert-failure' );
+    verify( has_error( $failed, 'database' ), 'failed INSERT never reported as accepted' );
+    verify( $wpdb->suppress_errors( true ) === false, 'error suppression restored after failed INSERT' );
+} finally {
+    remove_filter( 'query', $invalid_insert );
+    $wpdb->suppress_errors( true );
+}
+verify( $before_failure === $wpdb->get_results( "SELECT * FROM $table ORDER BY id", ARRAY_A ), 'failed INSERT preserves all jobs' );
+
+// Table absent, no implicit recreation.
 $backup = $table . '_admission_backup';
 verify( false !== $wpdb->query( "RENAME TABLE $table TO $backup" ), 'prepare missing store fixture' );
 verify( has_error( submit( 'missing' ), 'database' ), 'database error not accepted' );
