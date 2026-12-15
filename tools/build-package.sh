@@ -25,6 +25,9 @@ files=(
   includes/queue-lifecycle.php
   includes/diagnostics.php
   languages/tgnotify-ru_RU.l10n.php
+  languages/tgnotify-ru_RU.po
+  languages/tgnotify-ru_RU.mo
+  languages/tgnotify.pot
 )
 for file in "${files[@]}"; do
   cp "tgnotify/$file" "build/tgnotify/$file"

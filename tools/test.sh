@@ -8,6 +8,7 @@ for file in "$plugin_dir"/includes/*.php; do
   # A direct include without WordPress must terminate before returning.
   php -r 'require $argv[1]; exit(1);' "$file"
 done
+php tools/check-l10n.php "$plugin_dir"
 php tests/updater.php
 php tests/plugin.php --constants
 php tests/plugin.php --without-wc
