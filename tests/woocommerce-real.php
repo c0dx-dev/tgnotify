@@ -65,7 +65,7 @@ function make_order(WC_Product $product,string $status='pending',string $via='ad
     return $o;
 }
 $product=new WC_Product_Simple();
-$product->set_name('Sample Product');$product->set_regular_price('12.50');$product->set_virtual(true);$product->set_status('publish');$product->save();
+$product->set_name('Sample Product');$product->set_regular_price('12.50');$product->set_price('12.50');$product->set_virtual(true);$product->set_status('publish');$product->save();
 $observations=[];
 add_action('woocommerce_new_order',static function($id,$order)use(&$observations){
     // Fresh WC object, not the in-memory item list, at the exact early hook.
@@ -174,7 +174,8 @@ wp_set_current_user((int)get_users(['role'=>'administrator','fields'=>'ID','numb
 if(!WC()->session){WC()->initialize_session();}
 if(!WC()->cart){WC()->initialize_cart();}
 WC()->cart->empty_cart();WC()->session->set('order_awaiting_payment',null);
-WC()->cart->add_to_cart($product->get_id(),2);WC()->cart->calculate_totals();
+$cart_key=WC()->cart->add_to_cart($product->get_id(),2);WC()->cart->calculate_totals();
+verify(is_string($cart_key)&&WC()->cart->get_cart_contents_count()===2,'classic cart contains two units before checkout');
 $data=['billing_first_name'=>'Classic','billing_last_name'=>'Customer','billing_email'=>'classic@example.test',
     'billing_country'=>'US','billing_state'=>'CA','billing_address_1'=>'Example street','billing_city'=>'Example',
     'billing_postcode'=>'90001','payment_method'=>'','order_comments'=>''];
@@ -182,7 +183,8 @@ $requests=[];
 $classic_id=WC_Checkout::instance()->create_order($data);
 verify(!is_wp_error($classic_id)&&$classic_id>0,'real classic checkout creates order');
 $classic=new WC_Order($classic_id);
-verify(count($classic->get_items())===1&&count($requests)===2,'classic checkout emits one notification');
+verify(count($classic->get_items())===1&&count($requests)===2,'classic checkout emits one notification (items='.
+    count($classic->get_items()).', requests='.count($requests).', status='.$classic->get_status().')');
 verify(str_contains($requests[0]['text'],'2 × Sample Product')&&str_contains($requests[0]['text'],'25.00')&&str_contains($requests[0]['text'],'classic@example.test'),'classic checkout snapshot complete');
 WC()->cart->empty_cart();WC()->session->set('order_awaiting_payment',null);
 

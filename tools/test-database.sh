@@ -38,7 +38,7 @@ define('WP_HOME','http://example.test');
 define('WP_SITEURL','http://example.test');
 define('WP_HTTP_BLOCK_EXTERNAL',true);
 define('DISABLE_WP_CRON',true);
-$table_prefix='tgtest_';
+$table_prefix=getenv('TGNOTIFY_DB_PREFIX') ?: 'tgtest_';
 $_SERVER['HTTP_HOST']='example.test';
 $_SERVER['REQUEST_URI']='/';
 $_SERVER['SERVER_NAME']='example.test';
@@ -52,10 +52,13 @@ if [ "$#" -gt 2 ]; then
   curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/woocommerce.$wc_version.zip" -o "$work/wc.zip"
   unzip -q "$work/wc.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
   export TGNOTIFY_WC_VERSION="$wc_version"
-  # Install and switch stores in separate boots, not via a mocked data store.
+  # Independent site prefixes: no cross-store migration or simulated data store.
   php tests/woocommerce-install.php
   php tests/woocommerce-install.php cpt
   php tests/woocommerce-real.php cpt
+  export TGNOTIFY_DB_PREFIX=tghpos_
+  php tests/queue-schema.php
+  php tests/woocommerce-install.php
   php tests/woocommerce-install.php hpos
   php tests/woocommerce-real.php hpos
   exit 0

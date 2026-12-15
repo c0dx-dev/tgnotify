@@ -30,7 +30,7 @@ wp_installing( false );
 $wpdb->suppress_errors( true );
 $table = C0DX_TGNotify_Queue_Schema::table_name();
 $option = C0DX_TGNotify_Queue_Schema::VERSION_OPTION;
-verify( $table === 'tgtest_tgnotify_queue', 'site-specific table name' );
+verify( $table === ( getenv('TGNOTIFY_DB_PREFIX') ?: 'tgtest_' ) . 'tgnotify_queue', 'site-specific table name' );
 verify( get_option( $option, false ) === false, 'no preexisting schema marker' );
 $r = C0DX_TGNotify_Queue_Schema::ensure();
 verify( true === $r, 'create and validate schema' . ( is_wp_error( $r ) ? ': ' . $r->get_error_code() : '' ) );
@@ -101,7 +101,7 @@ verify( $wpdb->query( "RENAME TABLE $backup TO $table" ) !== false, 'restore tab
 // A separate WP connection with DML-only grants, configured by the test runner.
 $full = $wpdb;
 $wpdb = new wpdb( 'tgnotify_dml', 'test-dml', DB_NAME, DB_HOST );
-$wpdb->set_prefix( 'tgtest_' );
+$wpdb->set_prefix( getenv('TGNOTIFY_DB_PREFIX') ?: 'tgtest_' );
 $wpdb->suppress_errors( true );
 wp_cache_flush();
 verify( true === C0DX_TGNotify_Queue_Schema::ensure(), 'existing schema usable without CREATE/ALTER grants' );
@@ -110,7 +110,7 @@ verify( $wpdb->query( "RENAME TABLE $table TO $backup" ) !== false, 'prepare den
 delete_option( $option );
 wp_cache_flush();
 $wpdb = new wpdb( 'tgnotify_dml', 'test-dml', DB_NAME, DB_HOST );
-$wpdb->set_prefix( 'tgtest_' );
+$wpdb->set_prefix( getenv('TGNOTIFY_DB_PREFIX') ?: 'tgtest_' );
 $wpdb->suppress_errors( false );
 verify( schema_error( C0DX_TGNotify_Queue_Schema::ensure(), 'create_failed' ), 'CREATE denied returns safe error' );
 verify( get_option( $option, false ) === false, 'failed creation does not mark schema ready' );
