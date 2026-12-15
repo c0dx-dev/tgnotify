@@ -43,8 +43,31 @@ jobs:
         env:
           DATABASE_IMAGE: ${{ matrix.database }}
         run: bash tools/test-database.sh "$DATABASE_IMAGE"
+  woocommerce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wp: '6.8'
+            wc: '10.3.0'
+            database: 'mysql:8.0'
+          - wp: '7.0'
+            wc: '11.3.2'
+            database: 'mariadb:10.11'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test real WooCommerce lifecycle (CPT and HPOS)
+        env:
+          DATABASE_IMAGE: ${{ matrix.database }}
+          WP_VERSION: ${{ matrix.wp }}
+          WC_VERSION: ${{ matrix.wc }}
+        run: bash tools/test-database.sh "$DATABASE_IMAGE" "$WP_VERSION" "$WC_VERSION"
   build:
-    needs: [test, database]
+    needs: [test, database, woocommerce]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:

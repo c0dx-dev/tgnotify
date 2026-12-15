@@ -47,6 +47,19 @@ if (!defined('ABSPATH')) { define('ABSPATH',__DIR__.'/'); }
 require ABSPATH.'wp-settings.php';
 PHP
 php tests/queue-schema.php
+if [ "$#" -gt 2 ]; then
+  wc_version="$3"
+  curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/woocommerce.$wc_version.zip" -o "$work/wc.zip"
+  unzip -q "$work/wc.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+  export TGNOTIFY_WC_VERSION="$wc_version"
+  # Install and switch stores in separate boots, not via a mocked data store.
+  php tests/woocommerce-install.php
+  php tests/woocommerce-install.php cpt
+  php tests/woocommerce-real.php cpt
+  php tests/woocommerce-install.php hpos
+  php tests/woocommerce-real.php hpos
+  exit 0
+fi
 php tests/queue-admission.php
 php tests/queue-leases.php
 php tests/telegram-transport.php --wordpress
