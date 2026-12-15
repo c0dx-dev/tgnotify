@@ -111,18 +111,47 @@ $item=(object)['id'=>'https://github.com/c0dx-dev/tgnotify','slug'=>'tgnotify','
     'new_version'=>$candidateVersion,'url'=>'https://github.com/c0dx-dev/tgnotify','package'=>$expectedUrl,
     'requires'=>'6.8','requires_php'=>'8.0','tgnotify_digest'=>hash_file('sha256',$zip),
     'tgnotify_channel'=>'testing','tgnotify_prerelease'=>str_contains($candidateVersion,'-')];
-set_site_transient('update_plugins',(object)['last_checked'=>time(),'checked'=>[$base=>get_plugin_data($path,false,false)['Version']],
-    'response'=>[$base=>$item],'no_update'=>[],'translations'=>[]]);
-$skin=new Automatic_Upgrader_Skin();
-$upgrader=new Plugin_Upgrader($skin);
+function offer_update(object $item): void{
+    global $base,$path;
+    set_site_transient('update_plugins',(object)['last_checked'=>time(),'checked'=>[$base=>get_plugin_data($path,false,false)['Version']],
+        'response'=>[$base=>$item],'no_update'=>[],'translations'=>[]]);
+}
+function core_bulk_update(): array{
+    global $base;
+    $skin=new Automatic_Upgrader_Skin();
+    $upgrader=new Plugin_Upgrader($skin);
+    ob_start();
+    try{$result=$upgrader->bulk_upgrade([$base]);}finally{$output=ob_get_clean();}
+    return [$result,$skin,$output];
+}
+// WP 6.8 bulk_upgrade() omits action/type in hook_extra. Prove the real
+// downloader refuses a valid ZIP with an incorrect advertised digest.
+$oldVersion=get_plugin_data($path,false,false)['Version'];
+$bad=clone $item;$bad->tgnotify_digest=str_repeat('0',64);
+offer_update($bad);
+[$badResult,$badSkin,$badOutput]=core_bulk_update();
+verify(is_array($badResult)&&is_wp_error($badResult[$base]??null)&&
+    $badResult[$base]->get_error_code()==='tgnotify_update_checksum','actual bulk update rejects mismatched advertised digest');
+verify($downloaded===1&&get_plugin_data($path,false,false)['Version']===$oldVersion,'digest refusal leaves installed files untouched');
+verify(notification_row()===$snapshot['row']&&settings_snapshot()===$snapshot['settings'],'digest refusal leaves pending queue and settings intact');
+// Also prove that a correct digest does not bypass source-version validation.
+$bad=clone $item;$bad->new_version='99.0.0-beta.1';
+$expectedUrl='https://github.com/c0dx-dev/tgnotify/releases/download/v'.$bad->new_version.'/tgnotify.zip';
+$bad->package=$expectedUrl;
+offer_update($bad);
+[$badResult,$badSkin,$badOutput]=core_bulk_update();
+verify(is_array($badResult)&&is_wp_error($badResult[$base]??null)&&
+    $badResult[$base]->get_error_code()==='tgnotify_update_package','actual bulk update rejects mismatched package header');
+verify($downloaded===2&&get_plugin_data($path,false,false)['Version']===$oldVersion&&notification_row()===$snapshot['row'],'header refusal preserves installed package and pending queue');
+$expectedUrl=$item->package;
+offer_update($item);
 // Bulk update is the normal core path that preserves the active plugin.
-ob_start();
-try{$result=$upgrader->bulk_upgrade([$base]);}finally{$output=ob_get_clean();}
+[$result,$skin,$output]=core_bulk_update();
 if(!is_array($result)||empty($result[$base])||is_wp_error($result[$base])){
     $reason=is_array($result)&&is_wp_error($result[$base]??null)?$result[$base]->get_error_code():'unconfirmed';
     throw new RuntimeException('Core update failed: '.$reason.' '.substr(strip_tags($output),0,1000).' '.json_encode($skin->get_errors()));
 }
-verify($downloaded===1,'core upgrader downloaded synthetic ZIP through actual verified downloader');
+verify($downloaded===3,'core upgrader downloaded synthetic ZIP through actual verified downloader');
 verify(get_plugin_data($path,false,false)['Version']===$candidateVersion,'WordPress replaced installed files with exact candidate version');
 verify(is_plugin_active($base),'active plugin preserved by core bulk upgrade');
 verify(notification_row()===$snapshot['row'],'pending row preserved byte for byte across package replacement');

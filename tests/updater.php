@@ -80,6 +80,9 @@ $verified = C0DX_TGNotify_Updater::download( false, $item->package, null, $extra
 ensure( is_string( $verified ) && file_get_contents( $verified ) === $download_contents, 'matching digest' ); unlink( $verified );
 $download_contents = 'corrupt';
 ensure( is_wp_error( C0DX_TGNotify_Updater::download( false, $item->package, null, $extra ) ), 'reject corrupt download' );
+$bulk_extra = [ 'plugin' => $plugin, 'temp_backup' => [ 'slug' => 'tgnotify', 'dir' => 'plugins' ] ];
+ensure( is_wp_error( C0DX_TGNotify_Updater::download( false, $item->package, null, $bulk_extra ) ), 'bulk update without action still checks digest' );
+ensure( false === C0DX_TGNotify_Updater::download( false, $item->package, null, [ 'plugin' => $plugin, 'action' => 'install' ] ), 'explicit installation unchanged' );
 ensure( is_wp_error( C0DX_TGNotify_Updater::download( false, 'https://example.com/zip', null, $extra ) ), 'reject unexpected URL' );
 ensure( false === C0DX_TGNotify_Updater::download( false, 'https://example.com/zip', null, [ 'plugin' => 'other/plugin.php', 'action' => 'update' ] ), 'leave other downloads alone' );
 class Mock_Filesystem {
@@ -90,6 +93,7 @@ class Mock_Filesystem {
 $wp_filesystem = new Mock_Filesystem();
 ensure( '/tmp/tgnotify/' === C0DX_TGNotify_Updater::validate_source( '/tmp/tgnotify/', '', null, $extra ), 'valid package source' );
 ensure( is_wp_error( C0DX_TGNotify_Updater::validate_source( '/tmp/wrong/', '', null, $extra ) ), 'wrong package root' );
+ensure( is_wp_error( C0DX_TGNotify_Updater::validate_source( '/tmp/wrong/', '', null, $bulk_extra ) ), 'bulk update without action still checks source' );
 $wp_filesystem->header = str_replace( '2.3.1', '2.3.0', $wp_filesystem->header );
 ensure( is_wp_error( C0DX_TGNotify_Updater::validate_source( '/tmp/tgnotify/', '', null, $extra ) ), 'wrong version header' );
 define( 'TGNOTIFY_UPDATE_CHANNEL', 'testing' );

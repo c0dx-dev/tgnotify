@@ -236,9 +236,16 @@ final class C0DX_TGNotify_Updater {
         return $update;
     }
 
+    /** WP 6.8 bulk_upgrade passes plugin but omits action/type (default update). */
+    private static function is_our_update( array $extra ): bool {
+        return self::PLUGIN === ( $extra['plugin'] ?? null ) &&
+            'update' === ( $extra['action'] ?? 'update' ) &&
+            'plugin' === ( $extra['type'] ?? 'plugin' );
+    }
+
     /** Verify GitHub's published digest before passing a local ZIP to WordPress. */
     public static function download( $reply, string $package, $upgrader, array $extra ) {
-        if ( self::PLUGIN !== ( $extra['plugin'] ?? null ) || 'update' !== ( $extra['action'] ?? null ) ) {
+        if ( ! self::is_our_update( $extra ) ) {
             return $reply;
         }
         $updates = get_site_transient( 'update_plugins' );
@@ -271,7 +278,7 @@ final class C0DX_TGNotify_Updater {
 
     /** Validate the unpacked package before WordPress replaces the installed files. */
     public static function validate_source( $source, $remote_source, $upgrader, array $extra ) {
-        if ( self::PLUGIN !== ( $extra['plugin'] ?? null ) || 'update' !== ( $extra['action'] ?? null ) || is_wp_error( $source ) ) {
+        if ( ! self::is_our_update( $extra ) || is_wp_error( $source ) ) {
             return $source;
         }
         global $wp_filesystem;
