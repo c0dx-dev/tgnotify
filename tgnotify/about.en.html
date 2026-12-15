@@ -14,7 +14,7 @@
         <h2>Features</h2>
         <ul>
             <li>New WooCommerce order notifications; subsequent status notifications are optional and off by default.</li>
-            <li>Contact Form 7 notifications on its successful mail-sent event.</li>
+            <li>Contact Form 7 notifications on its <code>wpcf7_mail_sent</code> event, including intentionally skipped email if CF7 reports success. This is not proof of actual email delivery.</li>
             <li>Named recipients with WooCommerce, CF7 or both assignments, individual and bulk entry, public channel usernames.</li>
             <li>Templates with placeholders, HTML or MarkdownV2 formatting, background delivery with retries and test messages.</li>
             <li>CPT and HPOS order storage through WooCommerce CRUD.</li>
@@ -23,10 +23,12 @@
     <section>
         <h2>Requirements and target compatibility</h2>
         <ul>
-            <li>WordPress 6.8+ and PHP 8.0+.</li>
+            <li>WordPress 6.8+ and PHP 8.0+; a maintained PHP release is recommended.</li>
+            <li>MySQL 5.7+ or compatible MariaDB with InnoDB and the standard WordPress mysqli connection; MariaDB 10.6 and 10.11 are tested.</li>
             <li>WooCommerce 10.x and newer for order notifications; Contact Form 7 for form notifications.</li>
             <li>Outbound HTTPS access to <code>api.telegram.org</code> via the WordPress HTTP API.</li>
         </ul>
+        <p>These minimum requirements apply to TGNotify itself. Installed WordPress, WooCommerce and Contact Form 7 releases may have higher requirements.</p>
         <p>WooCommerce 10.3.0 and 11.3.2 have been tested with CPT and HPOS. Compatibility may theoretically extend down to 9.3, but WooCommerce 9.x is not tested or officially supported. Older versions are not deliberately blocked. Test updates on a staging copy first.</p>
     </section>
     <section>

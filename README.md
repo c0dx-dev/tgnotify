@@ -10,8 +10,8 @@ The plugin supports multiple named recipients, configurable message templates, H
 
 ## Features
 
-- Notifications for new WooCommerce orders and order status changes.
-- Notifications for Contact Form 7 submissions when CF7 reports a successful mail send.
+- Notifications for new WooCommerce orders; subsequent order status notifications are optional and off by default.
+- Notifications when Contact Form 7 reports the `wpcf7_mail_sent` event (including intentionally skipped email if CF7 reports success).
 - Multiple Telegram chats, groups or channels with admin-only labels.
 - Bulk recipient import with optional `ID | Name` labels.
 - Numeric chat IDs and public channels such as `@channelusername`.
@@ -28,12 +28,15 @@ The plugin supports multiple named recipients, configurable message templates, H
 ## Requirements
 
 - WordPress 6.8+
-- PHP 8.0+
+- PHP 8.0+ (a maintained PHP release is recommended)
+- MySQL 5.7+ or compatible MariaDB with InnoDB and the standard WordPress mysqli connection; MariaDB 10.6 and 10.11 are tested
 - WooCommerce 10.x or newer as the target for order notifications
 - Contact Form 7 for form notifications
 - Outbound HTTPS access to `https://api.telegram.org` through the WordPress HTTP API
 
 WooCommerce compatibility has been verified on 10.3.0 and 11.3.2 with CPT and HPOS. Theoretical compatibility may extend down to 9.3 based on source review, but WooCommerce 9.x is not tested or officially supported. Versions below the target are not deliberately blocked. Use an up-to-date release compatible with your WordPress and PHP versions.
+
+The minimum versions above apply to TGNotify itself. WordPress, WooCommerce and Contact Form 7 releases may have higher requirements; check the requirements of the installed versions. A successful CF7 mail-sent event is not proof of actual email delivery. TGNotify does not change CF7's validation or mail handling.
 
 WooCommerce and Contact Form 7 integrations can be enabled or disabled independently. The plugin does not require both integrations to be installed.
 
