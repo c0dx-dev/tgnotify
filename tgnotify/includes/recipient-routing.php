@@ -37,8 +37,9 @@ final class C0DX_TGNotify_Recipient_Routing {
             return 1 === $stored['version'] && is_array( $stored['recipients'] ?? null )
                 ? self::normalize( $stored['recipients'] ) : [];
         }
-        $rows = is_array( $stored ) ? self::normalize( $stored, true ) : [];
-        if ( $rows ) { return $rows; }
+        // Only a missing or explicitly empty legacy list can inherit legacy IDs.
+        if ( is_array( $stored ) && $stored ) { return self::normalize( $stored, true ); }
+        if ( ! is_array( $stored ) && null !== $stored ) { return []; }
         return array_map( static fn( $id ) => [ 'id' => $id, 'label' => '', 'wc' => true, 'cf7' => true ],
             self::parse_ids( $legacy_ids ) );
     }
@@ -66,7 +67,7 @@ final class C0DX_TGNotify_Recipient_Routing {
         if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
             $chats = self::parse_ids( TGNOTIFY_CHAT_IDS );
         } else {
-            $stored = $options['tgnotify_chat_recipients'] ?? '';
+            $stored = $options['tgnotify_chat_recipients'] ?? null;
             // Options contain a serialized array, never executable configuration objects.
             if ( is_string( $stored ) && is_serialized( $stored ) ) {
                 $stored = @unserialize( $stored, [ 'allowed_classes' => false ] );
