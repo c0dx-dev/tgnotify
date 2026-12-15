@@ -4,10 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## 2.3.1-beta.1
 
-Pre-release for testing GitHub updates.
+Pre-release; not intended for production use.
 
 - Added update check results and a compact update status panel, with Russian translations for update controls.
-- Added native WordPress updates from GitHub Releases, with a default stable channel and an opt-in testing channel.
+- Added native WordPress updates from GitHub Releases.
 - Added package digest verification and a manual update check.
 - Standardized the product name as c0dx: TGNotify and the author name as c0dx.
 - Standardized the plugin filename, text domain, settings, hooks and internal identifiers. A clean installation is required when replacing earlier builds; settings from earlier builds are not migrated.

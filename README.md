@@ -4,14 +4,14 @@
 
 A WordPress plugin for sending WooCommerce order notifications and Contact Form 7 submissions to Telegram.
 
-Current plugin version: **2.3.1-beta.1** (pre-release for testing; not a stable release).
+**Availability:** a stable release has not yet been published. Only stable releases are intended for production websites.
 
 The plugin supports multiple named recipients, configurable message templates, HTML and MarkdownV2 formatting, background delivery, retries, test sends and compact diagnostics.
 
 ## Features
 
 - Notifications for new WooCommerce orders and order status changes.
-- Notifications for Contact Form 7 submissions.
+- Notifications for Contact Form 7 submissions when CF7 reports a successful mail send.
 - Multiple Telegram chats, groups or channels with admin-only labels.
 - Bulk recipient import with optional `ID | Name` labels.
 - Numeric chat IDs and public channels such as `@channelusername`.
@@ -35,47 +35,25 @@ The plugin supports multiple named recipients, configurable message templates, H
 
 WooCommerce and Contact Form 7 integrations can be enabled or disabled independently. The plugin does not require both integrations to be installed.
 
-## Tested environment
-
-The previous 2.3.0 implementation was manually tested with:
-
-- WordPress 7.0
-- PHP 8.4
-- MySQL 5.7
-- Contact Form 7 test delivery
-- successful and failed Telegram recipient checks
-- named recipients and bulk recipient import
-
-Other supported WordPress, PHP, database and extension versions may work but have not all been tested in every delivery scenario. Verify delivery for the store's actual workflows before production use.
-
 ## Installation
 
-### Installable release ZIP
+Download `tgnotify.zip` from the [stable release](https://github.com/c0dx-dev/tgnotify/releases/latest) when available. Do not use the automatically generated **Source code** archives as installation packages.
 
-Use the `tgnotify.zip` asset attached to a GitHub Release when one is available. GitHub's automatically generated **Source code** archives are repository snapshots and are not intended to be uploaded directly through the WordPress plugin installer.
-
-### Manual installation from the repository
-
-Deactivate and remove builds with the previous main PHP filename before installing TGNotify. Previous settings are not migrated; configure the plugin again.
-
-1. Copy the `tgnotify` directory to `/wp-content/plugins/`.
+1. In WordPress, open **Plugins → Add New Plugin → Upload Plugin** and upload `tgnotify.zip`.
 2. Activate **c0dx: TGNotify**.
-3. Open **TGNotify** in the main WordPress admin menu, or use **Settings** on the Plugins screen.
-4. Enter the Telegram bot token and add one or more recipients.
-5. Configure templates, parse mode and notification types.
-6. Run test sends before enabling production notifications.
+3. Open **TGNotify** in the main admin menu or select **Settings** on the Plugins screen.
+4. Enter the bot token, add recipients and configure the required integrations and message templates.
+5. Send a test notification to verify your settings.
+
+When replacing a plugin with the former main PHP filename, a clean installation is required; settings from that version are not migrated. Back up your website first.
 
 ## Updates
 
-TGNotify checks published GitHub releases through the native WordPress update mechanism. Normal checks are cached for 24 hours; the Check for updates link on the Plugins screen starts an explicit check. The settings page shows the current version, update channel, last check and result. HTTPS access to GitHub is required.
+Stable updates are delivered through the native WordPress plugin updater from GitHub Releases. Use **Check for updates** on the Plugins screen or in TGNotify settings to check manually. Update checks and downloads require outbound HTTPS access to GitHub.
 
-Only stable releases are offered by default. To opt in to pre-releases, add to wp-config.php:
+Back up your website before updating. Update TGNotify without deleting it to retain its settings.
 
-```php
-define( 'TGNOTIFY_UPDATE_CHANNEL', 'testing' );
-```
-
-The testing channel includes stable and pre-release versions and disables automatic installation for TGNotify. Remove the constant to return to stable; downgrades are not automatic. Update without deleting the plugin to retain settings. Back up before updating.
+The requirements above are minimum targets. Verify compatibility and delivery for your actual website configuration before production use.
 
 ## Telegram bot token
 
@@ -98,11 +76,11 @@ Each recipient consists of:
 - **Chat ID** — a personal chat, group or channel identifier;
 - **Description** — an optional admin-only label.
 
-Examples:
+Illustrative examples only; replace them with your actual recipient IDs:
 
 ```text
-200012345
--1002123456789
+123456789
+-1001234567890
 @channelusername
 ```
 
@@ -111,8 +89,8 @@ Numeric group and channel IDs are usually negative and often begin with `-100`.
 Bulk import accepts line breaks, commas or semicolons. Labels can be added with the following format:
 
 ```text
-200012345 | John
--1002123456789 | Work group
+123456789 | John
+-1001234567890 | Work group
 @channelusername | Public channel
 ```
 
@@ -121,7 +99,7 @@ Duplicate recipients are not added again.
 Recipient IDs can also be defined in `wp-config.php`:
 
 ```php
-define( 'TGNOTIFY_CHAT_IDS', '-1002123456789,@channelusername' );
+define( 'TGNOTIFY_CHAT_IDS', '-1001234567890,@channelusername' );
 ```
 
 When `TGNOTIFY_CHAT_IDS` is defined, it takes precedence over recipients stored in the database. Saved recipient labels remain available in the admin interface.
@@ -137,7 +115,7 @@ When background delivery is enabled, the message is stored temporarily and proce
 - Expired queue jobs are discarded automatically.
 - The queue can be cleared manually from the settings page.
 
-WP-Cron depends on site traffic. Delivery may be delayed on low-traffic websites unless WordPress cron is triggered by the server.
+WP-Cron depends on site traffic. Delivery may be delayed on low-traffic websites unless WordPress cron is triggered by the server. Queued notifications are temporary, not a permanent archive. Before changing the bot token or recipients, wait for pending sends to finish and check the queue. An already started request cannot reliably be recalled.
 
 ## Formatting
 
@@ -145,13 +123,19 @@ The plugin supports Telegram HTML and MarkdownV2 parse modes.
 
 Dynamic order and form values are escaped automatically. Static MarkdownV2 text entered by the administrator must still follow Telegram's MarkdownV2 escaping rules.
 
+## Usage limitations
+
+TGNotify adds a notification channel; it does not replace WordPress, WooCommerce or Contact Form 7. Maintain independent access to orders and form submissions. Contact Form 7 does not provide a submission archive by default. Delivery can fail due to connectivity, Telegram API errors, incorrect settings or delayed WP-Cron processing.
+
+Telegram limits a message to 4096 characters after parsing formatting. Longer messages may be rejected; automatic splitting is not available.
+
 ## Diagnostics and privacy
 
 - The settings page shows a short last result or error.
 - Temporary diagnostics record queue and delivery events.
 - Complete successful Telegram API responses are not stored.
 - Message text in the background queue may temporarily contain customer or form data.
-- Queue storage is limited to one day; an individual job expires after six hours.
+- Queue storage has a nominal lifetime of one day; individual jobs expire after six hours. Temporary storage can disappear earlier.
 - Order and form data are sent to the Telegram API; update checks contact GitHub without sending bot tokens or submission data.
 
 Review the fields included in notification templates and apply the privacy rules relevant to the website and its jurisdiction.
@@ -177,28 +161,6 @@ Bug reports and focused improvement proposals are welcome through GitHub Issues.
 ## Security
 
 Do not publish bot tokens, credentials, private URLs, customer data, database exports or complete production logs in issues. See [SECURITY.md](SECURITY.md) for the reporting policy.
-
-## Repository layout
-
-```text
-README.md
-README.ru.md
-LICENSE
-CHANGELOG.md
-SECURITY.md
-.gitattributes
-.gitignore
-.github/
-  ISSUE_TEMPLATE/
-  PULL_REQUEST_TEMPLATE.md
-tgnotify/
-  .htaccess
-  about.html
-  tgnotify.php
-  updater.php
-```
-
-Installable ZIP archives are release artifacts and are not stored in the source tree.
 
 ## License
 
