@@ -18,6 +18,7 @@ files=(
   includes/telegram-transport.php
   includes/queue.php
   includes/queue-schema.php
+  includes/recipient-routing.php
   includes/queue-store.php
   includes/queue-delivery.php
   includes/queue-cron.php

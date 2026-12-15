@@ -1,7 +1,7 @@
 <?php
 if ( PHP_SAPI !== 'cli' || getenv( 'TGNOTIFY_DB_TEST' ) !== '1' ) { exit( 1 ); }
 require getenv( 'TGNOTIFY_WP_ROOT' ) . '/wp-load.php';
-foreach ( [ 'queue-schema', 'queue-store', 'telegram-transport', 'queue-delivery', 'queue-cron' ] as $part ) {
+foreach ( [ 'queue-schema', 'recipient-routing', 'queue-store', 'telegram-transport', 'queue-delivery', 'queue-cron' ] as $part ) {
     require __DIR__ . '/../tgnotify/includes/' . $part . '.php';
 }
 $checks = 0;
@@ -36,6 +36,9 @@ verify( $store instanceof C0DX_TGNotify_Queue_Store, 'validated store' );
 $table = C0DX_TGNotify_Queue_Schema::table_name();
 $delivery = new C0DX_TGNotify_Queue_Delivery( $store );
 $token = '123456:FakeSecret';
+update_option( 'tgnotify_bot_token', $token );
+update_option( 'tgnotify_chat_recipients', [] );
+update_option( 'tgnotify_chat_ids', implode( "\n", array_merge( array_map( 'strval', range( 1, 7 ) ), [ '101','202','303' ] ) ) );
 $wpdb->suppress_errors( true );
 function reset_queue(): void {
     global $wpdb, $table, $requests, $replies;
@@ -44,7 +47,7 @@ function reset_queue(): void {
 }
 function submit( string $name, array $chats = [ '101' ], string $mode = 'async', string $text = 'Sample' ): string {
     global $store;
-    $r = $store->admit( hash( 'sha256', $name ), 'cf7', 'submission', $mode, $text, 'HTML', $chats );
+    $r = $store->admit( hash( 'sha256', $name ), 'cf7', 'submission', $mode, $text, 'HTML', $chats, C0DX_TGNotify_Recipient_Routing::fingerprint( '123456:FakeSecret' ) );
     if ( ! is_array( $r ) || ! $r['created'] ) { throw new RuntimeException( 'Admission failed' ); }
     return $r['id'];
 }
@@ -56,7 +59,7 @@ function payload( string $id ): array { return json_decode( row( $id )['payload'
 function result( string $id ): array { return json_decode( row( $id )['safe_result'], true, 32, JSON_THROW_ON_ERROR ); }
 function tick(): array {
     global $delivery, $token;
-    $r = $delivery->run_async( $token );
+    $r = $delivery->run_async();
     if ( is_wp_error( $r ) ) { throw new RuntimeException( $r->get_error_code() ); }
     return $r;
 }
@@ -131,13 +134,13 @@ assert_terminal($pending,'expired'); assert_terminal($sync_pending,'expired');
 reset_queue();
 $id = submit('sync',['101','202'],'sync');
 $replies = [failure(500),success()];
-$r = $delivery->run_sync($id,$token);
+$r = $delivery->run_sync($id);
 verify( is_array($r) && $r['outcome']==='partial' && $r['counts']['unknown']===1, 'sync partial result' );
 assert_terminal($id,'partial');
 verify(tick()['requests']===0 && count($requests)===2, 'sync never retried in background');
 $id = submit('sync429',['101','202'],'sync');
 $replies=[failure(429,120)];
-$r=$delivery->run_sync($id,$token);
+$r=$delivery->run_sync($id);
 verify(is_array($r) && $r['counts']['unsent']===1 && count($requests)===3, 'sync rate limit stops further requests');
 
 reset_queue();
@@ -153,7 +156,7 @@ $fail_begin=static function($sql) {
     return str_contains($sql, 'SET j.payload=') && str_contains($sql, 'j.cancel_requested=0') ? 'UPDATE invalid_fixture_table SET invalid_column=1' : $sql;
 };
 add_filter('query',$fail_begin);
-$r=$delivery->run_async($token);
+$r=$delivery->run_async();
 remove_filter('query',$fail_begin);
 verify(is_wp_error($r) && !$requests, 'failed pre-HTTP checkpoint prevents request');
 verify(payload($id)['recipients'][0]['attempts']===0,'failed checkpoint does not consume attempt');
@@ -172,7 +175,7 @@ $fail_after=static function($sql) use (&$armed) {
     return $sql;
 };
 add_filter('query',$fail_after);
-$r=$delivery->run_async($token);
+$r=$delivery->run_async();
 remove_filter('query',$fail_after);
 verify(is_wp_error($r) && $requests===['101'], 'failed result write stops delivery');
 verify(payload($id)['recipients'][0]['state']==='in_flight' && payload($id)['recipients'][0]['attempts']===1,'in-flight attempt durable');

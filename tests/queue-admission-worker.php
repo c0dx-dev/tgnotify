@@ -25,5 +25,5 @@ add_filter( 'query', static function ( $sql ) use ( $barrier, $worker, &$armed )
     }
     return $sql;
 } );
-$result = $store->admit( hash( 'sha256', $key ), 'cf7', 'submission', 'async', 'Sample ' . $key, 'HTML', [ '101' ] );
+$result = $store->admit( hash( 'sha256', $key ), 'cf7', 'submission', 'async', 'Sample ' . $key, 'HTML', [ '101' ], str_repeat( 'a', 64 ) );
 echo json_encode( is_wp_error( $result ) ? [ 'error' => $result->get_error_code() ] : $result, JSON_THROW_ON_ERROR );

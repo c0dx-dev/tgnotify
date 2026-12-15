@@ -31,6 +31,7 @@ require_once __DIR__ . '/includes/transport.php';
 require_once __DIR__ . '/includes/telegram-transport.php';
 require_once __DIR__ . '/includes/queue.php';
 require_once __DIR__ . '/includes/queue-schema.php';
+require_once __DIR__ . '/includes/recipient-routing.php';
 require_once __DIR__ . '/includes/queue-store.php';
 require_once __DIR__ . '/includes/queue-delivery.php';
 require_once __DIR__ . '/includes/queue-cron.php';

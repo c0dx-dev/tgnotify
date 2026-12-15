@@ -19,7 +19,7 @@ function has_error( $r, string $code ): bool {
 }
 function submit( string $key, string $text = 'Sample', array $chats = [ '101' ], string $mode = 'async' ) {
     global $store;
-    return $store->admit( hash( 'sha256', $key ), 'cf7', 'submission', $mode, $text, 'HTML', $chats );
+    return $store->admit( hash( 'sha256', $key ), 'cf7', 'submission', $mode, $text, 'HTML', $chats, str_repeat( 'a', 64 ) );
 }
 global $wpdb;
 $store = C0DX_TGNotify_Queue_Store::open();
@@ -40,10 +40,10 @@ verify( $row['state'] === 'pending' && (int) $row['expires_at'] - (int) $row['cr
 $dup = submit( 'first', 'Changed', [ '202' ], 'sync' );
 verify( $dup === [ 'id' => $r['id'], 'created' => false ], 'duplicate event returns original identity' );
 verify( $row === $wpdb->get_row( "SELECT * FROM $table WHERE active_slot=1", ARRAY_A ), 'duplicate preserves original row' );
-verify( has_error( $store->admit( hash( 'sha256', 'first' ), 'test', 'test', 'sync', 'Sample', 'HTML', [ '101' ] ), 'event_conflict' ), 'cross-source event key collision rejected' );
+verify( has_error( $store->admit( hash( 'sha256', 'first' ), 'test', 'test', 'sync', 'Sample', 'HTML', [ '101' ], str_repeat( 'a', 64 ) ), 'event_conflict' ), 'cross-source event key collision rejected' );
 $r2 = submit( 'second', 'Тест 😀', [ '101' ], 'sync' );
 verify( $r2['created'] && $r2['id'] !== $r['id'], 'same text distinct event and sync mode' );
-$wc = $store->admit( hash( 'sha256', 'wc' ), 'wc', 'new', 'async', 'Order', 'MarkdownV2', [ '101' ],
+$wc = $store->admit( hash( 'sha256', 'wc' ), 'wc', 'new', 'async', 'Order', 'MarkdownV2', [ '101' ], str_repeat( 'a', 64 ),
     [ 'order_id' => 42, 'to_status' => 'pending' ] );
 verify( is_array( $wc ) && $wc['created'], 'WC minimal context accepted' );
 $ctx = json_decode( $wpdb->get_var( "SELECT payload FROM $table WHERE source='wc'" ), true )['context'];
@@ -56,12 +56,12 @@ verify( has_error( submit( 'bad-chat', 'Sample', [ '101', 'invalid' ] ), 'invali
 verify( has_error( submit( 'large', str_repeat( 'a', 65537 ) ), 'payload_limit' ), 'oversized raw text rejected' );
 verify( has_error( submit( 'large-json', str_repeat( '😀', 6000 ) ), 'payload_limit' ), 'serialized byte limit checked' );
 verify( has_error( submit( 'large-recipients', 'Sample', array_map( 'strval', range( 1, 1500 ) ) ), 'payload_limit' ), 'recipient-state size included in limit' );
-verify( has_error( $store->admit( 'bad', 'cf7', 'submission', 'async', 'Sample', 'HTML', [ '101' ] ), 'invalid_event' ), 'invalid key rejected' );
-verify( has_error( $store->admit( hash( 'sha256', 'context' ), 'cf7', 'submission', 'async', 'Sample', 'HTML', [ '101' ], [ 'unexpected' => 'value' ] ), 'invalid_context' ), 'unrecognized context rejected' );
+verify( has_error( $store->admit( 'bad', 'cf7', 'submission', 'async', 'Sample', 'HTML', [ '101' ], str_repeat( 'a', 64 ) ), 'invalid_event' ), 'invalid key rejected' );
+verify( has_error( $store->admit( hash( 'sha256', 'context' ), 'cf7', 'submission', 'async', 'Sample', 'HTML', [ '101' ], str_repeat( 'a', 64 ), [ 'unexpected' => 'value' ] ), 'invalid_context' ), 'unrecognized context rejected' );
 verify( $count === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table" ), 'invalid submissions do not create rows' );
 
 // Exact serialized size boundary with an ASCII message.
-$minimal = json_encode( [ 'version' => 1, 'text' => '', 'parse_mode' => 'HTML', 'recipients' => [
+$minimal = json_encode( [ 'version' => 1, 'fingerprint' => str_repeat( 'a', 64 ), 'text' => '', 'parse_mode' => 'HTML', 'recipients' => [
     [ 'chat_id' => '101', 'state' => 'pending', 'attempts' => 0, 'next_attempt_at' => null ],
 ], 'context' => [] ], JSON_UNESCAPED_SLASHES );
 $limit_text = str_repeat( 'x', C0DX_TGNotify_Queue_Store::MAX_PAYLOAD_BYTES - strlen( $minimal ) - C0DX_TGNotify_Queue_Store::RECIPIENT_RESERVE - C0DX_TGNotify_Queue_Store::SNAPSHOT_RESERVE );

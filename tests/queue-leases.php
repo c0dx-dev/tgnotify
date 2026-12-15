@@ -13,7 +13,7 @@ function verify( bool $ok, string $label ): void {
 }
 function submit( string $key, string $mode = 'async' ): string {
     global $store;
-    $result = $store->admit( hash( 'sha256', $key ), 'cf7', 'submission', $mode, 'Sample', 'HTML', [ '101' ] );
+    $result = $store->admit( hash( 'sha256', $key ), 'cf7', 'submission', $mode, 'Sample', 'HTML', [ '101' ], str_repeat( 'a', 64 ) );
     if ( ! is_array( $result ) || ! $result['created'] ) { throw new RuntimeException( 'Admission failed' ); }
     return $result['id'];
 }
@@ -65,7 +65,7 @@ $table = C0DX_TGNotify_Queue_Schema::table_name();
 $wpdb->suppress_errors( true );
 $wpdb->query( "DELETE FROM $table" );
 $reserved = hash( 'sha256', 'tgnotify:worker:lease:v1' );
-verify( is_wp_error( $store->admit( $reserved, 'cf7', 'submission', 'async', 'Sample', 'HTML', ['101'] ) ), 'reserved worker key cannot be admitted' );
+verify( is_wp_error( $store->admit( $reserved, 'cf7', 'submission', 'async', 'Sample', 'HTML', ['101'], str_repeat( 'a', 64 ) ) ), 'reserved worker key cannot be admitted' );
 $results = race( 'worker' );
 $owners = array_values( array_filter( $results, 'is_string' ) );
 verify( count( $owners ) === 1 && count( array_filter( $results, static fn($v) => null === $v ) ) === 1, 'parallel worker creation and acquisition has one owner' );

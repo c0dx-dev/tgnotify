@@ -51,3 +51,4 @@ php tests/queue-admission.php
 php tests/queue-leases.php
 php tests/telegram-transport.php --wordpress
 php tests/queue-delivery.php
+php tests/recipient-routing.php

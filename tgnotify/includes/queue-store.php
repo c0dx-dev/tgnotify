@@ -31,7 +31,7 @@ final class C0DX_TGNotify_Queue_Store {
      * A duplicate never modifies the original record or authorizes another delivery.
      */
     public function admit( string $event_key, string $source, string $kind, string $mode,
-        string $text, string $parse_mode, array $chats, array $context = [] ) {
+        string $text, string $parse_mode, array $chats, string $fingerprint, array $context = [] ) {
         global $wpdb;
         if ( $this->db !== $wpdb || $this->table !== C0DX_TGNotify_Queue_Schema::table_name() ) {
             return self::error( 'site_changed' );
@@ -42,7 +42,8 @@ final class C0DX_TGNotify_Queue_Store {
             ! in_array( $mode, [ 'sync', 'async' ], true ) ) {
             return self::error( 'invalid_event' );
         }
-        $payload = self::encode_payload( $source, $kind, $text, $parse_mode, $chats, $context );
+        if ( ! self::valid_owner( $fingerprint ) ) { return self::error( 'invalid_fingerprint' ); }
+        $payload = self::encode_payload( $source, $kind, $text, $parse_mode, $chats, $context, $fingerprint );
         if ( is_wp_error( $payload ) ) {
             return $payload;
         }
@@ -114,6 +115,17 @@ final class C0DX_TGNotify_Queue_Store {
         }
     }
 
+
+
+    /** Admit from the same effective configuration used for delivery. */
+    public function admit_configured( string $event_key, string $source, string $kind, string $mode,
+        string $text, string $parse_mode, array $context = [] ) {
+        $config = C0DX_TGNotify_Recipient_Routing::snapshot( $source );
+        if ( is_wp_error( $config ) ) { return $config; }
+        if ( null === $config['fingerprint'] ) { return self::error( 'invalid_fingerprint' ); }
+        return $this->admit( $event_key, $source, $kind, $mode, $text, $parse_mode, $config['chats'],
+            $config['fingerprint'], $context );
+    }
 
     /** Acquire the single background-worker lease. Null means another worker owns it. */
     public function acquire_worker() {
@@ -417,16 +429,34 @@ final class C0DX_TGNotify_Queue_Store {
     }
 
     /** Pause the background worker after a rate limit; release/recovery do not erase this deadline. */
-    public function cooldown( string $worker, int $seconds ) {
-        if ( ! self::valid_owner( $worker ) || $seconds < 0 || $seconds > self::TTL ) {
+    public function cooldown( string $worker, int $seconds, string $fingerprint ) {
+        if ( ! self::valid_owner( $worker ) || ! self::valid_owner( $fingerprint ) || $seconds < 0 || $seconds > self::TTL ) {
             return self::error( 'invalid_lease' );
         }
-        return $this->with_connection( function () use ( $worker, $seconds ) {
-            return $this->change_owned(
-                'next_attempt_at=GREATEST(COALESCE(next_attempt_at,0),UNIX_TIMESTAMP()+' . $seconds . ')',
-                $this->worker_condition() . ' AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()',
-                [ self::worker_key(), $worker ], true
-            );
+        return $this->with_connection( function () use ( $worker, $seconds, $fingerprint ) {
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table SET next_attempt_at=GREATEST(CASE WHEN safe_result=%s THEN COALESCE(next_attempt_at,0)
+                ELSE 0 END,UNIX_TIMESTAMP()+%d),safe_result=%s WHERE " . $this->worker_condition() .
+                " AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP()",
+                $fingerprint, $seconds, $fingerprint, self::worker_key(), $worker
+            ) );
+            return false === $changed ? self::error( 'database' ) : ( 1 === $changed ? true : $this->worker_is_current( $worker ) );
+        } );
+    }
+
+    /** A different current token must not inherit the previous bot's shared cooldown. */
+    public function select_cooldown( string $worker, ?string $fingerprint ) {
+        if ( ! self::valid_owner( $worker ) || ( null !== $fingerprint && ! self::valid_owner( $fingerprint ) ) ) {
+            return self::error( 'invalid_lease' );
+        }
+        return $this->with_connection( function () use ( $worker, $fingerprint ) {
+            if ( null === $fingerprint ) { return $this->worker_is_current( $worker ); }
+            $changed = $this->db->query( $this->db->prepare(
+                "UPDATE $this->table SET next_attempt_at=NULL,safe_result=NULL WHERE " . $this->worker_condition() .
+                " AND lease_owner=%s AND lease_until>UNIX_TIMESTAMP() AND safe_result IS NOT NULL AND safe_result<>%s",
+                self::worker_key(), $worker, $fingerprint
+            ) );
+            return false === $changed ? self::error( 'database' ) : ( 1 === $changed ? true : $this->worker_is_current( $worker ) );
         } );
     }
 
@@ -543,7 +573,7 @@ final class C0DX_TGNotify_Queue_Store {
     }
 
     private static function encode_payload( string $source, string $kind, string $text, string $parse_mode,
-        array $chats, array $context ) {
+        array $chats, array $context, string $fingerprint ) {
         if ( ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) || '' === trim( $text ) ) {
             return self::error( 'invalid_message' );
         }
@@ -590,6 +620,7 @@ final class C0DX_TGNotify_Queue_Store {
             // ASCII JSON also works on older WordPress table character sets.
             $payload = json_encode( [
                 'version' => 1,
+                'fingerprint' => $fingerprint,
                 'text' => $text,
                 'parse_mode' => $parse_mode,
                 'recipients' => $recipients,

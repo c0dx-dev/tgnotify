@@ -14,18 +14,18 @@ final class C0DX_TGNotify_Queue_Delivery {
     public function __construct( private C0DX_TGNotify_Queue_Store $store ) {}
 
     /** Caller passes the newly accepted sync event id, never a duplicate admission. */
-    public function run_sync( string $id, string $token ) {
+    public function run_sync( string $id ) {
         $start = hrtime( true );
         $row = $this->store->claim( $id, 'sync' );
         if ( ! is_array( $row ) ) {
             return is_wp_error( $row ) ? $row : self::error( 'unavailable' );
         }
         $requests = 0;
-        return $this->process( $row, $token, null, $start, $requests );
+        return $this->process( $row, null, $start, $requests );
     }
 
     /** One bounded background tick. The production hook is wired only at cutover. */
-    public function run_async( string $token ) {
+    public function run_async() {
         $start = hrtime( true );
         $worker = $this->store->acquire_worker();
         if ( ! is_string( $worker ) ) {
@@ -49,13 +49,17 @@ final class C0DX_TGNotify_Queue_Delivery {
                 $saved = $this->store->finish_expired( $row, self::encode( $summary ), $worker );
                 if ( is_wp_error( $saved ) ) { return $saved; }
             }
+            $current = C0DX_TGNotify_Recipient_Routing::snapshot( 'test' );
+            if ( is_wp_error( $current ) ) { return $current; }
+            $selected = $this->store->select_cooldown( $worker, $current['fingerprint'] );
+            if ( true !== $selected ) { return is_wp_error( $selected ) ? $selected : self::error( 'ownership' ); }
             while ( $jobs < self::MAX_JOBS && $requests < self::MAX_REQUESTS && self::has_time( $start ) ) {
                 if ( true !== $this->store->renew_worker( $worker ) ) { return self::error( 'ownership' ); }
                 $row = $this->store->claim_next( $worker );
                 if ( is_wp_error( $row ) ) { return $row; }
                 if ( null === $row ) { break; }
                 ++$jobs;
-                $result = $this->process( $row, $token, $worker, $start, $requests );
+                $result = $this->process( $row, $worker, $start, $requests );
                 if ( is_wp_error( $result ) ) { return $result; }
                 if ( ! empty( $result['rate_limited'] ) ) { break; }
             }
@@ -65,13 +69,14 @@ final class C0DX_TGNotify_Queue_Delivery {
         }
     }
 
-    private function process( array $row, string $token, ?string $worker, $start, int &$requests ) {
+    private function process( array $row, ?string $worker, $start, int &$requests ) {
         $payload = self::decode( $row['payload'] );
         if ( null === $payload ) {
             return $this->complete( $row, self::invalid_summary() );
         }
         $sync = 'sync' === $row['mode'];
         $rate_limited = false;
+        $blocked_until = null;
         $now = $this->store->now();
         if ( is_wp_error( $now ) ) { return $now; }
 
@@ -107,6 +112,29 @@ final class C0DX_TGNotify_Queue_Delivery {
                 unset( $recipient ); continue;
             }
 
+            // Read fresh persisted options before each request, not the tick's initial token.
+            $config = C0DX_TGNotify_Recipient_Routing::snapshot( $row['source'] );
+            if ( is_wp_error( $config ) ) { return $config; }
+            if ( ! in_array( $recipient['chat_id'], $config['chats'], true ) ) {
+                $recipient['state'] = ! empty( $recipient['ambiguous'] ) ? 'unknown' : 'cancelled';
+                $recipient['reason'] = 'recipient_removed';
+                $recipient['next_attempt_at'] = null;
+                unset( $recipient );
+                continue;
+            }
+            if ( null === $config['fingerprint'] || ! hash_equals( $payload['fingerprint'], $config['fingerprint'] ) ) {
+                unset( $recipient );
+                $payload['blocked'] = 'token_changed';
+                if ( $sync ) {
+                    self::stop_remaining( $payload, 'cancelled', 'token_changed' );
+                } else {
+                    $blocked_until = min( (int) $row['expires_at'], $now + 60 );
+                }
+                break;
+            }
+            unset( $payload['blocked'] );
+            $token = $config['token'];
+
             // Persist in-flight before calling Telegram. No HTTP if the CAS fails.
             $recipient['state'] = 'in_flight';
             ++$recipient['attempts'];
@@ -139,7 +167,7 @@ final class C0DX_TGNotify_Queue_Delivery {
                 $rate_limited = true;
                 if ( ! $sync ) {
                     // Individual retries respect the full delay; site-wide cooldown is bounded by the job lifetime.
-                    $cooled = $this->store->cooldown( $worker, min( $delay, C0DX_TGNotify_Queue_Store::TTL ) );
+                    $cooled = $this->store->cooldown( $worker, min( $delay, C0DX_TGNotify_Queue_Store::TTL ), $config['fingerprint'] );
                     if ( true !== $cooled ) { return is_wp_error( $cooled ) ? $cooled : self::error( 'ownership' ); }
                 }
             }
@@ -171,7 +199,7 @@ final class C0DX_TGNotify_Queue_Delivery {
             $saved = $this->save( $row, $payload, $worker, false );
             if ( true !== $saved ) { return is_wp_error( $saved ) ? $saved : self::error( 'ownership' ); }
         }
-        $yielded = $this->store->yield_job( (string) $row['id'], $row['lease_owner'], min( $due ) );
+        $yielded = $this->store->yield_job( (string) $row['id'], $row['lease_owner'], max( min( $due ), $blocked_until ?? 0 ) );
         if ( true !== $yielded ) { return is_wp_error( $yielded ) ? $yielded : self::error( 'ownership' ); }
         return [ 'outcome' => 'pending', 'rate_limited' => $rate_limited ];
     }
@@ -192,11 +220,12 @@ final class C0DX_TGNotify_Queue_Delivery {
         return ( hrtime( true ) - $start ) / 1000000000 < self::START_BUDGET;
     }
 
-    private static function stop_remaining( array &$payload, string $state ): void {
+    private static function stop_remaining( array &$payload, string $state, ?string $reason = null ): void {
         foreach ( $payload['recipients'] as &$r ) {
             if ( ! in_array( $r['state'], self::TERMINAL, true ) ) {
                 $r['state'] = 'in_flight' === $r['state'] || ! empty( $r['ambiguous'] ) ? 'unknown' : $state;
                 $r['next_attempt_at'] = null;
+                if ( null !== $reason ) { $r['reason'] = $reason; }
             }
         }
         unset( $r );
@@ -214,6 +243,7 @@ final class C0DX_TGNotify_Queue_Delivery {
             if ( isset( $r['reason'] ) && 'accepted' !== $r['reason'] ) { $reasons[$r['reason']] = true; }
         }
         $total = count( $payload['recipients'] );
+        if ( isset( $payload['blocked'] ) ) { $reasons['token_changed'] = true; }
         return [
             'outcome' => $counts['delivered'] === $total ? 'success' : ( $counts['delivered'] > 0 ? 'partial' :
                 ( $counts['unknown'] > 0 ? 'unknown' : ( $counts['expired'] === $total ? 'expired' : 'failed' ) ) ),
@@ -230,13 +260,15 @@ final class C0DX_TGNotify_Queue_Delivery {
         if ( ! is_string( $raw ) || strlen( $raw ) > C0DX_TGNotify_Queue_Store::MAX_PAYLOAD_BYTES ) { return null; }
         try { $p = json_decode( $raw, true, 32, JSON_THROW_ON_ERROR ); }
         catch ( JsonException $e ) { return null; }
-        if ( ! is_array( $p ) || 1 !== ( $p['version'] ?? null ) || ! is_string( $p['text'] ?? null ) ||
+        if ( ! is_array( $p ) || 1 !== ( $p['version'] ?? null ) || ! is_string( $p['fingerprint'] ?? null ) ||
+            ! preg_match( '/^[a-f0-9]{64}$/D', $p['fingerprint'] ) ||
+            ( isset( $p['blocked'] ) && 'token_changed' !== $p['blocked'] ) || ! is_string( $p['text'] ?? null ) ||
             '' === trim( $p['text'] ) || ! in_array( $p['parse_mode'] ?? null, [ 'HTML', 'MarkdownV2' ], true ) ||
             ! is_array( $p['recipients'] ?? null ) || ! $p['recipients'] || ! is_array( $p['context'] ?? null ) ) { return null; }
         $seen = [];
         $reasons = [ 'accepted', 'invalid_token', 'invalid_recipient', 'invalid_message', 'transport_error', 'transport_exception',
             'malformed_response', 'rate_limited', 'server_error', 'request_timeout', 'bad_request', 'unauthorized', 'forbidden',
-            'not_found', 'client_error', 'unexpected_response', 'interrupted', 'attempts_exhausted' ];
+            'not_found', 'client_error', 'unexpected_response', 'interrupted', 'attempts_exhausted', 'recipient_removed', 'token_changed' ];
         foreach ( $p['recipients'] as $r ) {
             if ( ! is_array( $r ) || ! is_string( $r['chat_id'] ?? null ) ||
                 ! preg_match( '/^(?:-?\d+|@[A-Za-z0-9_]{5,})$/D', $r['chat_id'] ) || isset( $seen[$r['chat_id']] ) ||
