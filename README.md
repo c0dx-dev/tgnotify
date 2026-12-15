@@ -36,7 +36,7 @@ The plugin supports multiple named recipients, configurable message templates, H
 
 WooCommerce compatibility has been verified on 10.3.0 and 11.3.2 with CPT and HPOS. Theoretical compatibility may extend down to 9.3 based on source review, but WooCommerce 9.x is not tested or officially supported. Versions below the target are not deliberately blocked. Use an up-to-date release compatible with your WordPress and PHP versions.
 
-Contact Form 7 5.7 and newer may theoretically work based on review of the integration interfaces; versions below 6.1 are not officially supported or deliberately blocked. Actual CF7 integration verification is in progress.
+Contact Form 7 5.7 and newer may theoretically work based on review of the integration interfaces; versions below 6.1 are not officially supported or deliberately blocked. Integration tests passed with CF7 6.1 / WordPress 6.8 / PHP 8.0 / MySQL 5.7 and CF7 6.2.6 / WordPress 7.2 / PHP 8.4 / MariaDB 10.11. Mail and Telegram responses were simulated.
 
 The minimum versions above apply to TGNotify itself. WordPress, WooCommerce and Contact Form 7 releases may have higher requirements; check the requirements of the installed versions. A successful CF7 mail-sent event is not proof of actual email delivery. TGNotify does not change CF7's validation or mail handling.
 
