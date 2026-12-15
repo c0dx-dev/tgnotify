@@ -262,8 +262,13 @@ trait C0DX_TGNotify_Settings {
     }
 
     public function sanitize_cf7_form_ids( $value ): string {
+        // options.php supplies null for a registered field that was not rendered.
+        // The rendered field has an explicit empty sentinel for "all forms".
+        if ( null === $value ) {
+            $value = get_option( $this->option_prefix . 'cf7_enabled_forms', '' );
+        }
         if ( is_array( $value ) ) {
-            $value = implode( "\n", array_map( 'strval', $value ) );
+            $value = implode( "\n", array_map( 'strval', array_filter( $value, 'is_scalar' ) ) );
         }
 
         if ( ! is_string( $value ) ) {

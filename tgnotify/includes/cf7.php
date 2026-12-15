@@ -33,31 +33,24 @@ trait C0DX_TGNotify_CF7 {
         $title = sanitize_textarea_field( $contact_form->title() );
 
         $sanitized_data = [];
-        $all_fields_lines = [];
         foreach ( $raw_data as $k => $v ) {
             if ( ! is_string( $k ) || '' === $k || str_starts_with( $k, '_' ) ) {
                 continue;
             }
 
             if ( is_array( $v ) ) {
-                $value = implode( ', ', array_map( 'sanitize_text_field', $v ) );
+                $value = implode( ', ', array_map( 'sanitize_text_field', array_filter( $v, 'is_scalar' ) ) );
             } else {
                 $value = sanitize_textarea_field( $v );
             }
 
             $sanitized_data[ $k ] = $value;
-            $all_fields_lines[] = $k . ': ' . $value;
         }
-
-        $all_fields_text = implode( "\r\n", $all_fields_lines );
 
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         if ( ! in_array( $parse_mode, [ 'HTML', 'MarkdownV2' ], true ) ) {
             $parse_mode = 'HTML';
         }
-
-        $title_prepared = $this->prepare_text_for_parse_mode( $title, $parse_mode );
-        $all_fields_prepared = $this->prepare_text_for_parse_mode( $all_fields_text, $parse_mode );
 
         $template = get_option( $this->option_prefix . 'cf7_template' );
         if ( ! $template ) {
@@ -66,19 +59,9 @@ trait C0DX_TGNotify_CF7 {
 {all_fields}";
         }
 
-        $message = strtr( $template, [ '{form_title}' => $title_prepared, '{all_fields}' => $all_fields_prepared ] );
-
-        foreach ( $sanitized_data as $k => $v ) {
-            $placeholder_key = sanitize_key( $k );
-            if ( '' === $placeholder_key ) {
-                continue;
-            }
-
-            $prepared_value = $this->prepare_text_for_parse_mode( $v, $parse_mode );
-            $message = str_replace( '{field_' . $placeholder_key . '}', $prepared_value, $message );
-        }
-
+        $message = $this->format_cf7_message( $template, $title, $sanitized_data, $parse_mode );
         $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, $contact_form, $sanitized_data );
+        if ( ! is_string( $message ) ) { return; }
 
         // A repeated callback for the same submission/form in this request is not a new event.
         $this->cf7_seen ??= new SplObjectStorage();

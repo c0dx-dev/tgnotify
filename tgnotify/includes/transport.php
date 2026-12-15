@@ -5,8 +5,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 trait C0DX_TGNotify_Transport {
     /** Admit the prepared notification exactly once per event key; no legacy transport. */
-    private function send_message_to_configured_chats( string $message, array $context = [],
+    private function send_message_to_configured_chats( ?string $message, array $context = [],
         string $source = 'test', string $kind = 'test', ?string $event_key = null ) {
+        if ( null === $message ) {
+            $this->record_delivery_error( 'filter' );
+            return new WP_Error( 'tgnotify_message_filter', __( 'A message filter failed.', 'tgnotify' ) );
+        }
         try {
             $result = $this->dispatch_notification( $message, $context, $source, $kind, $event_key );
         } catch ( Throwable $error ) {
@@ -40,7 +44,7 @@ trait C0DX_TGNotify_Transport {
 
         $message = $this->apply_filters_safely( 'tgnotify_final_message', $message );
         if ( ! is_string( $message ) ) {
-            return new WP_Error( 'tgnotify_queue_invalid_message', __( 'The notification is invalid.', 'tgnotify' ) );
+            return new WP_Error( 'tgnotify_message_filter', __( 'A message filter failed.', 'tgnotify' ) );
         }
 
         $event_key = $event_key ?? bin2hex( random_bytes( 32 ) );

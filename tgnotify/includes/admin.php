@@ -249,12 +249,12 @@ trait C0DX_TGNotify_Admin {
             'order'          => 'ASC',
         ] );
 
-        echo '<input type="hidden" name="' . esc_attr( $this->option_prefix . 'cf7_enabled_forms' ) . '[]" value="" />';
-
         if ( empty( $forms ) ) {
             echo '<p>' . esc_html__( 'Нет доступных форм.', 'tgnotify' ) . '</p>';
             return;
         }
+
+        echo '<input type="hidden" name="' . esc_attr( $this->option_prefix . 'cf7_enabled_forms' ) . '[]" value="" />';
 
         echo '<p>' . esc_html__( 'Если не выбрано ни одной формы, то уведомления отправляются по всем формам.', 'tgnotify' ) . '</p>';
 
@@ -543,28 +543,34 @@ trait C0DX_TGNotify_Admin {
 
                         var $recipientList = $( '#tgnotify-chat-recipient-list' );
                         var $feedback = $( '#tgnotify-chat-ids-feedback' );
-                        var recipientOptionName = <?php echo wp_json_encode( $this->option_prefix . 'chat_recipients' ); ?>;
-                        var deleteMessage = <?php echo wp_json_encode( __( 'Удалить этого получателя?', 'tgnotify' ) ); ?>;
-                        var invalidMessage = <?php echo wp_json_encode( __( 'Проверьте Chat ID. Допустимы числовой ID, отрицательный ID группы/канала или @channelusername.', 'tgnotify' ) ); ?>;
+                        var recipientOptionName = <?php echo wp_json_encode( $this->option_prefix . 'chat_recipients', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                        var deleteMessage = <?php echo wp_json_encode( __( 'Удалить этого получателя?', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                        var invalidMessage = <?php echo wp_json_encode( __( 'Проверьте Chat ID. Допустимы числовой ID, отрицательный ID группы/канала или @channelusername.', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
 
-                        function escapeHtml( value ) {
-                            return $( '<div>' ).text( value || '' ).html();
-                        }
+                        var labelPlaceholder = <?php echo wp_json_encode( __( 'Description (name, channel, etc.)', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+                        var removeLabel = <?php echo wp_json_encode( __( 'Remove', 'tgnotify' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
 
                         function createRecipientRow( id, label ) {
                             var index = parseInt( $recipientList.attr( 'data-next-index' ), 10 ) || 0;
                             $recipientList.attr( 'data-next-index', index + 1 );
-
-                            return $(
-                                '<div class="tgnotify-chat-recipient-row">' +
-                                '<input type="text" class="regular-text tgnotify-chat-id" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][id]" value="' + escapeHtml( id ) + '" placeholder="Chat ID" autocomplete="off" />' +
-                                '<input type="text" class="regular-text tgnotify-chat-label" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][label]" value="' + escapeHtml( label ) + '" placeholder="Описание (имя, канал и прочее)" />' +
-                                '<span class="tgnotify-recipient-sources">' +
-                                '<label><input type="checkbox" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][wc]" value="1" checked /> WooCommerce</label> ' +
-                                '<label><input type="checkbox" name="' + escapeHtml( recipientOptionName ) + '[' + index + '][cf7]" value="1" checked /> CF7</label></span>' +
-                                '<button type="button" class="button button-link-delete tgnotify-remove-recipient"><?php echo esc_js( __( 'Удалить', 'tgnotify' ) ); ?></button>' +
-                                '</div>'
-                            );
+                            var prefix = recipientOptionName + '[' + index + ']';
+                            var $row = $( '<div>' ).addClass( 'tgnotify-chat-recipient-row' );
+                            var $id = $( '<input>' ).attr( {
+                                type: 'text', name: prefix + '[id]', placeholder: 'Chat ID', autocomplete: 'off'
+                            } ).addClass( 'regular-text tgnotify-chat-id' ).val( id );
+                            var $label = $( '<input>' ).attr( {
+                                type: 'text', name: prefix + '[label]', placeholder: labelPlaceholder
+                            } ).addClass( 'regular-text tgnotify-chat-label' ).val( label );
+                            var $sources = $( '<span>' ).addClass( 'tgnotify-recipient-sources' );
+                            [ [ 'wc', 'WooCommerce' ], [ 'cf7', 'CF7' ] ].forEach( function( source ) {
+                                var $checkbox = $( '<input>' ).attr( {
+                                    type: 'checkbox', name: prefix + '[' + source[0] + ']', value: '1'
+                                } ).prop( 'checked', true );
+                                $sources.append( $( '<label>' ).append( $checkbox ).append( document.createTextNode( ' ' + source[1] ) ) );
+                            } );
+                            var $remove = $( '<button>' ).attr( 'type', 'button' )
+                                .addClass( 'button button-link-delete tgnotify-remove-recipient' ).text( removeLabel );
+                            return $row.append( $id, $label, $sources, $remove );
                         }
 
                         function isValidChatId( value ) {
@@ -823,23 +829,8 @@ trait C0DX_TGNotify_Admin {
             'message' => 'Здравствуйте! Хочу узнать про сроки доставки.',
         ];
 
-        $all_lines = [];
-        foreach ( $fields as $key => $value ) {
-            $all_lines[] = $key . ': ' . $value;
-        }
-        $all_fields_text = implode( "\r\n", $all_lines );
-
         $template = get_option( $this->option_prefix . 'cf7_template', $this->get_default_cf7_template() );
-
-        $message = strtr( $template, [
-            '{form_title}' => $this->prepare_text_for_parse_mode( 'Тестовая форма', $parse_mode ),
-            '{all_fields}' => $this->prepare_text_for_parse_mode( $all_fields_text, $parse_mode ),
-        ] );
-
-        foreach ( $fields as $key => $value ) {
-            $prepared_value = $this->prepare_text_for_parse_mode( $value, $parse_mode );
-            $message = str_replace( '{field_' . sanitize_key( $key ) . '}', $prepared_value, $message );
-        }
+        $message = $this->format_cf7_message( $template, 'Тестовая форма', $fields, $parse_mode );
 
         $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, null, $fields );
 

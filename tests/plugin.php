@@ -106,6 +106,18 @@ expect( invoke( 'get_configured_chat_ids' ) === [], 'explicitly empty book has n
 expect( $plugin->sanitize_parse_mode( 'markdownv2' ) === 'MarkdownV2', 'MarkdownV2 mode' );
 expect( $plugin->sanitize_parse_mode( 'other' ) === 'HTML', 'default parse mode' );
 expect( $plugin->sanitize_cf7_form_ids( [ '7', '8', '7', 'bad' ] ) === "7\n8", 'form selection normalization' );
+$GLOBALS['options']['tgnotify_cf7_enabled_forms'] = "7\n8";
+expect( $plugin->sanitize_cf7_form_ids( null ) === "7\n8", 'missing form setting preserves selection' );
+expect( $plugin->sanitize_cf7_form_ids( [ '' ] ) === '', 'explicit empty form selection remains all forms' );
+expect( invoke( 'format_cf7_message', '{field_first}|{field_first}|{field_missing}', 'Form', [
+    'first' => '{field_second}', 'second' => 'SECRET'
+], 'HTML' ) === '{field_second}|{field_second}|{field_missing}', 'single pass preserves literal submitted placeholders' );
+expect( invoke( 'format_cf7_message', '{field_a.b}|{field_ab}|{field_a:b}|{field_name}', 'Form', [
+    'a.b' => 'Dot', 'a:b' => 'Colon', 'Name' => 'Case'
+], 'HTML' ) === 'Dot|{field_ab}|Colon|Case', 'exact CF7 names and unambiguous legacy alias' );
+expect( invoke( 'format_cf7_message', '{form_title}|{all_fields}|{field_blank}', '{field_name}', [
+    'name' => '{field_blank}', '_private' => 'SECRET', 'blank' => ''
+], 'HTML' ) === "{field_name}|name: {field_blank}\r\nblank: |", 'title and all_fields single pass with protective exclusions' );
 expect( invoke( 'prepare_text_for_parse_mode', 'A & B', 'HTML' ) === 'A &amp; B', 'HTML field escaping' );
 expect( invoke( 'prepare_text_for_parse_mode', 'A_B!', 'MarkdownV2' ) === 'A\_B\!', 'MarkdownV2 field escaping' );
 expect( invoke( 'prepare_url_for_parse_mode', 'https://example.test/a-b', 'MarkdownV2' ) === 'https://example\.test/a\-b', 'MarkdownV2 URL escaping' );
@@ -115,6 +127,10 @@ $GLOBALS['filters']['tgnotify_final_message'] = static fn( $text ) => $text . '!
 expect( invoke( 'apply_filters_safely', 'tgnotify_final_message', 'Sample' ) === 'Sample!', 'final message filter' );
 $GLOBALS['filters']['tgnotify_final_message'] = static function () { throw new RuntimeException( 'Synthetic exception' ); };
 expect( invoke( 'apply_filters_safely', 'tgnotify_final_message', 'Sample' ) === 'Sample', 'filter exception fallback' );
+foreach ( [ [], false, null, 123, new stdClass() ] as $invalid ) {
+    $GLOBALS['filters']['tgnotify_final_message'] = static fn() => $invalid;
+    expect( invoke( 'apply_filters_safely', 'tgnotify_final_message', 'Sample' ) === null, 'non-string filter result refused' );
+}
 if ( ! class_exists( 'WPCF7_Submission' ) ) {
     $plugin->on_cf7_mail_sent( new Test_Form() );
     expect( !$GLOBALS['requests'], 'CF7 absent' );

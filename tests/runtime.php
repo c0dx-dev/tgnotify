@@ -127,6 +127,25 @@ submission();$plugin->on_cf7_mail_sent(new Test_Form());
 verify(count($requests)===4,'CF7 disabled');
 update_option('tgnotify_enable_cf7_notifications',true);
 $requests=[];
+// Regression: submitted data must not expand into a different field.
+update_option('tgnotify_cf7_template','{field_first}|{field_first}|{field_blank}');
+submission();
+WPCF7_Submission::$instance->data=['first'=>'{field_second}','second'=>'PRIVATE','blank'=>''];
+$plugin->on_cf7_mail_sent(new Test_Form());
+verify(count($requests)===2&&$requests[0]['body']['text']==='{field_second}|{field_second}|','actual CF7 handler does not disclose unselected field');
+$requests=[];
+$before=(int)$wpdb->get_var("SELECT COUNT(*) FROM $table");
+$invalid=static fn()=>['not a message'];
+add_filter('tgnotify_cf7_message',$invalid);
+submission();$plugin->on_cf7_mail_sent(new Test_Form());
+remove_filter('tgnotify_cf7_message',$invalid);
+verify(!$requests&&(int)$wpdb->get_var("SELECT COUNT(*) FROM $table")===$before,'invalid CF7 filter fails closed without fatal or admission');
+add_filter('tgnotify_final_message',$invalid);
+$r=call_private('send_message_to_configured_chats','Filter');
+remove_filter('tgnotify_final_message',$invalid);
+verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_message_filter'&&!$requests&&(int)$wpdb->get_var("SELECT COUNT(*) FROM $table")===$before,'invalid final filter fails closed before queue');
+verify(get_option('tgnotify_delivery_error_v1')['reason']==='filter','filter diagnostic category preserved');
+update_option('tgnotify_cf7_template','{form_title}|{field_name}|{field_choice}|{all_fields}');
 // Exercise WC routing through the facade with a status fixture; lifecycle is
 // separately tested with installed WooCommerce rather than emulated CRUD.
 $result=call_private('send_message_to_configured_chats','WC route',[
@@ -229,6 +248,13 @@ verify(counts()['count']===0,'authorized actual admin clear cancels queue');
 // Real Settings API sanitation, no stale legacy fallback on explicit removal.
 require_once ABSPATH . 'wp-admin/includes/template.php';
 $plugin->register_settings();
+update_option('tgnotify_cf7_enabled_forms',"7\n8");
+ob_start();$plugin->render_cf7_forms_field();$missing_form_markup=ob_get_clean();
+verify(!str_contains($missing_form_markup,'name="tgnotify_cf7_enabled_forms'),'inactive CF7 field omitted');
+update_option('tgnotify_cf7_enabled_forms',null);
+verify(get_option('tgnotify_cf7_enabled_forms')==="7\n8",'actual WP sanitization preserves absent selection');
+update_option('tgnotify_cf7_enabled_forms',['']);
+verify(get_option('tgnotify_cf7_enabled_forms')==='','actual WP explicit empty form selection clears whitelist');
 $explicit=[
     ['id'=>'202','label'=>'CF7','cf7'=>'1'],
     ['id'=>'303','label'=>'Disabled'],

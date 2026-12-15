@@ -26,13 +26,48 @@ trait C0DX_TGNotify_Formatter {
         return esc_url( $url );
     }
 
-    private function apply_filters_safely( string $tag, $value, ...$args ) {
+    /** Exact CF7 names take precedence; keep only unambiguous legacy aliases. */
+    private function format_cf7_message( string $template, string $title, array $fields, string $parse_mode ): string {
+        $map = [ '{form_title}' => $this->prepare_text_for_parse_mode( $title, $parse_mode ) ];
+        $lines = [];
+        $aliases = [];
+        $ambiguous = [];
+        foreach ( $fields as $name => $value ) {
+            if ( ! is_string( $name ) || '' === $name || str_starts_with( $name, '_' ) || ! is_string( $value ) ) {
+                continue;
+            }
+            $lines[] = $name . ': ' . $value;
+            $prepared = $this->prepare_text_for_parse_mode( $value, $parse_mode );
+            $map[ '{field_' . $name . '}' ] = $prepared;
+            $alias = sanitize_key( $name );
+            if ( '' !== $alias ) {
+                $key = '{field_' . $alias . '}';
+                if ( array_key_exists( $key, $aliases ) ) { $ambiguous[$key] = true; }
+                $aliases[$key] = $prepared;
+            }
+        }
+        foreach ( $aliases as $key => $value ) {
+            if ( ! isset( $ambiguous[$key] ) && ! array_key_exists( $key, $map ) ) {
+                $map[$key] = $value;
+            }
+        }
+        $map['{all_fields}'] = $this->prepare_text_for_parse_mode( implode( "\r\n", $lines ), $parse_mode );
+        // strtr(array) never rescans replacement text.
+        return strtr( $template, $map );
+    }
+
+    private function apply_filters_safely( string $tag, string $value, ...$args ): ?string {
         if ( ! has_filter( $tag ) ) {
             return $value;
         }
 
         try {
-            return apply_filters( $tag, $value, ...$args );
+            $filtered = apply_filters( $tag, $value, ...$args );
+            if ( ! is_string( $filtered ) ) {
+                $this->record_delivery_error( 'filter' );
+                return null;
+            }
+            return $filtered;
         } catch ( TypeError $e ) {
             $this->record_delivery_error( 'filter' );
         } catch ( Throwable $e ) {

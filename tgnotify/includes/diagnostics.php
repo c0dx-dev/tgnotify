@@ -19,7 +19,7 @@ trait C0DX_TGNotify_Diagnostics {
             'tgnotify_queue_invalid_message', 'tgnotify_queue_payload_limit' => 'message',
             'tgnotify_cron_unavailable', 'tgnotify_lifecycle_busy', 'scheduling' => 'scheduling',
             'tgnotify_send_failed', 'delivery' => 'delivery',
-            'filter' => 'filter',
+            'filter', 'tgnotify_message_filter' => 'filter',
             'metadata' => 'metadata',
             default => is_string( $code ) && str_starts_with( $code, 'tgnotify_schema_' ) ? 'schema' : 'database',
         };
