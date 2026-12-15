@@ -19,12 +19,15 @@ trait C0DX_TGNotify_Admin {
         }
 
         if ( is_array( $result ) && isset( $result['sent'] ) ) {
-            return sprintf(
+            $summary = sprintf(
                 /* translators: 1: success message, 2: number of destination chats */
                 __( '%1$s Доставлено в чатов: %2$d.', 'tgnotify' ),
                 $success_message,
                 (int) $result['sent']
             );
+            return ! empty( $result['schedule_warning'] )
+                ? $summary . ' ' . __( 'Background maintenance scheduling could not be confirmed.', 'tgnotify' )
+                : $summary;
         }
 
         return $success_message;

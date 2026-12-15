@@ -13,7 +13,7 @@ final class C0DX_TGNotify_Queue_Lifecycle {
         $legacy = get_transient( 'tgnotify_queue' );
         if ( false !== $legacy && [] !== $legacy ) {
             return new WP_Error( 'tgnotify_legacy_queue_pending',
-                __( 'Old TGNotify queue data remains. Finish or explicitly clear it before switching delivery.', 'tgnotify' ) );
+                __( 'Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery.', 'tgnotify' ) );
         }
         if ( get_transient( 'tgnotify_queue_lock' ) ) {
             return new WP_Error( 'tgnotify_legacy_queue_busy',

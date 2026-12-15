@@ -231,5 +231,54 @@ update_option('tgnotify_send_async',true);
 call_private('send_message_to_configured_chats','Clear me');
 admin_action('handle_clear_queue','tgnotify_clear_queue','tgnotify_clear_queue_nonce');
 verify(counts()['count']===0,'authorized actual admin clear cancels queue');
+
+// Real Settings API sanitation, no stale legacy fallback on explicit removal.
+require_once ABSPATH . 'wp-admin/includes/template.php';
+$plugin->register_settings();
+$explicit=[
+    ['id'=>'202','label'=>'CF7','cf7'=>'1'],
+    ['id'=>'303','label'=>'Disabled'],
+];
+update_option('tgnotify_chat_recipients',$explicit);
+$book=get_option('tgnotify_chat_recipients');
+verify($book===['version'=>1,'recipients'=>[
+    ['id'=>'202','label'=>'CF7','wc'=>false,'cf7'=>true],
+    ['id'=>'303','label'=>'Disabled','wc'=>false,'cf7'=>false],
+]],'actual Settings API saves canonical flags');
+verify(get_option('tgnotify_chat_ids')==='999','canonical save does not rewrite legacy list');
+ob_start();
+$plugin->render_chat_ids_field();
+$markup=ob_get_clean();
+verify(str_contains($markup,'tgnotify_chat_recipients[0][wc]')&&str_contains($markup,'tgnotify_chat_recipients[0][cf7]'),
+    'actual recipient form renders independent source controls');
+update_option('tgnotify_chat_recipients',[]);
+$requests=[];
+$r=call_private('send_message_to_configured_chats','Empty book');
+verify(is_wp_error($r)&&$r->get_error_code()==='tgnotify_queue_no_recipients'&&!$requests,'explicit empty saved book refuses legacy fallback');
+verify(get_option('tgnotify_chat_recipients')===['version'=>1,'recipients'=>[]],'empty book persists canonical envelope');
+update_option('tgnotify_chat_recipients',$explicit);
+$requests=[];
+$r=call_private('send_message_to_configured_chats','Retry warning',[],'cf7','test');
+verify(is_array($r)&&$r['queued'],'source-specific test queued for warning scenario');
+$responses=[['response'=>['code'=>500],'body'=>'{"ok":false}','headers'=>[]]];
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+$row=stored_job('cf7','test');
+verify(count($requests)===1&&str_starts_with($row['safe_result'],'retry:'),'one actual retryable failure recorded');
+$old=time()-601;
+$payload=json_decode($row['payload'],true);
+$payload['recipients'][0]['next_attempt_at']=1;
+$wpdb->update($table,['created_at'=>$old,'next_attempt_at'=>1,'safe_result'=>"retry:$old:$old:1",'payload'=>json_encode($payload)],['id'=>$row['id']]);
+verify(!counts()['repeated_failure_warning'],'old pending job with just one failure does not trigger warning');
+$responses=[['response'=>['code'=>500],'body'=>'{"ok":false}','headers'=>[]]];
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(count($requests)===2&&counts()['repeated_failure_warning'],'two actual failures separated by ten simulated minutes trigger warning');
+$row=stored_job('cf7','test');
+$payload=json_decode($row['payload'],true);
+$payload['recipients'][0]['next_attempt_at']=1;
+$wpdb->update($table,['next_attempt_at'=>1,'payload'=>json_encode($payload)],['id'=>$row['id']]);
+do_action(C0DX_TGNotify_Queue_Cron::HOOK);
+verify(count($requests)===3&&counts()['count']===0&&!counts()['repeated_failure_warning'],'confirmed recovery clears active failure warning');
+$problem=get_option('tgnotify_delivery_error_v1');
+verify(is_array($problem)&&isset($problem['reason'],$problem['at'])&&count($problem)===2,'bounded diagnostic option contains only category and timestamp');
 wp_clear_scheduled_hook(C0DX_TGNotify_Queue_Cron::HOOK);
 echo "Runtime checks passed: $checks\n";

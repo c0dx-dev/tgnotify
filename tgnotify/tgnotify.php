@@ -99,7 +99,11 @@ register_activation_hook( __FILE__, static function() {
     add_filter( 'cron_schedules', [ C0DX_TGNotify_Queue_Cron::class, 'schedules' ] );
     // A refused cutover does not prevent WordPress from activating the plugin.
     // The settings page and subsequent traffic expose/retry the scheduling failure.
-    C0DX_TGNotify_Queue_Lifecycle::prepare();
+    try {
+        C0DX_TGNotify_Queue_Lifecycle::prepare();
+    } catch ( Throwable $error ) {
+        // A later ordinary request retries preparation; do not break activation.
+    }
 } );
 
 add_action( 'plugins_loaded', function() {

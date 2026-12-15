@@ -25,9 +25,23 @@ trait C0DX_TGNotify_Diagnostics {
         };
         $this->current_delivery_error = [ 'reason' => $reason, 'at' => time() ];
         global $wpdb;
-        if ( isset( $wpdb ) && C0DX_TGNotify_Queue_Schema::transaction_boundary() ) {
-            // Bounded single option, no event history. A later unrelated success does not erase it.
-            update_option( $this->delivery_error_option, $this->current_delivery_error, false );
+        try {
+            if ( isset( $wpdb ) && C0DX_TGNotify_Queue_Schema::transaction_boundary() ) {
+                // Bounded single option, no event history. A later unrelated success does not erase it.
+                $saved = update_option( $this->delivery_error_option, $this->current_delivery_error, false );
+                if ( $saved || get_option( $this->delivery_error_option ) === $this->current_delivery_error ) { return; }
+            }
+        } catch ( Throwable $ignored ) {
+            // Do not turn failed diagnostics into a failed business operation.
+        }
+        // If persistence is unavailable, emit at most one fixed category per request
+        // to an explicitly enabled WordPress debug log. Never include SQL or data.
+        if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+            static $logged = false;
+            if ( ! $logged ) {
+                $logged = true;
+                error_log( 'TGNotify delivery: ' . $reason );
+            }
         }
     }
 
