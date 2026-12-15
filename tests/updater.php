@@ -31,4 +31,62 @@ ensure( C0DX_TGNotify_Updater::channel() === 'stable', 'stable default' );
 $updates = (object) [ 'response' => [ 'tgnotify/tgnotify.php' => (object) C0DX_TGNotify_Updater::select( [ $pre ], 'testing' ), 'other/plugin.php' => (object) [] ] ];
 $filtered = C0DX_TGNotify_Updater::filter_cached( $updates );
 ensure( ! isset( $filtered->response['tgnotify/tgnotify.php'] ) && isset( $filtered->response['other/plugin.php'] ), 'channel switch filters cached update' );
-echo "Updater selection checks passed.\n";
+
+// Mock only the WP APIs used by the updater. No network or live WordPress.
+class WP_Error {
+    public function __construct( public string $code, public string $message ) {}
+}
+function is_wp_error( $value ): bool { return $value instanceof WP_Error; }
+function __( $text, $domain ) { return $text; }
+$transients = []; $requests = 0; $http = []; $ttl = null;
+function get_site_transient( $key ) { global $transients; return $transients[$key] ?? false; }
+function set_site_transient( $key, $value, $expiration ) { global $transients, $ttl; $transients[$key] = $value; $ttl = $expiration; }
+function wp_safe_remote_get( $url, $args ) { global $requests, $http; ++$requests; return $http; }
+function wp_remote_retrieve_response_code( $response ) { return $response['code']; }
+function wp_remote_retrieve_body( $response ) { return $response['body']; }
+function download_url( $url, $timeout ) { global $download_contents; $path = tempnam( sys_get_temp_dir(), 'tgnotify-' ); file_put_contents( $path, $download_contents ); return $path; }
+$data = [ 'UpdateURI' => 'https://github.com/c0dx-dev/tgnotify', 'Version' => '2.3.0' ];
+$plugin = 'tgnotify/tgnotify.php';
+$http = [ 'code' => 200, 'body' => json_encode( $stable ) ];
+$result = C0DX_TGNotify_Updater::check( false, $data, $plugin );
+ensure( $result['version'] === '2.3.1' && $ttl === 86400 && $requests === 1, 'new update and 24h cache' );
+C0DX_TGNotify_Updater::check( false, $data, $plugin );
+ensure( $requests === 1, 'cache prevents repeat requests' );
+ensure( false === C0DX_TGNotify_Updater::check( false, array_merge( $data, [ 'Version' => '2.3.1' ] ), $plugin ), 'no same version update' );
+ensure( false === C0DX_TGNotify_Updater::check( false, array_merge( $data, [ 'Version' => '3.0.0' ] ), $plugin ), 'no downgrade' );
+foreach ( [ 404, 403, 429, 500 ] as $status ) {
+    $transients = []; $http = [ 'code' => $status, 'body' => '' ]; $before = $requests;
+    ensure( false === C0DX_TGNotify_Updater::check( false, $data, $plugin ), 'HTTP error' );
+    C0DX_TGNotify_Updater::check( false, $data, $plugin );
+    ensure( $requests === $before + 1, 'error cached' );
+}
+$transients = []; $http = new WP_Error( 'timeout', 'timeout' );
+ensure( false === C0DX_TGNotify_Updater::check( false, $data, $plugin ), 'transport error' );
+$transients = []; $bad = $stable; $bad['assets'][0]['label'] = 'wp=99.0;php=8.0';
+$http = [ 'code' => 200, 'body' => json_encode( $bad ) ];
+ensure( false === C0DX_TGNotify_Updater::check( false, $data, $plugin ), 'incompatible WP' );
+$download_contents = 'test ZIP bytes';
+$item = (object) array_merge( $result, [ 'new_version' => '2.3.1', 'tgnotify_digest' => hash( 'sha256', $download_contents ) ] );
+$transients['update_plugins'] = (object) [ 'response' => [ $plugin => $item ] ];
+$extra = [ 'plugin' => $plugin, 'action' => 'update' ];
+$verified = C0DX_TGNotify_Updater::download( false, $item->package, null, $extra );
+ensure( is_string( $verified ) && file_get_contents( $verified ) === $download_contents, 'matching digest' ); unlink( $verified );
+$download_contents = 'corrupt';
+ensure( is_wp_error( C0DX_TGNotify_Updater::download( false, $item->package, null, $extra ) ), 'reject corrupt download' );
+ensure( is_wp_error( C0DX_TGNotify_Updater::download( false, 'https://example.com/zip', null, $extra ) ), 'reject unexpected URL' );
+ensure( false === C0DX_TGNotify_Updater::download( false, 'https://example.com/zip', null, [ 'plugin' => 'other/plugin.php', 'action' => 'update' ] ), 'leave other downloads alone' );
+class Mock_Filesystem {
+    public string $header = "<?php\n * Plugin Name: c0dx: TGNotify\n * Version: 2.3.1\n * Requires at least: 6.8\n * Requires PHP: 8.0\n";
+    public function get_contents( $path ) { return $this->header; }
+    public function is_file( $path ) { return true; }
+}
+$wp_filesystem = new Mock_Filesystem();
+ensure( '/tmp/tgnotify/' === C0DX_TGNotify_Updater::validate_source( '/tmp/tgnotify/', '', null, $extra ), 'valid package source' );
+ensure( is_wp_error( C0DX_TGNotify_Updater::validate_source( '/tmp/wrong/', '', null, $extra ) ), 'wrong package root' );
+$wp_filesystem->header = str_replace( '2.3.1', '2.3.0', $wp_filesystem->header );
+ensure( is_wp_error( C0DX_TGNotify_Updater::validate_source( '/tmp/tgnotify/', '', null, $extra ) ), 'wrong version header' );
+define( 'TGNOTIFY_UPDATE_CHANNEL', 'testing' );
+ensure( C0DX_TGNotify_Updater::channel() === 'testing', 'testing opt-in' );
+ensure( false === C0DX_TGNotify_Updater::auto_update( true, (object) [ 'plugin' => $plugin ] ), 'testing manual only' );
+ensure( true === C0DX_TGNotify_Updater::auto_update( true, (object) [ 'plugin' => 'other/plugin.php' ] ), 'other plugin auto-update unchanged' );
+echo "Updater selection, cache, failure and package checks passed.\n";

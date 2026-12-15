@@ -14,6 +14,7 @@ final class C0DX_TGNotify_Updater {
         add_filter( 'update_plugins_github.com', [ self::class, 'check' ], 10, 4 );
         add_filter( 'site_transient_update_plugins', [ self::class, 'filter_cached' ] );
         add_filter( 'upgrader_pre_download', [ self::class, 'download' ], 10, 4 );
+        add_filter( 'upgrader_source_selection', [ self::class, 'validate_source' ], 10, 4 );
         add_filter( 'auto_update_plugin', [ self::class, 'auto_update' ], 10, 2 );
         add_filter( 'plugin_action_links_' . self::PLUGIN, [ self::class, 'action_link' ] );
         add_filter( 'network_admin_plugin_action_links_' . self::PLUGIN, [ self::class, 'action_link' ] );
@@ -165,6 +166,30 @@ final class C0DX_TGNotify_Updater {
             return new WP_Error( 'tgnotify_update_checksum', __( 'TGNotify update checksum does not match.', 'tgnotify' ) );
         }
         return $file;
+    }
+
+    /** Validate the unpacked package before WordPress replaces the installed files. */
+    public static function validate_source( $source, $remote_source, $upgrader, array $extra ) {
+        if ( self::PLUGIN !== ( $extra['plugin'] ?? null ) || 'update' !== ( $extra['action'] ?? null ) || is_wp_error( $source ) ) {
+            return $source;
+        }
+        global $wp_filesystem;
+        $updates = get_site_transient( 'update_plugins' );
+        $item = $updates->response[ self::PLUGIN ] ?? null;
+        $path = rtrim( $source, '/\\' ) . '/';
+        $header = $wp_filesystem->get_contents( $path . 'tgnotify.php' );
+        if ( 'tgnotify' !== basename( rtrim( $source, '/\\' ) ) || ! is_object( $item ) ||
+            ! is_string( $header ) || ! $wp_filesystem->is_file( $path . 'updater.php' ) ||
+            ! preg_match( '/^\s*\*\s*Plugin Name:\s*c0dx: TGNotify\s*$/m', $header ) ||
+            ! preg_match( '/^\s*\*\s*Version:\s*([^\r\n]+)$/m', $header, $version ) ||
+            trim( $version[1] ) !== ( $item->new_version ?? null ) ||
+            ! preg_match( '/^\s*\*\s*Requires at least:\s*([^\r\n]+)$/m', $header, $wp ) ||
+            trim( $wp[1] ) !== ( $item->requires ?? null ) ||
+            ! preg_match( '/^\s*\*\s*Requires PHP:\s*([^\r\n]+)$/m', $header, $php ) ||
+            trim( $php[1] ) !== ( $item->requires_php ?? null ) ) {
+            return new WP_Error( 'tgnotify_update_package', __( 'The TGNotify update package has an unexpected structure or version.', 'tgnotify' ) );
+        }
+        return $source;
     }
 
     public static function action_link( array $links ): array {
