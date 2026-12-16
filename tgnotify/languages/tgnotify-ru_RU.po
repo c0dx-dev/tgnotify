@@ -40,17 +40,26 @@ msgstr "ID личного чата обычно выглядит как 20001234
 msgid "Access denied."
 msgstr "Нет доступа"
 
+msgid "Active"
+msgstr "Активен"
+
 msgid "Add recipient"
 msgstr "Добавить получателя"
 
 msgid "Alex Smith"
 msgstr "Иван Иванов"
 
+msgid "All submitted fields"
+msgstr "Все переданные поля"
+
 msgid "Also notify about subsequent order status changes."
 msgstr "Уведомлять также о последующих изменениях статуса заказа."
 
 msgid "An old TGNotify queue worker may still be active."
 msgstr "Возможно, ещё работает обработчик старой очереди TGNotify."
+
+msgid "Assignments apply to enabled automatic notification sources."
+msgstr "Назначения применяются к включённым источникам автоматических уведомлений."
 
 msgid "Available placeholders"
 msgstr "Доступные плейсхолдеры"
@@ -76,8 +85,17 @@ msgstr "Шаблон для сообщений CF7"
 msgid "CF7 test sent."
 msgstr "Тестовая отправка CF7 выполнена."
 
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Cancel pending notifications? Requests already started cannot be recalled."
+msgstr "Отменить ожидающие уведомления? Уже начатые запросы отозвать нельзя."
+
 msgid "Cancellation requested for %d notifications. An HTTP request already started cannot be recalled."
 msgstr "Запрошена отмена уведомлений: %d. Уже начатый HTTP-запрос нельзя отозвать."
+
+msgid "Change of format does not convert saved custom templates."
+msgstr "Смена формата не преобразует сохранённые пользовательские шаблоны."
 
 msgid "Chat ID"
 msgstr "ID чата"
@@ -103,6 +121,12 @@ msgstr "Уведомления Contact Form 7"
 msgid "Convert to rows"
 msgstr "Преобразовать в строки"
 
+msgid "Copied."
+msgstr "Скопировано."
+
+msgid "Copy a placeholder by clicking it."
+msgstr "Нажмите на плейсхолдер, чтобы скопировать его."
+
 msgid "Copy token"
 msgstr "Скопировать токен"
 
@@ -115,8 +139,26 @@ msgstr "Не удалось проверить обновления. Прове�
 msgid "Could not copy the token. Show it and copy it manually."
 msgstr "Не удалось скопировать токен. Покажите его и скопируйте вручную."
 
+msgid "Could not copy. Copy manually."
+msgstr "Не удалось скопировать. Скопируйте вручную."
+
 msgid "Create a bot and obtain a token:"
 msgstr "Создать бота и получить токен:"
+
+msgid "Customer email"
+msgstr "Электронная почта покупателя"
+
+msgid "Customer name"
+msgstr "Имя покупателя"
+
+msgid "Customer phone"
+msgstr "Телефон покупателя"
+
+msgid "Delivery diagnostics"
+msgstr "Диагностика доставки"
+
+msgid "Delivery mode"
+msgstr "Режим отправки"
 
 msgid "Delivery queue is full or busy."
 msgstr "Очередь доставки заполнена или занята."
@@ -124,8 +166,17 @@ msgstr "Очередь доставки заполнена или занята."
 msgid "Delivery queue is nearing capacity."
 msgstr "Очередь доставки близка к заполнению."
 
+msgid "Delivery settings"
+msgstr "Параметры отправки"
+
+msgid "Delivery status"
+msgstr "Состояние доставки"
+
 msgid "Delivery was refused because the database transaction boundary was not safe."
 msgstr "Доставка отклонена из-за небезопасного состояния транзакции базы данных."
+
+msgid "Description"
+msgstr "Описание"
 
 msgid "Description (name, channel, etc.)"
 msgstr "Описание (имя, канал и прочее)"
@@ -133,8 +184,14 @@ msgstr "Описание (имя, канал и прочее)"
 msgid "Description and examples"
 msgstr "Описание и примеры"
 
+msgid "Details"
+msgstr "Подробная информация"
+
 msgid "Determines how messages are formatted in Telegram. HTML uses tags; MarkdownV2 uses special characters and escaping."
 msgstr "Определяет способ оформления сообщений в Telegram. HTML использует теги, MarkdownV2 — специальные символы и правила экранирования."
+
+msgid "Developed by c0dx"
+msgstr "Разработано c0dx"
 
 msgid "Enable Contact Form 7 notifications."
 msgstr "Включить отправку уведомлений из Contact Form 7."
@@ -147,6 +204,15 @@ msgstr "Вставьте ID через новую строку, запятую �
 
 msgid "Every minute"
 msgstr "Каждую минуту"
+
+msgid "Existing recipients are not replaced. New rows have both assignments. Save settings to apply."
+msgstr "Существующие получатели не заменяются. Новые строки получают оба назначения. Для применения сохраните настройки."
+
+msgid "Field by name"
+msgstr "Поле по имени"
+
+msgid "Form title"
+msgstr "Название формы"
 
 msgid "General settings"
 msgstr "Основные настройки"
@@ -166,11 +232,17 @@ msgstr "Здравствуйте! Хочу узнать про сроки дос
 msgid "Hide token"
 msgstr "Скрыть токен"
 
+msgid "How to obtain a chat ID?"
+msgstr "Как получить ID чата?"
+
 msgid "If no forms are selected, notifications are sent for all forms."
 msgstr "Если не выбрано ни одной формы, то уведомления отправляются по всем формам."
 
 msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
 msgstr "В MarkdownV2 перед специальными символами _ * [ ] ( ) ~ ` > # + - = | { } . ! необходимо ставить обратную косую черту. Саму обратную косую черту нужно экранировать второй."
+
+msgid "Inactive or not installed"
+msgstr "Не активен или не установлен"
 
 msgid "Installed version: %s"
 msgstr "Установленная версия: %s"
@@ -193,11 +265,20 @@ msgstr "Оставьте шаблон пустым, чтобы использо�
 msgid "Message formatting"
 msgstr "Форматирование сообщений"
 
+msgid "Message limit: 4096"
+msgstr "Лимит сообщения: 4096"
+
 msgid "Message queue:"
 msgstr "Очередь сообщений:"
 
+msgid "Message template"
+msgstr "Шаблон сообщения"
+
 msgid "Message templates"
 msgstr "Шаблоны сообщений"
+
+msgid "New status code"
+msgstr "Код нового статуса"
 
 msgid "Next cron event: %s"
 msgstr "Следующее cron-событие: %s"
@@ -207,6 +288,9 @@ msgstr "Ближайшая попытка отправки: %s"
 
 msgid "No WP-Cron event is scheduled for the queue."
 msgstr "Событие wp-cron для очереди не запланировано."
+
+msgid "No data"
+msgstr "Нет данных"
 
 msgid "No delivery attempt is scheduled."
 msgstr "Ближайшая попытка отправки не запланирована."
@@ -232,6 +316,9 @@ msgstr "Стабильный релиз не найден (GitHub HTTP 404)."
 msgid "No token to copy."
 msgstr "Нет токена для копирования."
 
+msgid "No unsaved changes"
+msgstr "Нет несохранённых изменений"
+
 msgid "Note:"
 msgstr "Внимание:"
 
@@ -243,6 +330,9 @@ msgstr "Сообщение добавлено в очередь отправки
 
 msgid "Notification recipients"
 msgstr "Получатели уведомлений"
+
+msgid "Notification sources"
+msgstr "Источники уведомлений"
 
 msgid "Notifications awaiting delivery: %d."
 msgstr "Ожидают отправки: %d."
@@ -256,11 +346,26 @@ msgstr "Самое раннее уведомление в очереди: %s"
 msgid "Only new status events are affected; accepted notifications remain in the queue."
 msgstr "Настройка влияет только на новые события изменения статуса; уже принятые уведомления остаются в очереди."
 
+msgid "Order ID"
+msgstr "ID заказа"
+
+msgid "Order items"
+msgstr "Товары заказа"
+
+msgid "Order link"
+msgstr "Ссылка на заказ"
+
 msgid "Order notification metadata could not be saved."
 msgstr "Не удалось сохранить метаданные уведомления о заказе."
 
+msgid "Order total"
+msgstr "Сумма заказа"
+
 msgid "Plugin updates"
 msgstr "Обновления плагина"
+
+msgid "Previous status code"
+msgstr "Код предыдущего статуса"
 
 msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
 msgstr "Готовы: %1$d; отложены: %2$d; обрабатываются: %3$d; отменяются: %4$d; просрочены: %5$d."
@@ -276,6 +381,12 @@ msgstr "Удалить этого получателя?"
 
 msgid "Repeated delivery failures have been observed over at least ten minutes."
 msgstr "Повторные ошибки доставки наблюдаются в течение как минимум десяти минут."
+
+msgid "Restore default template"
+msgstr "Восстановить шаблон"
+
+msgid "Restore the default template? Save settings to apply the change."
+msgstr "Восстановить стандартный шаблон? Для применения сохраните настройки."
 
 msgid "Save settings"
 msgstr "Сохранить настройки"
@@ -301,14 +412,23 @@ msgstr "Подставит пример данных заказа и отпра�
 msgid "Send test"
 msgstr "Отправить тест"
 
+msgid "Sends in the current request without automatic retries."
+msgstr "Отправка в текущем запросе без автоматических повторных попыток."
+
 msgid "Settings"
 msgstr "Настройки"
 
 msgid "Show token"
 msgstr "Показать токен"
 
+msgid "Source characters:"
+msgstr "Символов в исходнике:"
+
 msgid "Stable"
 msgstr "Стабильный"
+
+msgid "Synchronous sending"
+msgstr "Синхронная отправка"
 
 msgid "TGNotify"
 msgstr "TGNotify"
@@ -346,6 +466,12 @@ msgstr "Метаданные обновления TGNotify отсутствую�
 msgid "Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting."
 msgstr "Telegram допускает 4096 символов после форматирования. Сообщения сверх лимита отклоняются без обрезания или разделения."
 
+msgid "Telegram bot must have access to the chat. Start a private chat with the bot first."
+msgstr "Бот должен иметь доступ к чату. Для личного чата сначала начните общение с ботом."
+
+msgid "Telegram connection"
+msgstr "Подключение Telegram"
+
 msgid "Telegram delivery was not fully confirmed."
 msgstr "Доставка в Telegram подтверждена не полностью."
 
@@ -364,14 +490,17 @@ msgstr "Telegram отклонил слишком длинное сообщени
 msgid "Telegram refused an oversized message. Shorten the template or select fewer fields."
 msgstr "Telegram отклонил слишком длинное сообщение. Сократите шаблон или выберите меньше полей."
 
-msgid "Test actions"
-msgstr "Тестовые действия"
-
 msgid "Test form"
 msgstr "Тестовая форма"
 
 msgid "Test message"
 msgstr "Тестовое сообщение"
+
+msgid "Test message text"
+msgstr "Текст тестового сообщения"
+
+msgid "Test message uses saved settings and recipients."
+msgstr "Тестовое сообщение использует сохранённые настройки и получателей."
 
 msgid "Test order sent."
 msgstr "Тестовый заказ отправлен."
@@ -390,6 +519,9 @@ msgstr "Таблица доставки TGNotify недоступна или н�
 
 msgid "The TGNotify update package has an unexpected structure or version."
 msgstr "Неожиданная структура или версия установочного пакета TGNotify."
+
+msgid "The action uses saved settings. Continue and discard unsaved changes?"
+msgstr "Действие использует сохранённые настройки. Продолжить и отказаться от несохранённых изменений?"
 
 msgid "The description is used only in the administration area and is not sent to Telegram."
 msgstr "Произвольное имя используется только в админке и не передаётся в Telegram."
@@ -412,6 +544,9 @@ msgstr "Токен скопирован."
 msgid "Token from BotFather, for example 123456:ABC-DEF..."
 msgstr "Токен от BotFather, например 123456:ABC-DEF..."
 
+msgid "Unsaved changes"
+msgstr "Есть несохранённые изменения"
+
 msgid "Update available: %s."
 msgstr "Доступно обновление: %s."
 
@@ -421,11 +556,20 @@ msgstr "Канал обновлений: %s"
 msgid "Use placeholders that will be replaced with actual values."
 msgstr "Используйте плейсхолдеры, которые будут заменены реальными значениями."
 
+msgid "Uses WP-Cron, with possible delays and limited retries."
+msgstr "Используется WP-Cron, возможны задержки и ограниченные повторные попытки."
+
 msgid "Version %s requires a newer WordPress or PHP version."
 msgstr "Версия %s требует более новой версии WordPress или PHP."
 
+msgid "Waiting for delivery"
+msgstr "Ожидают отправки"
+
 msgid "WooCommerce notifications"
 msgstr "Уведомления WooCommerce"
+
+msgid "WooCommerce order and Contact Form 7 submission notifications in Telegram"
+msgstr "Уведомления о заказах WooCommerce и сообщениях Contact Form 7 в Telegram"
 
 msgid "WooCommerce order template"
 msgstr "Шаблон для заказов WooCommerce"

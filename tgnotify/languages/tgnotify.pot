@@ -40,16 +40,25 @@ msgstr ""
 msgid "Access denied."
 msgstr ""
 
+msgid "Active"
+msgstr ""
+
 msgid "Add recipient"
 msgstr ""
 
 msgid "Alex Smith"
 msgstr ""
 
+msgid "All submitted fields"
+msgstr ""
+
 msgid "Also notify about subsequent order status changes."
 msgstr ""
 
 msgid "An old TGNotify queue worker may still be active."
+msgstr ""
+
+msgid "Assignments apply to enabled automatic notification sources."
 msgstr ""
 
 msgid "Available placeholders"
@@ -76,7 +85,16 @@ msgstr ""
 msgid "CF7 test sent."
 msgstr ""
 
+msgid "Cancel"
+msgstr ""
+
+msgid "Cancel pending notifications? Requests already started cannot be recalled."
+msgstr ""
+
 msgid "Cancellation requested for %d notifications. An HTTP request already started cannot be recalled."
+msgstr ""
+
+msgid "Change of format does not convert saved custom templates."
 msgstr ""
 
 msgid "Chat ID"
@@ -103,6 +121,12 @@ msgstr ""
 msgid "Convert to rows"
 msgstr ""
 
+msgid "Copied."
+msgstr ""
+
+msgid "Copy a placeholder by clicking it."
+msgstr ""
+
 msgid "Copy token"
 msgstr ""
 
@@ -115,7 +139,25 @@ msgstr ""
 msgid "Could not copy the token. Show it and copy it manually."
 msgstr ""
 
+msgid "Could not copy. Copy manually."
+msgstr ""
+
 msgid "Create a bot and obtain a token:"
+msgstr ""
+
+msgid "Customer email"
+msgstr ""
+
+msgid "Customer name"
+msgstr ""
+
+msgid "Customer phone"
+msgstr ""
+
+msgid "Delivery diagnostics"
+msgstr ""
+
+msgid "Delivery mode"
 msgstr ""
 
 msgid "Delivery queue is full or busy."
@@ -124,7 +166,16 @@ msgstr ""
 msgid "Delivery queue is nearing capacity."
 msgstr ""
 
+msgid "Delivery settings"
+msgstr ""
+
+msgid "Delivery status"
+msgstr ""
+
 msgid "Delivery was refused because the database transaction boundary was not safe."
+msgstr ""
+
+msgid "Description"
 msgstr ""
 
 msgid "Description (name, channel, etc.)"
@@ -133,7 +184,13 @@ msgstr ""
 msgid "Description and examples"
 msgstr ""
 
+msgid "Details"
+msgstr ""
+
 msgid "Determines how messages are formatted in Telegram. HTML uses tags; MarkdownV2 uses special characters and escaping."
+msgstr ""
+
+msgid "Developed by c0dx"
 msgstr ""
 
 msgid "Enable Contact Form 7 notifications."
@@ -146,6 +203,15 @@ msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID 
 msgstr ""
 
 msgid "Every minute"
+msgstr ""
+
+msgid "Existing recipients are not replaced. New rows have both assignments. Save settings to apply."
+msgstr ""
+
+msgid "Field by name"
+msgstr ""
+
+msgid "Form title"
 msgstr ""
 
 msgid "General settings"
@@ -166,10 +232,16 @@ msgstr ""
 msgid "Hide token"
 msgstr ""
 
+msgid "How to obtain a chat ID?"
+msgstr ""
+
 msgid "If no forms are selected, notifications are sent for all forms."
 msgstr ""
 
 msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
+msgstr ""
+
+msgid "Inactive or not installed"
 msgstr ""
 
 msgid "Installed version: %s"
@@ -193,10 +265,19 @@ msgstr ""
 msgid "Message formatting"
 msgstr ""
 
+msgid "Message limit: 4096"
+msgstr ""
+
 msgid "Message queue:"
 msgstr ""
 
+msgid "Message template"
+msgstr ""
+
 msgid "Message templates"
+msgstr ""
+
+msgid "New status code"
 msgstr ""
 
 msgid "Next cron event: %s"
@@ -206,6 +287,9 @@ msgid "Next delivery attempt: %s"
 msgstr ""
 
 msgid "No WP-Cron event is scheduled for the queue."
+msgstr ""
+
+msgid "No data"
 msgstr ""
 
 msgid "No delivery attempt is scheduled."
@@ -232,6 +316,9 @@ msgstr ""
 msgid "No token to copy."
 msgstr ""
 
+msgid "No unsaved changes"
+msgstr ""
+
 msgid "Note:"
 msgstr ""
 
@@ -242,6 +329,9 @@ msgid "Notification added to the delivery queue."
 msgstr ""
 
 msgid "Notification recipients"
+msgstr ""
+
+msgid "Notification sources"
 msgstr ""
 
 msgid "Notifications awaiting delivery: %d."
@@ -256,10 +346,25 @@ msgstr ""
 msgid "Only new status events are affected; accepted notifications remain in the queue."
 msgstr ""
 
+msgid "Order ID"
+msgstr ""
+
+msgid "Order items"
+msgstr ""
+
+msgid "Order link"
+msgstr ""
+
 msgid "Order notification metadata could not be saved."
 msgstr ""
 
+msgid "Order total"
+msgstr ""
+
 msgid "Plugin updates"
+msgstr ""
+
+msgid "Previous status code"
 msgstr ""
 
 msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
@@ -275,6 +380,12 @@ msgid "Remove this recipient?"
 msgstr ""
 
 msgid "Repeated delivery failures have been observed over at least ten minutes."
+msgstr ""
+
+msgid "Restore default template"
+msgstr ""
+
+msgid "Restore the default template? Save settings to apply the change."
 msgstr ""
 
 msgid "Save settings"
@@ -301,13 +412,22 @@ msgstr ""
 msgid "Send test"
 msgstr ""
 
+msgid "Sends in the current request without automatic retries."
+msgstr ""
+
 msgid "Settings"
 msgstr ""
 
 msgid "Show token"
 msgstr ""
 
+msgid "Source characters:"
+msgstr ""
+
 msgid "Stable"
+msgstr ""
+
+msgid "Synchronous sending"
 msgstr ""
 
 msgid "TGNotify"
@@ -346,6 +466,12 @@ msgstr ""
 msgid "Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting."
 msgstr ""
 
+msgid "Telegram bot must have access to the chat. Start a private chat with the bot first."
+msgstr ""
+
+msgid "Telegram connection"
+msgstr ""
+
 msgid "Telegram delivery was not fully confirmed."
 msgstr ""
 
@@ -364,13 +490,16 @@ msgstr ""
 msgid "Telegram refused an oversized message. Shorten the template or select fewer fields."
 msgstr ""
 
-msgid "Test actions"
-msgstr ""
-
 msgid "Test form"
 msgstr ""
 
 msgid "Test message"
+msgstr ""
+
+msgid "Test message text"
+msgstr ""
+
+msgid "Test message uses saved settings and recipients."
 msgstr ""
 
 msgid "Test order sent."
@@ -389,6 +518,9 @@ msgid "The TGNotify delivery table is unavailable or incompatible."
 msgstr ""
 
 msgid "The TGNotify update package has an unexpected structure or version."
+msgstr ""
+
+msgid "The action uses saved settings. Continue and discard unsaved changes?"
 msgstr ""
 
 msgid "The description is used only in the administration area and is not sent to Telegram."
@@ -412,6 +544,9 @@ msgstr ""
 msgid "Token from BotFather, for example 123456:ABC-DEF..."
 msgstr ""
 
+msgid "Unsaved changes"
+msgstr ""
+
 msgid "Update available: %s."
 msgstr ""
 
@@ -421,10 +556,19 @@ msgstr ""
 msgid "Use placeholders that will be replaced with actual values."
 msgstr ""
 
+msgid "Uses WP-Cron, with possible delays and limited retries."
+msgstr ""
+
 msgid "Version %s requires a newer WordPress or PHP version."
 msgstr ""
 
+msgid "Waiting for delivery"
+msgstr ""
+
 msgid "WooCommerce notifications"
+msgstr ""
+
+msgid "WooCommerce order and Contact Form 7 submission notifications in Telegram"
 msgstr ""
 
 msgid "WooCommerce order template"
