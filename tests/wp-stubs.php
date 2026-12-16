@@ -52,6 +52,7 @@ function wp_unslash( $value ) { return stripslashes( $value ); }
 function register_setting( $group, $name, $args ) { $GLOBALS['settings'][$name] = [ $group, $args ]; }
 function add_settings_section( ...$args ) {}
 function add_settings_field( ...$args ) {}
+function add_settings_error( ...$args ) { $GLOBALS['settings_errors'][] = $args; }
 function get_option( $key, $default = false ) { return $GLOBALS['options'][$key] ?? $default; }
 function add_option( $key, $value, ...$args ) {
     if ( array_key_exists( $key, $GLOBALS['options'] ?? [] ) ) { return false; }

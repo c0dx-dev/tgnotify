@@ -49,6 +49,9 @@ msgstr "Добавить получателя"
 msgid "Alex Smith"
 msgstr "Иван Иванов"
 
+msgid "All forms (including future forms)"
+msgstr "Все формы (включая будущие)"
+
 msgid "All submitted fields"
 msgstr "Все переданные поля"
 
@@ -211,6 +214,9 @@ msgstr "Существующие получатели не заменяются.
 msgid "Field by name"
 msgstr "Поле по имени"
 
+msgid "Form for placeholders and test"
+msgstr "Форма для плейсхолдеров и теста"
+
 msgid "Form title"
 msgstr "Название формы"
 
@@ -234,9 +240,6 @@ msgstr "Скрыть токен"
 
 msgid "How to obtain a chat ID?"
 msgstr "Как получить ID чата?"
-
-msgid "If no forms are selected, notifications are sent for all forms."
-msgstr "Если не выбрано ни одной формы, то уведомления отправляются по всем формам."
 
 msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
 msgstr "В MarkdownV2 перед специальными символами _ * [ ] ( ) ~ ` > # + - = | { } . ! необходимо ставить обратную косую черту. Саму обратную косую черту нужно экранировать второй."
@@ -322,6 +325,9 @@ msgstr "На этом канале пока нет опубликованных 
 msgid "No stable release found (GitHub HTTP 404)."
 msgstr "Стабильный релиз не найден (GitHub HTTP 404)."
 
+msgid "No supported static fields found."
+msgstr "Поддерживаемые статические поля не найдены."
+
 msgid "No token to copy."
 msgstr "Нет токена для копирования."
 
@@ -354,6 +360,12 @@ msgstr "Самое раннее уведомление в очереди: %s"
 
 msgid "Only new status events are affected; accepted notifications remain in the queue."
 msgstr "Настройка влияет только на новые события изменения статуса; уже принятые уведомления остаются в очереди."
+
+msgid "Only selected forms"
+msgstr "Только выбранные формы"
+
+msgid "Only statically detected fields are shown. Dynamic fields, files and validation controls are not included."
+msgstr "Показаны только статически обнаруженные поля. Динамические поля, файлы и элементы проверки не включены."
 
 msgid "Order ID"
 msgstr "ID заказа"
@@ -403,11 +415,23 @@ msgstr "Восстановить шаблон"
 msgid "Restore the default template? Save settings to apply the change."
 msgstr "Восстановить стандартный шаблон? Для применения сохраните настройки."
 
+msgid "Sample option"
+msgstr "Тестовый вариант"
+
+msgid "Sample text"
+msgstr "Тестовый текст"
+
+msgid "Sample text\nSecond line"
+msgstr "Тестовый текст\nВторая строка"
+
 msgid "Save settings"
 msgstr "Сохранить настройки"
 
 msgid "Select CF7 forms for notifications"
 msgstr "Выберите формы CF7 для уведомлений"
+
+msgid "Select at least one CF7 form or explicitly choose all forms. The previous selection was kept."
+msgstr "Выберите хотя бы одну форму CF7 или явно укажите все формы. Предыдущий выбор сохранён."
 
 msgid "Send a test CF7 form"
 msgstr "Отправить тестовую форму CF7"
@@ -418,11 +442,11 @@ msgstr "Отправить тестовый заказ"
 msgid "Send in the background without waiting for Telegram in the current request."
 msgstr "Не блокировать выполнение запроса (отправка через фон)."
 
-msgid "Send sample form data using the current CF7 template."
-msgstr "Сгенерирует пример отправки формы и проверит текущий шаблон CF7."
-
 msgid "Send sample order data using the current template."
 msgstr "Подставит пример данных заказа и отправит сообщение по текущему шаблону."
+
+msgid "Send synthetic data for the chosen form using saved settings. No form submission or email is created."
+msgstr "Отправка тестовых данных выбранной формы с сохранёнными настройками. Заявка и письмо не создаются."
 
 msgid "Send test"
 msgstr "Отправить тест"
@@ -553,6 +577,9 @@ msgstr "Уведомление пустое или некорректное."
 msgid "The notification is invalid or exceeds the queue size limit."
 msgstr "Уведомление некорректно или превышает ограничение размера очереди."
 
+msgid "The selected CF7 form is no longer available. Reload the settings page."
+msgstr "Выбранная форма CF7 больше недоступна. Обновите страницу настроек."
+
 msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
 msgstr "Токен задан через константу TGNOTIFY_BOT_TOKEN и не выводится в интерфейсе."
 
@@ -561,6 +588,9 @@ msgstr "Токен скопирован."
 
 msgid "Token from BotFather, for example 123456:ABC-DEF..."
 msgstr "Токен от BotFather, например 123456:ABC-DEF..."
+
+msgid "Unavailable form"
+msgstr "Недоступная форма"
 
 msgid "Unsaved changes"
 msgstr "Есть несохранённые изменения"

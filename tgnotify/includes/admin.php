@@ -247,16 +247,19 @@ trait C0DX_TGNotify_Admin {
             $parse_mode = 'HTML';
         }
 
-        $fields = [
-            'name'    => $this->with_site_locale( static fn() => __( 'Alex Smith', 'tgnotify' ) ),
-            'email'   => 'test@example.com',
-            'phone'   => $this->with_site_locale( static fn() => __( '+1 202 555 0100', 'tgnotify' ) ),
-            'message' => $this->with_site_locale( static fn() => __( 'Hello! I would like to know the delivery time.', 'tgnotify' ) ),
-        ];
+        $requested = $_POST['tgnotify_cf7_test_form'] ?? null;
+        if ( is_string( $requested ) ) { $requested = wp_unslash( $requested ); }
+        $payload = $this->cf7_test_payload( $requested );
+        if ( is_wp_error( $payload ) ) {
+            $this->set_admin_notice( $payload->get_error_message(), 'error' );
+            wp_safe_redirect( $this->get_settings_page_url() );
+            exit;
+        }
+        $fields = $payload['fields'];
 
         $template = get_option( $this->option_prefix . 'cf7_template', '' );
         if ( ! is_string( $template ) || '' === $template ) { $template = $this->get_default_cf7_template( $parse_mode ); }
-        $message = $this->format_cf7_message( $template, $this->with_site_locale( static fn() => __( 'Test form', 'tgnotify' ) ), $fields, $parse_mode );
+        $message = $this->format_cf7_message( $template, $payload['title'], $fields, $parse_mode );
 
         $message = $this->apply_filters_safely( 'tgnotify_cf7_message', $message, null, $fields );
 

@@ -147,42 +147,60 @@ trait C0DX_TGNotify_Admin_Fields {
 
     public function render_cf7_forms_field() {
         $selected = $this->get_cf7_enabled_form_ids();
-
-        if ( ! post_type_exists( 'wpcf7_contact_form' ) ) {
+        if ( ! class_exists( 'WPCF7_ContactForm' ) || ! post_type_exists( 'wpcf7_contact_form' ) ) {
             echo '<p>' . esc_html__( 'Contact Form 7 is not installed or active.', 'tgnotify' ) . '</p>';
             return;
         }
-
-        $forms = get_posts( [
-            'post_type'      => 'wpcf7_contact_form',
-            'post_status'    => 'publish',
-            'posts_per_page' => -1,
-            'orderby'        => 'title',
-            'order'          => 'ASC',
-        ] );
-
+        $forms = $this->get_cf7_admin_forms();
         if ( empty( $forms ) ) {
             echo '<p>' . esc_html__( 'No forms available.', 'tgnotify' ) . '</p>';
             return;
         }
 
-        echo '<input type="hidden" name="' . esc_attr( $this->option_prefix . 'cf7_enabled_forms' ) . '[]" value="" />';
-
-        echo '<p>' . esc_html__( 'If no forms are selected, notifications are sent for all forms.', 'tgnotify' ) . '</p>';
-
+        $option = $this->option_prefix . 'cf7_enabled_forms';
+        $mode = $selected ? 'selected' : 'all';
+        printf( '<label class="tgnotify-cf7-form-choice"><input type="radio" name="%1$s[mode]" value="all" %2$s /> %3$s</label>',
+            esc_attr( $option ), checked( $mode, 'all', false ), esc_html__( 'All forms (including future forms)', 'tgnotify' ) );
+        printf( '<label class="tgnotify-cf7-form-choice"><input type="radio" name="%1$s[mode]" value="selected" %2$s /> %3$s</label>',
+            esc_attr( $option ), checked( $mode, 'selected', false ), esc_html__( 'Only selected forms', 'tgnotify' ) );
+        echo '<div id="tgnotify-cf7-form-choices">';
+        $available = [];
         foreach ( $forms as $form ) {
             $form_id = (int) $form->ID;
-            $form_title = get_the_title( $form_id );
-            $is_checked = in_array( $form_id, $selected, true );
-
-            printf(
-                '<label class="tgnotify-cf7-form-choice"><input type="checkbox" name="%1$s[]" value="%2$d" %3$s /> %4$s (ID: %2$d)</label>',
-                esc_attr( $this->option_prefix . 'cf7_enabled_forms' ),
-                $form_id,
-                checked( $is_checked, true, false ),
-                esc_html( $form_title )
-            );
+            $available[] = $form_id;
+            printf( '<label class="tgnotify-cf7-form-choice"><input type="checkbox" name="%1$s[ids][]" value="%2$d" %3$s /> %4$s (ID: %2$d)</label>',
+                esc_attr( $option ), $form_id, checked( in_array( $form_id, $selected, true ), true, false ), esc_html( get_the_title( $form_id ) ) );
         }
+        // Preserve previously selected IDs if a form was removed or unpublished.
+        foreach ( array_diff( $selected, $available ) as $form_id ) {
+            printf( '<label class="tgnotify-cf7-form-choice"><input type="checkbox" name="%1$s[ids][]" value="%2$d" checked /> %3$s (ID: %2$d)</label>',
+                esc_attr( $option ), $form_id, esc_html__( 'Unavailable form', 'tgnotify' ) );
+        }
+        echo '</div>';
+    }
+
+    private function render_cf7_field_picker(): void {
+        $forms = $this->get_cf7_admin_forms();
+        if ( ! $forms ) { return; }
+        echo '<p><label for="tgnotify-cf7-test-form">' . esc_html__( 'Form for placeholders and test', 'tgnotify' ) . '</label></p>';
+        echo '<select id="tgnotify-cf7-test-form" name="tgnotify_cf7_test_form" form="tgnotify-test-cf7">';
+        foreach ( $forms as $post ) {
+            printf( '<option value="%1$d">%2$s (ID: %1$d)</option>', (int) $post->ID, esc_html( get_the_title( $post->ID ) ) );
+        }
+        echo '</select>';
+        foreach ( $forms as $post ) {
+            $id = (int) $post->ID;
+            $fields = $this->get_cf7_form_fields( WPCF7_ContactForm::get_instance( $id ) );
+            printf( '<div data-tgnotify-cf7-tags="%1$d"><p><strong>%2$s</strong></p><div class="tgnotify-tags">', $id, esc_html( get_the_title( $id ) ) );
+            foreach ( $fields as $name => $type ) {
+                $tag = '{field_' . $name . '}';
+                printf( '<button type="button" class="button button-small tgnotify-copy-tag" data-tag="%1$s" title="%2$s"><code>%3$s</code></button>',
+                    esc_attr( $tag ), esc_attr( $type ), esc_html( $tag ) );
+            }
+            if ( ! $fields ) { echo '<p class="description">' . esc_html__( 'No supported static fields found.', 'tgnotify' ) . '</p>'; }
+            echo '</div></div>';
+        }
+        echo '<p class="description">' . esc_html__( 'Only statically detected fields are shown. Dynamic fields, files and validation controls are not included.', 'tgnotify' ) . '</p>';
     }
 
     public function render_templates_section_intro() {

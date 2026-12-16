@@ -157,6 +157,17 @@ expect( $plugin->sanitize_cf7_form_ids( [ '7', '8', '7', 'bad' ] ) === "7\n8", '
 $GLOBALS['options']['tgnotify_cf7_enabled_forms'] = "7\n8";
 expect( $plugin->sanitize_cf7_form_ids( null ) === "7\n8", 'missing form setting preserves selection' );
 expect( $plugin->sanitize_cf7_form_ids( [ '' ] ) === '', 'explicit empty form selection remains all forms' );
+expect( $plugin->sanitize_cf7_form_ids( [ 'mode' => 'all', 'ids' => ['7'] ] ) === '', 'explicit all overrides stale checkboxes' );
+expect( $plugin->sanitize_cf7_form_ids( [ 'mode' => 'selected', 'ids' => ['8','8','0','bad'] ] ) === '8', 'explicit selected canonical positive IDs' );
+$GLOBALS['settings_errors'] = [];
+expect( $plugin->sanitize_cf7_form_ids( [ 'mode' => 'selected' ] ) === "7\n8" &&
+    count( $GLOBALS['settings_errors'] ) === 1, 'empty selected mode preserves prior whitelist with error' );
+expect( $plugin->sanitize_cf7_form_ids( [ 'mode' => 'selected', 'ids' => ['0','bad',[]] ] ) === "7\n8", 'invalid IDs cannot turn whitelist into all' );
+expect( $plugin->sanitize_cf7_form_ids( [ 'mode' => ['all'], 'ids' => ['9'] ] ) === "7\n8", 'malformed mode preserves selection' );
+expect( $plugin->sanitize_cf7_form_ids( null ) === "7\n8", 'inactive/omitted forms preserve selection' );
+$cf7_sample = invoke( 'cf7_test_payload', null );
+expect( $cf7_sample['title'] === 'Test form' && $cf7_sample['fields']['email'] === 'test@example.com', 'generic synthetic fallback without form' );
+expect( is_wp_error( invoke( 'cf7_test_payload', ['invalid'] ) ) && is_wp_error( invoke( 'cf7_test_payload', '9999' ) ), 'invalid form requests fail without generic fallback' );
 expect( invoke( 'format_cf7_message', '{field_first}|{field_first}|{field_missing}', 'Form', [
     'first' => '{field_second}', 'second' => 'SECRET'
 ], 'HTML' ) === '{field_second}|{field_second}|{field_missing}', 'single pass preserves literal submitted placeholders' );

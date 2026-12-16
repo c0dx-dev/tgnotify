@@ -70,12 +70,17 @@ if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ] || [ "${TGNOTIFY_TEST_WC_TEMPLATES:-0}
     php tests/woocommerce-events.php
   fi
 fi
-if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ]; then
+if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ] || [ "${TGNOTIFY_TEST_CF7_SETTINGS:-0}" = "1" ]; then
   export TGNOTIFY_CF7_VERSION=6.1
   curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/contact-form-7.$TGNOTIFY_CF7_VERSION.zip" -o "$work/cf7.zip"
   unzip -q "$work/cf7.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
   php tests/cf7-install.php
   php tests/cf7-real.php setup
   php tests/cf7-real.php success
-  php tests/cf7-real.php disabled
+  if [ "${TGNOTIFY_TEST_CF7_SETTINGS:-0}" = "1" ]; then
+    php tests/cf7-real.php excluded
+    php tests/cf7-settings.php
+  else
+    php tests/cf7-real.php disabled
+  fi
 fi

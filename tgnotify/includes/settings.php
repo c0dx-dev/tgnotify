@@ -255,30 +255,39 @@ trait C0DX_TGNotify_Settings {
     }
 
     public function sanitize_cf7_form_ids( $value ): string {
-        // options.php supplies null for a registered field that was not rendered.
-        // The rendered field has an explicit empty sentinel for "all forms".
-        if ( null === $value ) {
-            $value = get_option( $this->option_prefix . 'cf7_enabled_forms', '' );
+        // Keep the existing persisted format: empty means all, otherwise newline-separated IDs.
+        // The new explicit form distinguishes an intentional "all" from a missing selection.
+        $previous = $this->normalize_cf7_form_ids( get_option( $this->option_prefix . 'cf7_enabled_forms', '' ) );
+        if ( null === $value ) { return $previous; }
+        if ( is_array( $value ) && ( array_key_exists( 'mode', $value ) || array_key_exists( 'ids', $value ) ) ) {
+            if ( 'all' === ( $value['mode'] ?? null ) ) { return ''; }
+            if ( 'selected' === ( $value['mode'] ?? null ) && is_array( $value['ids'] ?? null ) ) {
+                $selected = $this->normalize_cf7_form_ids( $value['ids'] );
+                if ( '' !== $selected ) { return $selected; }
+            }
+            add_settings_error( $this->option_prefix . 'cf7_enabled_forms', 'tgnotify_cf7_selection',
+                __( 'Select at least one CF7 form or explicitly choose all forms. The previous selection was kept.', 'tgnotify' ) );
+            return $previous;
         }
+        // Keep compatibility with existing string and numeric-list callers.
+        if ( ! is_string( $value ) && ! is_array( $value ) ) { return $previous; }
+        return $this->normalize_cf7_form_ids( $value );
+    }
+
+    private function normalize_cf7_form_ids( $value ): string {
         if ( is_array( $value ) ) {
             $value = implode( "\n", array_map( 'strval', array_filter( $value, 'is_scalar' ) ) );
         }
-
-        if ( ! is_string( $value ) ) {
-            return '';
+        if ( ! is_string( $value ) ) { return ''; }
+        $parts = preg_split( '/[\r\n,;]+/', $value ) ?: [];
+        $ids = [];
+        foreach ( $parts as $part ) {
+            $part = trim( $part );
+            if ( ! preg_match( '/^[0-9]+$/D', $part ) ) { continue; }
+            $canonical = ltrim( $part, '0' );
+            $id = (int) $canonical;
+            if ( $id > 0 && (string) $id === $canonical ) { $ids[$id] = $id; }
         }
-
-        $ids = preg_split( '/[\r\n,;]+/', $value );
-        $ids = is_array( $ids ) ? array_map( 'trim', $ids ) : [];
-        $ids = array_filter( $ids, static function( $item ) {
-            return preg_match( '/^[0-9]+$/', $item );
-        } );
-
-        if ( empty( $ids ) ) {
-            return '';
-        }
-
-        $ids = array_unique( $ids );
         return implode( "\n", $ids );
     }
 
@@ -419,11 +428,7 @@ trait C0DX_TGNotify_Settings {
     private function get_cf7_enabled_form_ids(): array {
         $raw = get_option( $this->option_prefix . 'cf7_enabled_forms', '' );
 
-        if ( is_array( $raw ) ) {
-            $raw = implode( "\n", array_map( 'strval', $raw ) );
-        }
-
-        $normalized = $this->sanitize_cf7_form_ids( $raw );
+        $normalized = $this->normalize_cf7_form_ids( $raw );
         if ( '' === $normalized ) {
             return [];
         }

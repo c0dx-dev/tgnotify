@@ -49,6 +49,9 @@ msgstr ""
 msgid "Alex Smith"
 msgstr ""
 
+msgid "All forms (including future forms)"
+msgstr ""
+
 msgid "All submitted fields"
 msgstr ""
 
@@ -211,6 +214,9 @@ msgstr ""
 msgid "Field by name"
 msgstr ""
 
+msgid "Form for placeholders and test"
+msgstr ""
+
 msgid "Form title"
 msgstr ""
 
@@ -233,9 +239,6 @@ msgid "Hide token"
 msgstr ""
 
 msgid "How to obtain a chat ID?"
-msgstr ""
-
-msgid "If no forms are selected, notifications are sent for all forms."
 msgstr ""
 
 msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
@@ -322,6 +325,9 @@ msgstr ""
 msgid "No stable release found (GitHub HTTP 404)."
 msgstr ""
 
+msgid "No supported static fields found."
+msgstr ""
+
 msgid "No token to copy."
 msgstr ""
 
@@ -353,6 +359,12 @@ msgid "Oldest queued notification: %s"
 msgstr ""
 
 msgid "Only new status events are affected; accepted notifications remain in the queue."
+msgstr ""
+
+msgid "Only selected forms"
+msgstr ""
+
+msgid "Only statically detected fields are shown. Dynamic fields, files and validation controls are not included."
 msgstr ""
 
 msgid "Order ID"
@@ -403,10 +415,22 @@ msgstr ""
 msgid "Restore the default template? Save settings to apply the change."
 msgstr ""
 
+msgid "Sample option"
+msgstr ""
+
+msgid "Sample text"
+msgstr ""
+
+msgid "Sample text\nSecond line"
+msgstr ""
+
 msgid "Save settings"
 msgstr ""
 
 msgid "Select CF7 forms for notifications"
+msgstr ""
+
+msgid "Select at least one CF7 form or explicitly choose all forms. The previous selection was kept."
 msgstr ""
 
 msgid "Send a test CF7 form"
@@ -418,10 +442,10 @@ msgstr ""
 msgid "Send in the background without waiting for Telegram in the current request."
 msgstr ""
 
-msgid "Send sample form data using the current CF7 template."
+msgid "Send sample order data using the current template."
 msgstr ""
 
-msgid "Send sample order data using the current template."
+msgid "Send synthetic data for the chosen form using saved settings. No form submission or email is created."
 msgstr ""
 
 msgid "Send test"
@@ -553,6 +577,9 @@ msgstr ""
 msgid "The notification is invalid or exceeds the queue size limit."
 msgstr ""
 
+msgid "The selected CF7 form is no longer available. Reload the settings page."
+msgstr ""
+
 msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
 msgstr ""
 
@@ -560,6 +587,9 @@ msgid "Token copied."
 msgstr ""
 
 msgid "Token from BotFather, for example 123456:ABC-DEF..."
+msgstr ""
+
+msgid "Unavailable form"
 msgstr ""
 
 msgid "Unsaved changes"

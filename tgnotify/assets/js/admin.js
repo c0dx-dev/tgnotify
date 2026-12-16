@@ -116,6 +116,24 @@
         } );
         updateEditorLabels();
 
+        var $cf7Mode = $settings.find( 'input[name="tgnotify_cf7_enabled_forms[mode]"]' );
+        function updateCf7Selection() {
+            var selected = $cf7Mode.filter( ':checked' ).val() === 'selected';
+            $( '#tgnotify-cf7-form-choices' ).prop( 'hidden', ! selected );
+        }
+        $cf7Mode.on( 'change', updateCf7Selection );
+        if ( $cf7Mode.length ) { updateCf7Selection(); }
+
+        var $cf7Form = $( '#tgnotify-cf7-test-form' );
+        function updateCf7Tags() {
+            var id = $cf7Form.val();
+            $( '[data-tgnotify-cf7-tags]' ).each( function() {
+                this.hidden = this.dataset.tgnotifyCf7Tags !== id;
+            } );
+        }
+        $cf7Form.on( 'change', updateCf7Tags );
+        if ( $cf7Form.length ) { updateCf7Tags(); }
+
         var $token = $( '#tgnotify-bot-token' );
         var $tokenToggle = $( '#tgnotify-token-toggle' );
         var $tokenCopy = $( '#tgnotify-token-copy' );

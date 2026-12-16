@@ -33,6 +33,8 @@
 .tgnotify-admin #tgnotify-chat-ids-feedback { display: none; margin: 8px 0 0; }
 .tgnotify-admin .tgnotify-invalid { border-color: #d63638; }
 .tgnotify-admin .tgnotify-cf7-form-choice { display: block; margin-bottom: 6px; }
+.tgnotify-admin #tgnotify-cf7-form-choices { margin-inline-start: 20px; }
+.tgnotify-admin #tgnotify-cf7-test-form { max-width: 100%; }
 .tgnotify-settings-grid > div, .tgnotify-editor-grid > * { min-width: 0; }
 .tgnotify-editor-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--tgnotify-gap); margin-top: 12px; }
 .tgnotify-editor-grid textarea { width: 100%; margin-top: 8px; resize: vertical; }
