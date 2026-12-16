@@ -122,35 +122,27 @@ trait C0DX_TGNotify_Admin_Fields {
         );
     }
 
-    public function render_enable_wc_field() {
-        $value = (bool) get_option( $this->option_prefix . 'enable_wc_notifications', true );
+    private function render_event_source( string $key, string $label ): void {
+        $name = $this->option_prefix . 'event_sources_v1[' . $key . ']';
         printf(
-            '<label class="tgnotify-choice"><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
-            esc_attr( $this->option_prefix . 'enable_wc_notifications' ),
-            checked( $value, true, false ),
-            esc_html__( 'Enable WooCommerce order notifications.', 'tgnotify' )
+            '<input type="hidden" name="%1$s" value="0" /><label class="tgnotify-choice"><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
+            esc_attr( $name ),
+            checked( $this->get_event_sources()[$key], true, false ),
+            esc_html( $label )
         );
     }
 
+    public function render_enable_wc_field() {
+        $this->render_event_source( 'wc_new', __( 'New orders', 'tgnotify' ) );
+    }
+
     public function render_enable_wc_status_field() {
-        $value = (bool) get_option( $this->option_prefix . 'enable_wc_status_notifications', false );
-        printf(
-            '<label class="tgnotify-choice"><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
-            esc_attr( $this->option_prefix . 'enable_wc_status_notifications' ),
-            checked( $value, true, false ),
-            esc_html__( 'Also notify about subsequent order status changes.', 'tgnotify' )
-        );
+        $this->render_event_source( 'wc_status', __( 'Subsequent order status changes', 'tgnotify' ) );
         echo '<p class="description">' . esc_html__( 'Only new status events are affected; accepted notifications remain in the queue.', 'tgnotify' ) . '</p>';
     }
 
     public function render_enable_cf7_field() {
-        $value = (bool) get_option( $this->option_prefix . 'enable_cf7_notifications', true );
-        printf(
-            '<label class="tgnotify-choice"><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
-            esc_attr( $this->option_prefix . 'enable_cf7_notifications' ),
-            checked( $value, true, false ),
-            esc_html__( 'Enable Contact Form 7 notifications.', 'tgnotify' )
-        );
+        $this->render_event_source( 'cf7', __( 'Enable Contact Form 7 notifications.', 'tgnotify' ) );
     }
 
     public function render_cf7_forms_field() {

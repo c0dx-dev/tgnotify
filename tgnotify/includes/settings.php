@@ -33,22 +33,9 @@ trait C0DX_TGNotify_Settings {
             'default'           => false,
         ] );
 
-        register_setting( $this->settings_group, $this->option_prefix . 'enable_wc_notifications', [
-            'type'              => 'boolean',
-            'sanitize_callback' => [ $this, 'sanitize_checkbox' ],
-            'default'           => true,
-        ] );
-
-        register_setting( $this->settings_group, $this->option_prefix . 'enable_wc_status_notifications', [
-            'type'              => 'boolean',
-            'sanitize_callback' => [ $this, 'sanitize_checkbox' ],
-            'default'           => false,
-        ] );
-
-        register_setting( $this->settings_group, $this->option_prefix . 'enable_cf7_notifications', [
-            'type'              => 'boolean',
-            'sanitize_callback' => [ $this, 'sanitize_checkbox' ],
-            'default'           => true,
+        register_setting( $this->settings_group, $this->option_prefix . 'event_sources_v1', [
+            'type'              => 'array',
+            'sanitize_callback' => [ $this, 'sanitize_event_sources' ],
         ] );
 
         register_setting( $this->settings_group, $this->option_prefix . 'cf7_enabled_forms', [
@@ -349,14 +336,84 @@ trait C0DX_TGNotify_Settings {
         return $opts;
     }
 
-    private function is_wc_notifications_enabled(): bool {
-        $value = get_option( $this->option_prefix . 'enable_wc_notifications', true );
-        return (bool) $value;
+    /**
+     * The old WooCommerce master switch gated both event types. Migrate its
+     * effective behavior, not the raw status checkbox. Store all three sources
+     * together so there is no intermediate configuration with widened delivery.
+     */
+    private static function initial_event_sources(): array {
+        $legacy = false;
+        foreach ( [
+            'enable_wc_notifications', 'enable_wc_status_notifications', 'enable_cf7_notifications',
+            'bot_token', 'chat_ids', 'chat_recipients', 'parse_mode', 'send_async',
+            'order_template', 'cf7_template', 'cf7_enabled_forms', 'queue_schema_version',
+        ] as $key ) {
+            if ( null !== get_option( 'tgnotify_' . $key, null ) ) {
+                $legacy = true;
+                break;
+            }
+        }
+        // On ordinary upgrades the plugin may already be active without saved
+        // settings. During clean activation WP has not added it to this list yet.
+        $legacy = $legacy || in_array( plugin_basename( dirname( __DIR__ ) . '/tgnotify.php' ),
+            (array) get_option( 'active_plugins', [] ), true );
+        if ( ! $legacy ) {
+            return [ 'wc_new' => false, 'wc_status' => false, 'cf7' => false ];
+        }
+        $wc = (bool) get_option( 'tgnotify_enable_wc_notifications', true );
+        return [
+            'wc_new'    => $wc,
+            'wc_status' => $wc && (bool) get_option( 'tgnotify_enable_wc_status_notifications', false ),
+            'cf7'       => (bool) get_option( 'tgnotify_enable_cf7_notifications', true ),
+        ];
+    }
+
+    public static function initialize_event_sources(): void {
+        if ( null === get_option( 'tgnotify_event_sources_v1', null ) ) {
+            // Call before queue initialization, which creates a legacy-evidence
+            // option even on a clean site. Never overwrite saved independent switches.
+            add_option( 'tgnotify_event_sources_v1', self::initial_event_sources(), '', false );
+        }
+    }
+
+    private function get_event_sources(): array {
+        $value = get_option( $this->option_prefix . 'event_sources_v1', null );
+        if ( null === $value ) {
+            return self::initial_event_sources();
+        }
+        // An invalid persisted configuration must not enable an event.
+        $sources = [ 'wc_new' => false, 'wc_status' => false, 'cf7' => false ];
+        if ( is_array( $value ) ) {
+            foreach ( $sources as $key => $unused ) {
+                $sources[$key] = in_array( $value[$key] ?? null, [ true, 1, '1' ], true );
+            }
+        }
+        return $sources;
+    }
+
+    public function sanitize_event_sources( $value ): array {
+        // Hidden zero fields make all three switches explicit even without JS.
+        // Missing/malformed submissions are not an instruction to enable/disable.
+        if ( ! is_array( $value ) ) {
+            return $this->get_event_sources();
+        }
+        $sources = [];
+        foreach ( [ 'wc_new', 'wc_status', 'cf7' ] as $key ) {
+            if ( ! array_key_exists( $key, $value ) ||
+                ! in_array( $value[$key], [ true, false, 1, 0, '1', '0' ], true ) ) {
+                return $this->get_event_sources();
+            }
+            $sources[$key] = in_array( $value[$key], [ true, 1, '1' ], true );
+        }
+        return $sources;
+    }
+
+    private function is_wc_new_notifications_enabled(): bool {
+        return $this->get_event_sources()['wc_new'];
     }
 
     private function is_cf7_notifications_enabled(): bool {
-        $value = get_option( $this->option_prefix . 'enable_cf7_notifications', true );
-        return (bool) $value;
+        return $this->get_event_sources()['cf7'];
     }
 
     private function get_cf7_enabled_form_ids(): array {

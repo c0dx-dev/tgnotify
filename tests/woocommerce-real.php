@@ -26,8 +26,10 @@ update_option('tgnotify_chat_recipients',C0DX_TGNotify_Recipient_Routing::saved_
     ['id'=>'202','label'=>'Both','wc'=>true,'cf7'=>true],
     ['id'=>'303','label'=>'CF7','wc'=>false,'cf7'=>true],
 ]));
-update_option('tgnotify_enable_wc_notifications',true);
-delete_option('tgnotify_enable_wc_status_notifications');
+function wc_sources(bool $new,bool $status): void{
+    update_option('tgnotify_event_sources_v1',['wc_new'=>$new,'wc_status'=>$status,'cf7'=>false]);
+}
+wc_sources(true,false);
 update_option('tgnotify_send_async',false);
 update_option('tgnotify_parse_mode','HTML');
 update_option('tgnotify_order_template','{order_id}|{from_status}|{to_status}|{customer_name}|{items}|{total}|{email}');
@@ -87,7 +89,7 @@ verify(order_meta($id,'_tgnotify_new_event')&&order_meta($id,'_tgnotify_sent'),'
 verify(job_count('new')===1&&job_count('status')===0,'new event exactly one');
 $o->save();$o->update_status('processing');$o->update_status('on-hold');
 verify(count($requests)===2&&job_count('status')===0,'status notifications off by default; plain save silent');
-update_option('tgnotify_enable_wc_status_notifications',true);
+wc_sources(true,true);
 $o->update_status('processing');$o->update_status('on-hold');$o->update_status('processing');
 verify(job_count('status')===3&&count($requests)===8,'each persisted transition including repeated target has separate event');
 verify(str_contains($requests[2]['text'],'|on-hold|processing|')&&str_contains($requests[6]['text'],'|on-hold|processing|'),'same status pair in different saves is not permanently deduplicated');
@@ -113,15 +115,16 @@ $before=job_count();
 $refund=new WC_Order_Refund();
 $refund->set_parent_id($id);$refund->set_amount(1);$refund->save();
 verify(job_count()===$before,'refund object is not new order');
-update_option('tgnotify_enable_wc_notifications',false);
+wc_sources(false,false);
 $disabled=make_order($product);
 $disabled->update_status('processing');
-verify(job_count()===$before,'disabled WC integration silent');
-update_option('tgnotify_enable_wc_notifications',true);
+verify(job_count()===$before,'both WC sources disabled');
+wc_sources(false,true);
 $disabled->save();
-verify(job_count()===$before,'enabling integration does not backfill old order');
+verify(job_count()===$before,'enabling status does not backfill old order');
 $disabled->update_status('on-hold');
-verify(job_count()===$before+1,'existing order status works without new-order marker');
+verify(job_count()===$before+1,'status-only delivery works without new-order marker');
+wc_sources(true,true);
 // Legacy marker respected; legacy skip flags must not suppress a real status.
 $disabled->update_meta_data('_tgnotify_sent',1);
 $disabled->update_meta_data('_tgnotify_skip_once_status','processing');
@@ -152,7 +155,7 @@ $plugin->process_message_queue();
 verify(array_column($requests,'chat_id')===['101','202','202']&&order_meta($aid,'_tgnotify_sent'),'async retry only outstanding recipient then delivered marker');
 verify(new_row($aid)['payload']===null,'completed new order payload scrubbed');
 $async->update_status('processing');
-update_option('tgnotify_enable_wc_status_notifications',false);
+wc_sources(true,false);
 $async->update_status('on-hold');
 verify(job_count()===$before+2,'status option off prevents future admissions only');
 $plugin->process_message_queue();
@@ -243,7 +246,7 @@ verify(str_contains($requests[0]['text'],'2 × Sample Product')&&str_contains($r
 
 // Stale instances and nested saves are real CRUD operations. Run after the
 // checkout fixtures so their state and counts remain independently testable.
-update_option('tgnotify_enable_wc_status_notifications',true);
+wc_sources(true,true);
 update_option('tgnotify_send_async',false);
 $requests=[];
 $race=make_order($product);
@@ -297,7 +300,7 @@ update_option('tgnotify_chat_recipients',$book);
 
 // Format regression on real WooCommerce, both data stores.
 update_option('tgnotify_send_async',false);
-update_option('tgnotify_enable_wc_status_notifications',false);
+wc_sources(true,false);
 update_option('tgnotify_order_template','');
 update_option('tgnotify_parse_mode','MarkdownV2');
 $requests=[];

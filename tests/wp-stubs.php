@@ -52,6 +52,11 @@ function register_setting( $group, $name, $args ) { $GLOBALS['settings'][$name] 
 function add_settings_section( ...$args ) {}
 function add_settings_field( ...$args ) {}
 function get_option( $key, $default = false ) { return $GLOBALS['options'][$key] ?? $default; }
+function add_option( $key, $value, ...$args ) {
+    if ( array_key_exists( $key, $GLOBALS['options'] ?? [] ) ) { return false; }
+    $GLOBALS['options'][$key] = $value;
+    return true;
+}
 function update_option( $key, $value, ...$args ) { $GLOBALS['options'][$key] = $value; return true; }
 function delete_option( $key ) { unset( $GLOBALS['options'][$key] ); return true; }
 function get_transient( $key ) { return $GLOBALS['transients'][$key] ?? false; }

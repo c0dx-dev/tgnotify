@@ -19,8 +19,7 @@ trait C0DX_TGNotify_WooCommerce {
     }
 
     private function wc_status_notifications_enabled(): bool {
-        return $this->is_wc_notifications_enabled() &&
-            (bool) get_option( $this->option_prefix . 'enable_wc_status_notifications', false );
+        return $this->get_event_sources()['wc_status'];
     }
 
     /**
@@ -101,9 +100,12 @@ trait C0DX_TGNotify_WooCommerce {
                 return;
             }
             if ( isset( $this->wc_rest_new_ids[$id] ) ) { return; }
-            if ( ! $this->is_wc_notifications_enabled() ) { return; }
             if ( $frame['new'] ) {
-                $this->submit_wc_event( $order, null, $to, null );
+                if ( $this->is_wc_new_notifications_enabled() ) {
+                    $this->submit_wc_event( $order, null, $to, null );
+                }
+                // Creation (including checkout-draft exit) never becomes a
+                // status event just because new-order notifications are off.
                 return;
             }
             // Only a completed CRUD save with a real transition is authoritative.
@@ -133,7 +135,7 @@ trait C0DX_TGNotify_WooCommerce {
         unset( $this->wc_rest_new_ids[$id] );
         try {
             $to = (string) $order->get_status( 'edit' );
-            if ( $this->is_wc_notifications_enabled() && $this->is_regular_order_status( $to ) ) {
+            if ( $this->is_wc_new_notifications_enabled() && $this->is_regular_order_status( $to ) ) {
                 $this->submit_wc_event( $order, null, $to, null );
             }
         } catch ( Throwable $error ) {

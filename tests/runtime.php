@@ -72,8 +72,7 @@ update_option('tgnotify_chat_recipients',[
     ['id'=>'303','label'=>'Both','wc'=>true,'cf7'=>true],
 ]);
 update_option('tgnotify_chat_ids','999');
-update_option('tgnotify_enable_wc_notifications',true);
-update_option('tgnotify_enable_cf7_notifications',true);
+update_option('tgnotify_event_sources_v1',['wc_new'=>true,'wc_status'=>false,'cf7'=>true]);
 update_option('tgnotify_cf7_enabled_forms','');
 update_option('tgnotify_send_async',false);
 update_option('tgnotify_parse_mode','HTML');
@@ -158,10 +157,10 @@ update_option('tgnotify_cf7_enabled_forms','8');
 submission();$plugin->on_cf7_mail_sent(new Test_Form());
 verify(count($requests)===4,'unselected form ignored');
 update_option('tgnotify_cf7_enabled_forms','7');
-update_option('tgnotify_enable_cf7_notifications',false);
+update_option('tgnotify_event_sources_v1',['wc_new'=>true,'wc_status'=>false,'cf7'=>false]);
 submission();$plugin->on_cf7_mail_sent(new Test_Form());
 verify(count($requests)===4,'CF7 disabled');
-update_option('tgnotify_enable_cf7_notifications',true);
+update_option('tgnotify_event_sources_v1',['wc_new'=>true,'wc_status'=>false,'cf7'=>true]);
 $requests=[];
 // Regression: submitted data must not expand into a different field.
 update_option('tgnotify_cf7_template','{field_first}|{field_first}|{field_blank}');

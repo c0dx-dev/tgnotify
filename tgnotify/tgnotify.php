@@ -66,6 +66,7 @@ class C0DX_TGNotify {
     private string $about_file_path;
 
     public function __construct() {
+        self::initialize_event_sources();
         $this->about_file_path = trailingslashit( plugin_dir_path( __FILE__ ) ) . 'about.html';
 
         add_action( 'init', [ $this, 'load_textdomain' ] );
@@ -100,6 +101,7 @@ class C0DX_TGNotify {
 }
 
 register_activation_hook( __FILE__, static function() {
+    C0DX_TGNotify::initialize_event_sources();
     add_filter( 'cron_schedules', [ C0DX_TGNotify_Queue_Cron::class, 'schedules' ] );
     // A refused cutover does not prevent WordPress from activating the plugin.
     // The settings page and subsequent traffic expose/retry the scheduling failure.

@@ -104,7 +104,7 @@ $plugin->register_settings();
 expect( $GLOBALS['settings'] === [], 'settings capability' );
 $GLOBALS['allowed'] = true;
 $plugin->register_settings();
-foreach ( [ 'bot_token', 'chat_recipients', 'parse_mode', 'send_async', 'enable_wc_notifications', 'enable_wc_status_notifications', 'enable_cf7_notifications', 'cf7_enabled_forms', 'order_template', 'cf7_template' ] as $name ) {
+foreach ( [ 'bot_token', 'chat_recipients', 'parse_mode', 'send_async', 'event_sources_v1', 'cf7_enabled_forms', 'order_template', 'cf7_template' ] as $name ) {
     expect( ($GLOBALS['settings']['tgnotify_' . $name][0] ?? '') === 'tgnotify_settings', 'registered option ' . $name );
 }
 expect( $plugin->sanitize_bot_token( '__TGNOTIFY_KEEP_EXISTING__' ) === 'TEST:FAKE', 'keep existing token' );
