@@ -78,7 +78,12 @@ try {
     verify( wp_script_is( 'tgnotify-admin', 'enqueued' ) && wp_style_is( 'tgnotify-admin', 'enqueued' ), 'settings assets enqueued on actual menu hook' );
     $inline = wp_scripts()->get_data( 'tgnotify-admin', 'before' );
     $prefix = 'window.tgnotifyAdminConfig = ';
-    $config = json_decode( substr( $inline[0], strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
+    // WP_Scripts casts its initial false data to an array before appending.
+    // Do not assume the assignment occupies index zero.
+    $assignments = array_values( array_filter( (array) $inline, static fn( $script ) =>
+        is_string( $script ) && str_starts_with( trim( $script ), $prefix ) ) );
+    verify( 1 === count( $assignments ) && str_ends_with( trim( $assignments[0] ), ';' ), 'one registered admin configuration assignment' );
+    $config = json_decode( substr( trim( $assignments[0] ), strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
     verify( $config['showToken'] === __( 'Show token', 'tgnotify' ) && $config['chatIdPlaceholder'] === 'ID чата', 'actual translated admin script configuration' );
     $_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=tgnotify';
     ob_start();
