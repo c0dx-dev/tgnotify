@@ -71,3 +71,7 @@
     .tgnotify-admin .tgnotify-savebar { padding: 8px; }
     .tgnotify-modal { max-width: calc(100% - 16px); max-height: calc(100% - 16px); }
 }
+
+.tgnotify-modal__body { overscroll-behavior: contain; }
+.tgnotify-admin input, .tgnotify-admin textarea, .tgnotify-admin select, .tgnotify-admin button { scroll-margin-block-end: 72px; }
+.tgnotify-admin .tgnotify-modal input, .tgnotify-admin .tgnotify-modal textarea, .tgnotify-admin .tgnotify-modal button { scroll-margin-block-end: 8px; }

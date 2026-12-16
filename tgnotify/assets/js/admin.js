@@ -17,7 +17,8 @@
         }
         function updateDirty() {
             var dirty = isDirty();
-            $( '#tgnotify-save-state' ).text( dirty ? config.dirty : config.clean );
+            var $saveState = $( '#tgnotify-save-state' );
+            $saveState.text( dirty ? config.dirty : ( $saveState.attr( 'data-clean-label' ) || config.clean ) );
             if ( dirty ) { window.addEventListener( 'beforeunload', beforeUnload ); }
             else { window.removeEventListener( 'beforeunload', beforeUnload ); }
         }

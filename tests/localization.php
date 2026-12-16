@@ -93,6 +93,24 @@ try {
         str_contains( $markup, 'tgnotify-update-status' ) && str_contains( $markup, 'id="tgnotify-order-template"' ) &&
         str_contains( $markup, 'id="tgnotify-cf7-template"' ) && str_contains( $markup, 'tgnotify_send_test_order' ) &&
         ! str_contains( $markup, '<script>' ) && ! str_contains( $markup, '<style>' ), 'packaged settings and updater views render without embedded executable assets' );
+    verify( str_contains( $markup, 'class="wrap tgnotify-admin"' ) &&
+        strpos( $markup, 'tgnotify-delivery-title' ) < strpos( $markup, 'id="tgnotify-settings"' ) &&
+        strpos( $markup, 'id="tgnotify-bot-token"' ) < strpos( $markup, 'id="tgnotify-chat-recipient-list"' ) &&
+        strpos( $markup, 'id="tgnotify-chat-recipient-list"' ) < strpos( $markup, 'id="tgnotify-parse-mode"' ) &&
+        strpos( $markup, 'id="tgnotify-order-template"' ) < strpos( $markup, 'id="tgnotify-cf7-template"' ), 'approved section order in packaged admin view' );
+    verify( substr_count( $markup, 'action="options.php"' ) === 1 &&
+        str_contains( $markup, 'form="tgnotify-settings"' ) && str_contains( $markup, 'form="tgnotify-test-order"' ) &&
+        str_contains( $markup, 'form="tgnotify-test-cf7"' ) && str_contains( $markup, 'id="tgnotify-test-message"' ) &&
+        str_contains( $markup, 'name="tgnotify_test_order_nonce"' ) && str_contains( $markup, 'name="tgnotify_test_cf7_nonce"' ) &&
+        str_contains( $markup, 'name="tgnotify_test_nonce"' ) && str_contains( $markup, 'name="tgnotify_clear_queue_nonce"' ), 'settings and independently submitted admin action forms keep their nonce contracts' );
+    verify( str_contains( $markup, '<dialog id="tgnotify-diagnostics-modal"' ) &&
+        str_contains( $markup, 'id="tgnotify-import-modal"' ) && str_contains( $markup, 'id="tgnotify-chat-help"' ) &&
+        str_contains( $markup, 'data-tgnotify-count="tgnotify-order-template"' ) &&
+        str_contains( $markup, 'data-tag="{order_id}"' ) && str_contains( $markup, 'data-tag="{all_fields}"' ) &&
+        str_contains( $markup, 'type="radio" name="tgnotify_send_async" value="0"' ) &&
+        str_contains( $markup, 'type="radio" name="tgnotify_send_async" value="1"' ), 'native modal, editor controls and unchanged delivery option names' );
+    verify( str_contains( $markup, 'Источники уведомлений' ) && str_contains( $markup, 'Диагностика доставки' ) &&
+        str_contains( $markup, 'Параметры отправки' ) && $config['dirty'] === 'Есть несохранённые изменения', 'new Russian layout and script strings in actual catalogs' );
     update_option( 'WPLANG', '' );
     verify( str_starts_with( $plugin->get_default_order_template( 'MarkdownV2' ), '*New order \#{order_id}*' )
         && str_starts_with( $plugin->get_default_cf7_template( 'HTML' ), '<b>New CF7 submission</b>' ), 'English site defaults despite Russian profile' );

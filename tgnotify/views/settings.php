@@ -2,6 +2,10 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 $queue_count = (int) ( $queue_overview['count'] ?? 0 );
 $date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+$settings_messages = get_settings_errors();
+$settings_saved = ! empty( $_GET['settings-updated'] ) && ! empty( $settings_messages ) &&
+    ! array_filter( $settings_messages, static fn( $notice ) => ! in_array( $notice['type'], [ 'success', 'updated' ], true ) ) &&
+    in_array( 'settings_updated', array_column( $settings_messages, 'code' ), true );
 $plugin_data = get_file_data( dirname( __DIR__ ) . '/tgnotify.php', [ 'version' => 'Version' ] );
 $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
 $wc_active = function_exists( 'wc_get_order' );
@@ -75,7 +79,7 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             <div class="tgnotify-editor-grid"><div>
     <div class="tgnotify-spread"><label for="tgnotify-order-template"><strong><?php esc_html_e( 'Message template', 'tgnotify' ); ?></strong></label><span class="description tgnotify-format-label"><?php echo esc_html( $parse_mode ); ?></span></div>
     <?php $this->render_order_template_field(); ?>
-    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Source characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-order-template">0</span></span><span class="description"><?php esc_html_e( 'Message limit: 4096', 'tgnotify' ); ?></span></div>
+    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Source characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-order-template">0</span></span><span class="description" title="<?php esc_attr_e( 'Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting.', 'tgnotify' ); ?>"><?php esc_html_e( 'Message limit: 4096', 'tgnotify' ); ?></span></div>
     <p class="description"><?php esc_html_e( 'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.', 'tgnotify' ); ?></p>
     <button type="button" class="button" data-tgnotify-reset="tgnotify-order-template"><?php esc_html_e( 'Restore default template', 'tgnotify' ); ?></button>
 </div><aside><h3><?php esc_html_e( 'Available placeholders', 'tgnotify' ); ?></h3><div class="tgnotify-tags"><button type="button" class="button button-small tgnotify-copy-tag" data-tag="{order_id}" title="<?php esc_attr_e( 'Order ID', 'tgnotify' ); ?>" aria-label="<?php esc_attr_e( 'Order ID', 'tgnotify' ); ?>: {order_id}"><code>{order_id}</code></button>
@@ -98,7 +102,7 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             <div class="tgnotify-editor-grid"><div>
     <div class="tgnotify-spread"><label for="tgnotify-cf7-template"><strong><?php esc_html_e( 'Message template', 'tgnotify' ); ?></strong></label><span class="description tgnotify-format-label"><?php echo esc_html( $parse_mode ); ?></span></div>
     <?php $this->render_cf7_template_field(); ?>
-    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Source characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-cf7-template">0</span></span><span class="description"><?php esc_html_e( 'Message limit: 4096', 'tgnotify' ); ?></span></div>
+    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Source characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-cf7-template">0</span></span><span class="description" title="<?php esc_attr_e( 'Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting.', 'tgnotify' ); ?>"><?php esc_html_e( 'Message limit: 4096', 'tgnotify' ); ?></span></div>
     <p class="description"><?php esc_html_e( 'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.', 'tgnotify' ); ?></p>
     <button type="button" class="button" data-tgnotify-reset="tgnotify-cf7-template"><?php esc_html_e( 'Restore default template', 'tgnotify' ); ?></button>
 </div><aside><h3><?php esc_html_e( 'Available placeholders', 'tgnotify' ); ?></h3><div class="tgnotify-tags"><button type="button" class="button button-small tgnotify-copy-tag" data-tag="{form_title}" title="<?php esc_attr_e( 'Form title', 'tgnotify' ); ?>" aria-label="<?php esc_attr_e( 'Form title', 'tgnotify' ); ?>: {form_title}"><code>{form_title}</code></button>
@@ -119,7 +123,7 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             <?php submit_button( __( 'Send test', 'tgnotify' ), 'secondary', 'submit', false ); ?>
         </form>
     </section>
-    <div class="tgnotify-savebar card"><button type="submit" form="tgnotify-settings" class="button button-primary"><?php esc_html_e( 'Save settings', 'tgnotify' ); ?></button><span id="tgnotify-save-state" class="description" role="status"><?php esc_html_e( 'No unsaved changes', 'tgnotify' ); ?></span></div>
+    <div class="tgnotify-savebar card"><button type="submit" form="tgnotify-settings" class="button button-primary"><?php esc_html_e( 'Save settings', 'tgnotify' ); ?></button><span id="tgnotify-save-state" class="description" role="status" data-clean-label="<?php echo esc_attr( $settings_saved ? __( 'Settings saved.', 'default' ) : __( 'No unsaved changes', 'tgnotify' ) ); ?>"><?php echo esc_html( $settings_saved ? __( 'Settings saved.', 'default' ) : __( 'No unsaved changes', 'tgnotify' ) ); ?></span></div>
     <footer class="tgnotify-spread tgnotify-footer"><span><?php esc_html_e( 'Developed by c0dx', 'tgnotify' ); ?></span><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT License</a></footer>
     <form id="tgnotify-test-order" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tgnotify-action-form">
     <?php wp_nonce_field( 'tgnotify_test_order', 'tgnotify_test_order_nonce' ); ?>
