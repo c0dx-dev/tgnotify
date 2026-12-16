@@ -93,7 +93,7 @@ function run_cf7_case( string $scenario ): void {
     $id = (int) ( 'excluded' === $scenario ? $ids[1] : $ids[0] );
     $form = WPCF7_ContactForm::get_instance( $id );
     verify( $form instanceof WPCF7_ContactForm && (int) $form->id() === $id, 'actual persisted form loaded' );
-    update_option( 'tgnotify_event_sources_v1', [ 'wc_new' => false, 'wc_status' => false, 'cf7' => 'disabled' !== $scenario ] );
+    update_option( 'tgnotify_event_sources_v1', [ 'wc_new' => 'disabled' === $scenario, 'wc_status' => 'disabled' === $scenario, 'cf7' => 'disabled' !== $scenario ] );
     update_option( 'tgnotify_cf7_enabled_forms', in_array( $scenario, [ 'success', 'repeat', 'excluded' ], true ) ? (string) $ids[0] : '' );
     update_option( 'tgnotify_send_async', 'async' === $scenario );
     update_option( 'tgnotify_parse_mode', 'markdown' === $scenario ? 'MarkdownV2' : 'HTML' );

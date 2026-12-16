@@ -42,6 +42,10 @@ add_filter('pre_http_request', static fn() => new WP_Error('offline', 'Test is o
 wp_install('TGNotify admin test', 'admin_fixture', 'admin@example.test', false, '', 'synthetic-password');
 wp_installing(false);
 require_once WP_PLUGIN_DIR.'/tgnotify/tgnotify.php';
+C0DX_TGNotify::initialize_event_sources();
+if (get_option('tgnotify_event_sources_v1') !== ['wc_new'=>false,'wc_status'=>false,'cf7'=>false]) {
+    throw new RuntimeException('Unexpected clean installation defaults');
+}
 $ready = C0DX_TGNotify_Queue_Schema::ensure();
 if (true !== $ready) {
     throw new RuntimeException('Cannot prepare admin queue fixture: '.(is_wp_error($ready) ? $ready->get_error_code() : 'unknown'));
@@ -49,3 +53,21 @@ if (true !== $ready) {
 PHP
 php tests/localization.php php
 php tests/localization.php mo
+
+# This stage touches source semantics; do not repeat integration tests on UI-only branches.
+if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ]; then
+  php tests/event-sources.php
+  export TGNOTIFY_WC_VERSION=10.3.0
+  curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/woocommerce.$TGNOTIFY_WC_VERSION.zip" -o "$work/wc.zip"
+  unzip -q "$work/wc.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+  php tests/woocommerce-install.php
+  php tests/woocommerce-install.php hpos
+  php tests/woocommerce-events.php
+  export TGNOTIFY_CF7_VERSION=6.1
+  curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/contact-form-7.$TGNOTIFY_CF7_VERSION.zip" -o "$work/cf7.zip"
+  unzip -q "$work/cf7.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
+  php tests/cf7-install.php
+  php tests/cf7-real.php setup
+  php tests/cf7-real.php success
+  php tests/cf7-real.php disabled
+fi
