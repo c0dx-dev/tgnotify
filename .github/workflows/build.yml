@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: Check admin JavaScript syntax
+        run: node --check tgnotify/assets/js/admin.js
       - name: Run PHP tests
         env:
           PHP_VERSION: ${{ matrix.php }}

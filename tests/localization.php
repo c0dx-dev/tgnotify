@@ -28,6 +28,7 @@ $root = getenv( 'TGNOTIFY_WP_ROOT' );
 require $root . '/wp-load.php';
 // CLI bootstrap does not load the admin Settings API; mirror the runtime fixture.
 require_once ABSPATH . 'wp-admin/includes/template.php';
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
 require_once WP_PLUGIN_DIR . '/tgnotify/tgnotify.php';
 $checks = 0;
 function verify( bool $ok, string $label ): void {
@@ -69,6 +70,24 @@ try {
     verify( 'Токен бота' === $wp_settings_fields['tgnotify']['tgnotify_general_section']['tgnotify_bot_token']['title']
         && 'Получатели уведомлений' === $wp_settings_fields['tgnotify']['tgnotify_general_section']['tgnotify_chat_ids']['title']
         && 'Форматирование сообщений' === $wp_settings_fields['tgnotify']['tgnotify_general_section']['tgnotify_parse_mode']['title'], 'actual settings labels localized' );
+    // Exercise the real packaged view and the localized script configuration.
+    $plugin->add_admin_menu();
+    $plugin->enqueue_admin_assets( 'plugins.php' );
+    verify( ! wp_script_is( 'tgnotify-admin', 'enqueued' ) && ! wp_style_is( 'tgnotify-admin', 'enqueued' ), 'settings assets absent on other admin screens' );
+    $plugin->enqueue_admin_assets( 'toplevel_page_tgnotify' );
+    verify( wp_script_is( 'tgnotify-admin', 'enqueued' ) && wp_style_is( 'tgnotify-admin', 'enqueued' ), 'settings assets enqueued on actual menu hook' );
+    $inline = wp_scripts()->get_data( 'tgnotify-admin', 'before' );
+    $prefix = 'window.tgnotifyAdminConfig = ';
+    $config = json_decode( substr( $inline[0], strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
+    verify( $config['showToken'] === __( 'Show token', 'tgnotify' ) && $config['chatIdPlaceholder'] === 'ID чата', 'actual translated admin script configuration' );
+    $_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=tgnotify';
+    ob_start();
+    $plugin->settings_page();
+    $markup = ob_get_clean();
+    verify( str_contains( $markup, 'id="tgnotify-bot-token"' ) && str_contains( $markup, 'id="tgnotify-about-modal"' ) &&
+        str_contains( $markup, 'tgnotify-update-status' ) && str_contains( $markup, 'id="tgnotify-order-template"' ) &&
+        str_contains( $markup, 'id="tgnotify-cf7-template"' ) && str_contains( $markup, 'tgnotify_send_test_order' ) &&
+        ! str_contains( $markup, '<script>' ) && ! str_contains( $markup, '<style>' ), 'packaged settings and updater views render without embedded executable assets' );
     update_option( 'WPLANG', '' );
     verify( str_starts_with( $plugin->get_default_order_template( 'MarkdownV2' ), '*New order \#{order_id}*' )
         && str_starts_with( $plugin->get_default_cf7_template( 'HTML' ), '<b>New CF7 submission</b>' ), 'English site defaults despite Russian profile' );
