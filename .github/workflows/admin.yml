@@ -1,0 +1,43 @@
+name: Admin interface
+
+on:
+  push:
+    branches:
+      - 'feature/ui/**'
+      - 'feature/admin-design'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring, curl, dom, intl, zip
+          coverage: none
+      - name: Check JavaScript and build installable ZIP
+        run: |
+          node --check tgnotify/assets/js/admin.js
+          bash tools/build-package.sh
+      - name: Start runner MySQL
+        run: |
+          sudo systemctl start mysql.service
+          mysql -uroot -proot -e "CREATE DATABASE tgnotify; CREATE USER 'tgnotify'@'localhost' IDENTIFIED BY 'test-db'; GRANT ALL PRIVILEGES ON tgnotify.* TO 'tgnotify'@'localhost';"
+      - name: Check packaged admin interface in WordPress
+        run: bash tools/test-admin.sh
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tgnotify-admin-candidate
+          path: build/tgnotify.zip
+          if-no-files-found: error
+          retention-days: 14

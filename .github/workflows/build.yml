@@ -6,6 +6,14 @@ on:
       - main
       - 'feature/**'
       - 'fix/**'
+      # Explicit presentation-only work uses the targeted Admin interface workflow.
+      - '!feature/ui/**'
+      - '!feature/admin-design'
+    paths-ignore:
+      - 'tgnotify/assets/css/**'
+      - 'README.md'
+      - 'README.ru.md'
+      - 'CHANGELOG.md'
   pull_request:
     branches:
       - main
