@@ -52,9 +52,6 @@ msgstr ""
 msgid "All submitted fields"
 msgstr ""
 
-msgid "Also notify about subsequent order status changes."
-msgstr ""
-
 msgid "An old TGNotify queue worker may still be active."
 msgstr ""
 
@@ -196,9 +193,6 @@ msgstr ""
 msgid "Enable Contact Form 7 notifications."
 msgstr ""
 
-msgid "Enable WooCommerce order notifications."
-msgstr ""
-
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
 msgstr ""
 
@@ -275,6 +269,9 @@ msgid "Message template"
 msgstr ""
 
 msgid "Message templates"
+msgstr ""
+
+msgid "New orders"
 msgstr ""
 
 msgid "New status code"
@@ -425,6 +422,9 @@ msgid "Source characters:"
 msgstr ""
 
 msgid "Stable"
+msgstr ""
+
+msgid "Subsequent order status changes"
 msgstr ""
 
 msgid "Synchronous sending"

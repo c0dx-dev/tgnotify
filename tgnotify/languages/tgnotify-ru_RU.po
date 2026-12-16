@@ -52,9 +52,6 @@ msgstr "Иван Иванов"
 msgid "All submitted fields"
 msgstr "Все переданные поля"
 
-msgid "Also notify about subsequent order status changes."
-msgstr "Уведомлять также о последующих изменениях статуса заказа."
-
 msgid "An old TGNotify queue worker may still be active."
 msgstr "Возможно, ещё работает обработчик старой очереди TGNotify."
 
@@ -196,9 +193,6 @@ msgstr "Разработано c0dx"
 msgid "Enable Contact Form 7 notifications."
 msgstr "Включить отправку уведомлений из Contact Form 7."
 
-msgid "Enable WooCommerce order notifications."
-msgstr "Включить отправку уведомлений о заказах WooCommerce."
-
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
 msgstr "Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя."
 
@@ -276,6 +270,9 @@ msgstr "Шаблон сообщения"
 
 msgid "Message templates"
 msgstr "Шаблоны сообщений"
+
+msgid "New orders"
+msgstr "Новые заказы"
 
 msgid "New status code"
 msgstr "Код нового статуса"
@@ -426,6 +423,9 @@ msgstr "Символов в исходнике:"
 
 msgid "Stable"
 msgstr "Стабильный"
+
+msgid "Subsequent order status changes"
+msgstr "Последующие изменения статусов заказов"
 
 msgid "Synchronous sending"
 msgstr "Синхронная отправка"
