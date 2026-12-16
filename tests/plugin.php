@@ -95,7 +95,7 @@ expect( $assets[2][0] === 'inline' && $assets[2][1] === 'tgnotify-admin' && $ass
 $prefix = 'window.tgnotifyAdminConfig = ';
 expect( str_starts_with( $assets[2][2], $prefix ), 'namespaced configuration' );
 $config = json_decode( substr( $assets[2][2], strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
-expect( count( $config ) === 11 && $config['recipientOptionName'] === 'tgnotify_chat_recipients' && $config['showToken'] === 'Show token', 'only expected presentation config' );
+expect( count( $config ) === 19 && $config['recipientOptionName'] === 'tgnotify_chat_recipients' && $config['showToken'] === 'Show token', 'only expected presentation config' );
 expect( ! str_contains( $assets[2][2], 'TEST:FAKE' ), 'no token in script config' );
 
 

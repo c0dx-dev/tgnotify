@@ -1,30 +1,79 @@
 ( function( $ ) {
     $( function() {
-        var $modal = $( '#tgnotify-about-modal' );
-        var $openBtn = $( '#tgnotify-about-open' );
-
-        function closeModal() {
-            $modal.hide();
-            $openBtn.attr( 'aria-expanded', 'false' ).focus();
-            $( document.body ).removeClass( 'modal-open' );
+        var config = window.tgnotifyAdminConfig;
+        var $settings = $( '#tgnotify-settings' );
+        var settings = $settings[0];
+        if ( ! settings || ! config ) { return; }
+        var initial = new URLSearchParams( new FormData( settings ) ).toString();
+        var submitting = false;
+        function isDirty() {
+            return new URLSearchParams( new FormData( settings ) ).toString() !== initial;
         }
-
-        $openBtn.on( 'click', function() {
-            $modal.show();
-            $openBtn.attr( 'aria-expanded', 'true' );
-            $( document.body ).addClass( 'modal-open' );
-            $modal.find( '.tgnotify-modal__dialog' ).focus();
-        } );
-
-        $modal.on( 'click', '[data-dismiss="modal"]', function() {
-            closeModal();
-        } );
-
-        $( document ).on( 'keyup', function( event ) {
-            if ( event.key === 'Escape' && $modal.is( ':visible' ) ) {
-                closeModal();
+        function beforeUnload( event ) {
+            if ( ! submitting && isDirty() ) {
+                event.preventDefault();
+                event.returnValue = '';
             }
+        }
+        function updateDirty() {
+            var dirty = isDirty();
+            $( '#tgnotify-save-state' ).text( dirty ? config.dirty : config.clean );
+            if ( dirty ) { window.addEventListener( 'beforeunload', beforeUnload ); }
+            else { window.removeEventListener( 'beforeunload', beforeUnload ); }
+        }
+        var opener = new WeakMap();
+        $( '.tgnotify-admin' ).on( 'click', '[data-tgnotify-open]', function() {
+            var dialog = document.getElementById( this.dataset.tgnotifyOpen );
+            if ( ! dialog || typeof dialog.showModal !== 'function' || dialog.open ) { return; }
+            opener.set( dialog, this );
+            dialog.showModal();
+        } ).on( 'click', '[data-tgnotify-close]', function() {
+            this.closest( 'dialog' ).close();
         } );
+        $( '.tgnotify-modal' ).each( function() {
+            this.addEventListener( 'close', function() {
+                var trigger = opener.get( this );
+                if ( trigger && trigger.isConnected ) { trigger.focus(); }
+            } );
+        } );
+        function approveNavigation() {
+            return ! isDirty() || window.confirm( config.discard );
+        }
+        $( '.tgnotify-action-form' ).on( 'submit', function( event ) {
+            if ( ! approveNavigation() || ( this.classList.contains( 'tgnotify-clear-queue' ) && ! window.confirm( config.clearQueue ) ) ) {
+                event.preventDefault();
+                return;
+            }
+            submitting = true;
+        } );
+        $( '.tgnotify-update-status a' ).on( 'click', function( event ) {
+            if ( this.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ) { return; }
+            if ( ! approveNavigation() ) { event.preventDefault(); return; }
+            submitting = true;
+        } );
+        $( window ).on( 'pageshow', function() { submitting = false; updateDirty(); } );
+        function updateEditorLabels() {
+            $( '.tgnotify-format-label' ).text( $( '#tgnotify-parse-mode' ).val() );
+            $( '[data-tgnotify-count]' ).each( function() {
+                var field = document.getElementById( this.dataset.tgnotifyCount );
+                this.textContent = field ? Array.from( field.value ).length : 0;
+            } );
+        }
+        $settings.on( 'input change', function() { updateDirty(); updateEditorLabels(); } );
+        $settings.on( 'click', '[data-tgnotify-reset]', function() {
+            if ( ! window.confirm( config.restore ) ) { return; }
+            $( document.getElementById( this.dataset.tgnotifyReset ) ).val( '' ).trigger( 'input' ).focus();
+        } );
+        $settings.on( 'click', '.tgnotify-copy-tag', function() {
+            var feedback = $( this ).closest( 'aside' ).find( '.tgnotify-copy-feedback' );
+            if ( navigator.clipboard && typeof navigator.clipboard.writeText === 'function' ) {
+                navigator.clipboard.writeText( this.dataset.tag ).then(
+                    function() { feedback.text( config.tagCopied ); },
+                    function() { feedback.text( config.tagCopyFailed ); }
+                );
+            } else { feedback.text( config.tagCopyFailed ); }
+        } );
+        updateEditorLabels();
 
         var $token = $( '#tgnotify-bot-token' );
         var $tokenToggle = $( '#tgnotify-token-toggle' );
@@ -79,16 +128,21 @@
             var $label = $( '<input>' ).attr( {
                 type: 'text', name: prefix + '[label]', placeholder: labelPlaceholder
             } ).addClass( 'regular-text tgnotify-chat-label' ).val( label );
-            var $sources = $( '<span>' ).addClass( 'tgnotify-recipient-sources' );
+            var $idField = $( '<label>' ).addClass( 'tgnotify-recipient-id' ).append(
+                $( '<span>' ).addClass( 'tgnotify-field-caption' ).text( chatIdPlaceholder ), $id );
+            var $labelField = $( '<label>' ).addClass( 'tgnotify-recipient-label' ).append(
+                $( '<span>' ).addClass( 'tgnotify-field-caption' ).text( config.description ), $label );
+            $row.append( $labelField, $idField );
             [ [ 'wc', 'WooCommerce' ], [ 'cf7', 'CF7' ] ].forEach( function( source ) {
                 var $checkbox = $( '<input>' ).attr( {
                     type: 'checkbox', name: prefix + '[' + source[0] + ']', value: '1'
                 } ).prop( 'checked', true );
-                $sources.append( $( '<label>' ).append( $checkbox ).append( document.createTextNode( ' ' + source[1] ) ) );
+                $row.append( $( '<label>' ).addClass( 'tgnotify-recipient-source' )
+                    .append( $checkbox, $( '<span>' ).addClass( 'tgnotify-field-caption' ).text( source[1] ) ) );
             } );
             var $remove = $( '<button>' ).attr( 'type', 'button' )
                 .addClass( 'button button-link-delete tgnotify-remove-recipient' ).text( removeLabel );
-            return $row.append( $id, $label, $sources, $remove );
+            return $row.append( $remove );
         }
 
         function isValidChatId( value ) {
@@ -129,6 +183,7 @@
         $( '#tgnotify-add-recipient' ).on( 'click', function() {
             $recipientList.append( createRecipientRow( '', '' ) );
             $recipientList.find( '.tgnotify-chat-id' ).last().focus();
+            updateDirty();
         } );
 
         $recipientList.on( 'click', '.tgnotify-remove-recipient', function() {
@@ -143,6 +198,7 @@
             }
 
             validateRecipientRows();
+            updateDirty();
         } );
 
         $( '#tgnotify-import-recipients' ).on( 'click', function() {
@@ -178,7 +234,7 @@
                 if ( $emptyRow.length ) {
                     $emptyRow.find( '.tgnotify-chat-id' ).val( id );
                     $emptyRow.find( '.tgnotify-chat-label' ).val( label );
-                    $emptyRow.find( '.tgnotify-recipient-sources input' ).prop( 'checked', true );
+                    $emptyRow.find( '.tgnotify-recipient-source input' ).prop( 'checked', true );
                 } else {
                     $recipientList.append( createRecipientRow( id, label ) );
                 }
@@ -187,16 +243,20 @@
             } );
 
             $( '#tgnotify-chat-bulk' ).val( '' );
+            this.closest( 'dialog' ).close();
             validateRecipientRows();
+            updateDirty();
         } );
 
         $recipientList.on( 'input blur', '.tgnotify-chat-id', validateRecipientRows );
 
-        $( 'form[action="options.php"]' ).on( 'submit', function( event ) {
+        $settings.on( 'submit', function( event ) {
             if ( ! validateRecipientRows() ) {
                 event.preventDefault();
                 $recipientList.find( '.tgnotify-invalid' ).first().focus();
+                return;
             }
+            submitting = true;
         } );
 
         validateRecipientRows();

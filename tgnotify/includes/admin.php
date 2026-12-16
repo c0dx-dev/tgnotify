@@ -77,6 +77,14 @@ trait C0DX_TGNotify_Admin {
             'chatIdPlaceholder' => __( 'Chat ID', 'tgnotify' ),
             'labelPlaceholder' => __( 'Description (name, channel, etc.)', 'tgnotify' ),
             'removeLabel' => __( 'Remove', 'tgnotify' ),
+            'description' => __( 'Description', 'tgnotify' ),
+            'dirty' => __( 'Unsaved changes', 'tgnotify' ),
+            'clean' => __( 'No unsaved changes', 'tgnotify' ),
+            'discard' => __( 'The action uses saved settings. Continue and discard unsaved changes?', 'tgnotify' ),
+            'clearQueue' => __( 'Cancel pending notifications? Requests already started cannot be recalled.', 'tgnotify' ),
+            'restore' => __( 'Restore the default template? Save settings to apply the change.', 'tgnotify' ),
+            'tagCopied' => __( 'Copied.', 'tgnotify' ),
+            'tagCopyFailed' => __( 'Could not copy. Copy manually.', 'tgnotify' ),
         ];
         wp_add_inline_script( 'tgnotify-admin', 'window.tgnotifyAdminConfig = ' .
             wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
