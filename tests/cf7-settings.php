@@ -49,9 +49,15 @@ update_option( 'tgnotify_cf7_enabled_forms', [ 'mode' => 'selected', 'ids' => [(
 ob_start();
 $plugin->render_cf7_forms_field();
 $markup = ob_get_clean();
-verify( str_contains( $markup, 'name="tgnotify_cf7_enabled_forms[mode]" value="all"' ) &&
-    str_contains( $markup, 'name="tgnotify_cf7_enabled_forms[mode]" value="selected" checked=' ) &&
-    str_contains( $markup, 'value="' . $missing . '" checked' ), 'actual explicit mode UI preserves unavailable selected IDs' );
+$dom = new DOMDocument();
+$dom->loadHTML( '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' . $markup . '</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING );
+$xpath = new DOMXPath( $dom );
+verify( $xpath->query( '//input[@name="tgnotify_cf7_enabled_forms[mode]" and @value="all" and not(@checked)]' )->length === 1 &&
+    $xpath->query( '//input[@name="tgnotify_cf7_enabled_forms[mode]" and @value="selected" and @checked]' )->length === 1,
+    'actual explicit mode radio state' );
+verify( $xpath->query( '//input[@name="tgnotify_cf7_enabled_forms[ids][]" and @value="' . $missing . '" and @checked]' )->length === 1 &&
+    $xpath->query( '//input[@name="tgnotify_cf7_enabled_forms[ids][]" and @value="' . $first . '" and @checked]' )->length === 1,
+    'actual UI preserves available and unavailable selected IDs' );
 ob_start();
 $invoke( 'render_cf7_field_picker' );
 $markup = ob_get_clean();
