@@ -34,6 +34,7 @@ function load_plugin_textdomain( ...$args ) { $GLOBALS['language_args'] = $args;
 function admin_url( $path = '' ) { return 'https://example.test/wp-admin/' . $path; }
 function add_menu_page( $title, $menu, $capability, $slug, ...$args ) { return 'toplevel_page_' . $slug; }
 function plugins_url( $path, $plugin ) { return 'https://example.test/wp-content/plugins/' . basename( dirname( $plugin ) ) . '/' . $path; }
+function wp_enqueue_code_editor( $args ) { return ( $GLOBALS['code_editor_enabled'] ?? false ) ? [ 'codemirror' => $args['codemirror'] + [ 'mode' => 'htmlmixed' ] ] : false; }
 function wp_enqueue_style( ...$args ) { $GLOBALS['admin_assets'][] = array_merge( [ 'style' ], $args ); }
 function wp_enqueue_script( ...$args ) { $GLOBALS['admin_assets'][] = array_merge( [ 'script' ], $args ); }
 function wp_add_inline_script( ...$args ) { $GLOBALS['admin_assets'][] = array_merge( [ 'inline' ], $args ); return true; }
@@ -103,6 +104,7 @@ if ( ! in_array( '--without-wc', $argv, true ) ) {
         public function get_billing_last_name() { return 'Customer'; }
         public function get_billing_phone() { return '5550100'; }
         public function get_billing_email() { return 'customer@example.test'; }
+        public function get_customer_note() { return ''; }
         public function get_total() { return '25.00'; }
         public function get_currency() { return 'USD'; }
         public function get_edit_order_url() { return 'https://example.test/wp-admin/order/42'; }
@@ -115,6 +117,7 @@ if ( ! in_array( '--without-wc', $argv, true ) ) {
         public function get_quantity() { return 2; }
         public function get_name() { return 'Sample product'; }
     }
+    function wc_get_order_status_name( $status ) { return [ 'pending' => 'Pending payment', 'processing' => 'Processing' ][$status] ?? $status; }
     function wc_get_order( $id ) { return $id === 42 ? $GLOBALS['order'] : null; }
     function wc_price( $total, $args ) { return number_format( $total, 2 ) . ' ' . $args['currency']; }
 }

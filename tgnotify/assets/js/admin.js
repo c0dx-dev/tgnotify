@@ -4,6 +4,7 @@
         var $settings = $( '#tgnotify-settings' );
         var settings = $settings[0];
         if ( ! settings || ! config ) { return; }
+        var editors = {};
         var initial = new URLSearchParams( new FormData( settings ) ).toString();
         var submitting = false;
         function isDirty() {
@@ -54,16 +55,55 @@
         } );
         $( window ).on( 'pageshow', function() { submitting = false; updateDirty(); } );
         function updateEditorLabels() {
-            $( '.tgnotify-format-label' ).text( $( '#tgnotify-parse-mode' ).val() );
+            var format = $( '#tgnotify-parse-mode' ).val();
+            $( '.tgnotify-format-label' ).text( format );
+            var defaults = ( config.templateDefaults || {} )[ format ] || {};
+            Object.keys( defaults ).forEach( function( id ) {
+                var field = document.getElementById( id );
+                if ( ! field ) { return; }
+                field.placeholder = defaults[id];
+                var editor = editors[id];
+                if ( editor ) {
+                    var mode = format === 'MarkdownV2' ? 'markdown' : 'htmlmixed';
+                    if ( editor.getOption( 'mode' ) !== mode ) { editor.setOption( 'mode', mode ); }
+                    if ( editor.getOption( 'placeholder' ) !== defaults[id] ) { editor.setOption( 'placeholder', defaults[id] ); }
+                }
+            } );
             $( '[data-tgnotify-count]' ).each( function() {
                 var field = document.getElementById( this.dataset.tgnotifyCount );
                 this.textContent = field ? Array.from( field.value ).length : 0;
             } );
         }
+        if ( config.codeEditor && window.wp && wp.codeEditor && typeof wp.codeEditor.initialize === 'function' ) {
+            [ 'tgnotify-order-template', 'tgnotify-cf7-template' ].forEach( function( id ) {
+                var field = document.getElementById( id );
+                if ( ! field ) { return; }
+                var options = $.extend( true, {}, config.codeEditor );
+                options.codemirror.mode = $( '#tgnotify-parse-mode' ).val() === 'MarkdownV2' ? 'markdown' : 'htmlmixed';
+                options.codemirror.placeholder = field.placeholder;
+                var instance = wp.codeEditor.initialize( $( field ), options );
+                if ( ! instance || ! instance.codemirror ) { return; }
+                var editor = editors[id] = instance.codemirror;
+                editor.on( 'change', function() {
+                    editor.save(); // FormData, the counter and Settings API all read the textarea.
+                    updateDirty();
+                    updateEditorLabels();
+                } );
+            } );
+        }
         $settings.on( 'input change', function() { updateDirty(); updateEditorLabels(); } );
         $settings.on( 'click', '[data-tgnotify-reset]', function() {
             if ( ! window.confirm( config.restore ) ) { return; }
-            $( document.getElementById( this.dataset.tgnotifyReset ) ).val( '' ).trigger( 'input' ).focus();
+            var id = this.dataset.tgnotifyReset;
+            if ( editors[id] ) {
+                editors[id].setValue( '' );
+                editors[id].save();
+                editors[id].focus();
+                updateDirty();
+                updateEditorLabels();
+            } else {
+                $( document.getElementById( id ) ).val( '' ).trigger( 'input' ).focus();
+            }
         } );
         $settings.on( 'click', '.tgnotify-copy-tag', function() {
             var feedback = $( this ).closest( 'aside' ).find( '.tgnotify-copy-feedback' );

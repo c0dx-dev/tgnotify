@@ -199,6 +199,21 @@ trait C0DX_TGNotify_WooCommerce {
         return admin_url( 'edit.php?post_type=shop_order' );
     }
 
+    /** Existing status-code placeholders remain unchanged; new text follows site locale. */
+    private function wc_event_template_placeholders( ?string $from_status, string $to_status, string $note, string $parse_mode ): array {
+        $title = $this->with_site_locale( static fn() => null === $from_status
+            ? __( 'New order', 'tgnotify' )
+            : __( 'Order status changed', 'tgnotify' ) );
+        $status = $this->with_site_locale( static fn() => function_exists( 'wc_get_order_status_name' )
+            ? (string) wc_get_order_status_name( $to_status )
+            : $to_status );
+        return [
+            '{event_title}' => $this->prepare_text_for_parse_mode( $title, $parse_mode ),
+            '{status}' => $this->prepare_text_for_parse_mode( $status, $parse_mode ),
+            '{customer_note}' => $this->prepare_text_for_parse_mode( $note, $parse_mode ),
+        ];
+    }
+
     private function submit_wc_event( WC_Order $order, ?string $from_status, string $to_status, ?string $occurrence ): void {
         $id = (int) $order->get_id();
         $new = null === $from_status;
@@ -249,7 +264,7 @@ trait C0DX_TGNotify_WooCommerce {
             '{total}'         => $total,
             '{items}'         => $items_text,
             '{order_link}'    => $order_link,
-        ];
+        ] + $this->wc_event_template_placeholders( $from_status, $to_status, (string) $order->get_customer_note(), $parse_mode );
 
         $template = get_option( $this->option_prefix . 'order_template' );
         if ( ! is_string( $template ) || '' === $template ) {

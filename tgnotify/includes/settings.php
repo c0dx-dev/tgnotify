@@ -312,8 +312,8 @@ trait C0DX_TGNotify_Settings {
         return $this->with_site_locale( static function() use ( $markdown ): string {
             // translators: Keep every placeholder, markup delimiter and Markdown escape intact.
             return $markdown
-                ? __( "*New order \\#{order_id}*\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}", 'tgnotify' )
-                : __( "<b>New order #{order_id}</b>\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}", 'tgnotify' );
+                ? __( "*{event_title} \\#{order_id}*\nStatus: {status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}", 'tgnotify' )
+                : __( "<b>{event_title} #{order_id}</b>\nStatus: {status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}", 'tgnotify' );
         } );
     }
 

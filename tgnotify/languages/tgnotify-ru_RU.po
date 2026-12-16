@@ -10,8 +10,8 @@ msgstr "Приостановлено из-за смены токена бота:
 msgid "*New CF7 submission*\nForm: {form_title}\n{all_fields}"
 msgstr "*Новая отправка CF7*\nФорма: {form_title}\n{all_fields}"
 
-msgid "*New order \\#{order_id}*\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
-msgstr "*Новый заказ \\#{order_id}*\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE\\-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}"
+msgid "*{event_title} \\#{order_id}*\nStatus: {status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
+msgstr "*{event_title} \\#{order_id}*\nСтатус: {status}\nКлиент: {customer_name}\nТелефон: {phone}\nE\\-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}"
 
 msgid "+1 202 555 0100"
 msgstr "+7 900 000-00-00"
@@ -28,8 +28,8 @@ msgstr "200012345 | Иван\n-100123456789 | Рабочая группа"
 msgid "<b>New CF7 submission</b>\nForm: {form_title}\n{all_fields}"
 msgstr "<b>Новая отправка CF7</b>\nФорма: {form_title}\n{all_fields}"
 
-msgid "<b>New order #{order_id}</b>\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
-msgstr "<b>Новый заказ #{order_id}</b>\nСтатус: {from_status} → {to_status}\nКлиент: {customer_name}\nТелефон: {phone}\nE-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}"
+msgid "<b>{event_title} #{order_id}</b>\nStatus: {status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
+msgstr "<b>{event_title} #{order_id}</b>\nСтатус: {status}\nКлиент: {customer_name}\nТелефон: {phone}\nE-mail: {email}\nСумма: {total}\nТовары:\n{items}\nСсылка: {order_link}"
 
 msgid "A message filter failed."
 msgstr "Ошибка фильтра сообщения."
@@ -148,6 +148,9 @@ msgstr "Электронная почта покупателя"
 msgid "Customer name"
 msgstr "Имя покупателя"
 
+msgid "Customer note"
+msgstr "Примечание покупателя"
+
 msgid "Customer phone"
 msgstr "Телефон покупателя"
 
@@ -195,6 +198,9 @@ msgstr "Включить отправку уведомлений из Contact Fo
 
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
 msgstr "Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя."
+
+msgid "Event title"
+msgstr "Заголовок события"
 
 msgid "Every minute"
 msgstr "Каждую минуту"
@@ -256,6 +262,9 @@ msgstr "Последняя неуспешная или неполная дост
 msgid "Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes."
 msgstr "Оставьте шаблон пустым, чтобы использовать стандартный шаблон выбранного формата. Сохранённые пользовательские шаблоны при смене формата не преобразуются."
 
+msgid "Localized order status"
+msgstr "Название статуса заказа"
+
 msgid "Message formatting"
 msgstr "Форматирование сообщений"
 
@@ -270,6 +279,9 @@ msgstr "Шаблон сообщения"
 
 msgid "Message templates"
 msgstr "Шаблоны сообщений"
+
+msgid "New order"
+msgstr "Новый заказ"
 
 msgid "New orders"
 msgstr "Новые заказы"
@@ -355,8 +367,14 @@ msgstr "Ссылка на заказ"
 msgid "Order notification metadata could not be saved."
 msgstr "Не удалось сохранить метаданные уведомления о заказе."
 
+msgid "Order status changed"
+msgstr "Статус заказа изменён"
+
 msgid "Order total"
 msgstr "Сумма заказа"
+
+msgid "Please call before delivery."
+msgstr "Пожалуйста, позвоните перед доставкой."
 
 msgid "Plugin updates"
 msgstr "Обновления плагина"

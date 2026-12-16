@@ -10,16 +10,16 @@ Form: {form_title}
 {all_fields}' => '*Новая отправка CF7*
 Форма: {form_title}
 {all_fields}',
-        '*New order \\#{order_id}*
-Status: {from_status} → {to_status}
+        '*{event_title} \\#{order_id}*
+Status: {status}
 Customer: {customer_name}
 Phone: {phone}
 E\\-mail: {email}
 Total: {total}
 Items:
 {items}
-Link: {order_link}' => '*Новый заказ \\#{order_id}*
-Статус: {from_status} → {to_status}
+Link: {order_link}' => '*{event_title} \\#{order_id}*
+Статус: {status}
 Клиент: {customer_name}
 Телефон: {phone}
 E\\-mail: {email}
@@ -40,16 +40,16 @@ Form: {form_title}
 {all_fields}' => '<b>Новая отправка CF7</b>
 Форма: {form_title}
 {all_fields}',
-        '<b>New order #{order_id}</b>
-Status: {from_status} → {to_status}
+        '<b>{event_title} #{order_id}</b>
+Status: {status}
 Customer: {customer_name}
 Phone: {phone}
 E-mail: {email}
 Total: {total}
 Items:
 {items}
-Link: {order_link}' => '<b>Новый заказ #{order_id}</b>
-Статус: {from_status} → {to_status}
+Link: {order_link}' => '<b>{event_title} #{order_id}</b>
+Статус: {status}
 Клиент: {customer_name}
 Телефон: {phone}
 E-mail: {email}
@@ -96,6 +96,7 @@ E-mail: {email}
         'Create a bot and obtain a token:' => 'Создать бота и получить токен:',
         'Customer email' => 'Электронная почта покупателя',
         'Customer name' => 'Имя покупателя',
+        'Customer note' => 'Примечание покупателя',
         'Customer phone' => 'Телефон покупателя',
         'Delivery diagnostics' => 'Диагностика доставки',
         'Delivery mode' => 'Режим отправки',
@@ -112,6 +113,7 @@ E-mail: {email}
         'Developed by c0dx' => 'Разработано c0dx',
         'Enable Contact Form 7 notifications.' => 'Включить отправку уведомлений из Contact Form 7.',
         'Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name.' => 'Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя.',
+        'Event title' => 'Заголовок события',
         'Every minute' => 'Каждую минуту',
         'Existing recipients are not replaced. New rows have both assignments. Save settings to apply.' => 'Существующие получатели не заменяются. Новые строки получают оба назначения. Для применения сохраните настройки.',
         'Field by name' => 'Поле по имени',
@@ -132,11 +134,13 @@ E-mail: {email}
         'Last result codes: %s' => 'Коды последнего результата: %s',
         'Last unsuccessful or incomplete notification: %s' => 'Последняя неуспешная или неполная доставка: %s',
         'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.' => 'Оставьте шаблон пустым, чтобы использовать стандартный шаблон выбранного формата. Сохранённые пользовательские шаблоны при смене формата не преобразуются.',
+        'Localized order status' => 'Название статуса заказа',
         'Message formatting' => 'Форматирование сообщений',
         'Message limit: 4096' => 'Лимит сообщения: 4096',
         'Message queue:' => 'Очередь сообщений:',
         'Message template' => 'Шаблон сообщения',
         'Message templates' => 'Шаблоны сообщений',
+        'New order' => 'Новый заказ',
         'New orders' => 'Новые заказы',
         'New status code' => 'Код нового статуса',
         'Next cron event: %s' => 'Следующее cron-событие: %s',
@@ -165,7 +169,9 @@ E-mail: {email}
         'Order items' => 'Товары заказа',
         'Order link' => 'Ссылка на заказ',
         'Order notification metadata could not be saved.' => 'Не удалось сохранить метаданные уведомления о заказе.',
+        'Order status changed' => 'Статус заказа изменён',
         'Order total' => 'Сумма заказа',
+        'Please call before delivery.' => 'Пожалуйста, позвоните перед доставкой.',
         'Plugin updates' => 'Обновления плагина',
         'Previous status code' => 'Код предыдущего статуса',
         'Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d.' => 'Готовы: %1$d; отложены: %2$d; обрабатываются: %3$d; отменяются: %4$d; просрочены: %5$d.',

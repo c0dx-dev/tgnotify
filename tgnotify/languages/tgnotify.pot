@@ -10,7 +10,7 @@ msgstr ""
 msgid "*New CF7 submission*\nForm: {form_title}\n{all_fields}"
 msgstr ""
 
-msgid "*New order \\#{order_id}*\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
+msgid "*{event_title} \\#{order_id}*\nStatus: {status}\nCustomer: {customer_name}\nPhone: {phone}\nE\\-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
 msgstr ""
 
 msgid "+1 202 555 0100"
@@ -28,7 +28,7 @@ msgstr ""
 msgid "<b>New CF7 submission</b>\nForm: {form_title}\n{all_fields}"
 msgstr ""
 
-msgid "<b>New order #{order_id}</b>\nStatus: {from_status} → {to_status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
+msgid "<b>{event_title} #{order_id}</b>\nStatus: {status}\nCustomer: {customer_name}\nPhone: {phone}\nE-mail: {email}\nTotal: {total}\nItems:\n{items}\nLink: {order_link}"
 msgstr ""
 
 msgid "A message filter failed."
@@ -148,6 +148,9 @@ msgstr ""
 msgid "Customer name"
 msgstr ""
 
+msgid "Customer note"
+msgstr ""
+
 msgid "Customer phone"
 msgstr ""
 
@@ -194,6 +197,9 @@ msgid "Enable Contact Form 7 notifications."
 msgstr ""
 
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
+msgstr ""
+
+msgid "Event title"
 msgstr ""
 
 msgid "Every minute"
@@ -256,6 +262,9 @@ msgstr ""
 msgid "Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes."
 msgstr ""
 
+msgid "Localized order status"
+msgstr ""
+
 msgid "Message formatting"
 msgstr ""
 
@@ -269,6 +278,9 @@ msgid "Message template"
 msgstr ""
 
 msgid "Message templates"
+msgstr ""
+
+msgid "New order"
 msgstr ""
 
 msgid "New orders"
@@ -355,7 +367,13 @@ msgstr ""
 msgid "Order notification metadata could not be saved."
 msgstr ""
 
+msgid "Order status changed"
+msgstr ""
+
 msgid "Order total"
+msgstr ""
+
+msgid "Please call before delivery."
 msgstr ""
 
 msgid "Plugin updates"

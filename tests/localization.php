@@ -58,7 +58,11 @@ try {
     verify( str_contains( $help->invoke( $plugin ), 'Notification recipients' ), 'English help' );
     $ru_order = $plugin->get_default_order_template( 'HTML' );
     $ru_cf7 = $plugin->get_default_cf7_template( 'MarkdownV2' );
-    verify( str_starts_with( $ru_order, '<b>Новый заказ #{order_id}</b>' ) && str_starts_with( $ru_cf7, '*Новая отправка CF7*' ), 'Russian site defaults despite English request' );
+    $event_method = new ReflectionMethod( $plugin, 'wc_event_template_placeholders' );
+    if ( PHP_VERSION_ID < 80100 ) { $event_method->setAccessible( true ); }
+    verify( $event_method->invoke( $plugin, null, 'processing', '', 'HTML' )['{event_title}'] === 'Новый заказ' &&
+        $event_method->invoke( $plugin, 'pending', 'processing', '', 'HTML' )['{event_title}'] === 'Статус заказа изменён', 'event titles use site locale' );
+    verify( str_starts_with( $ru_order, '<b>{event_title} #{order_id}</b>' ) && str_contains( $ru_order, 'Статус: {status}' ) && str_starts_with( $ru_cf7, '*Новая отправка CF7*' ), 'Russian site defaults despite English request' );
     verify( 'en_US' === determine_locale() && 'Bot Token' === __( 'Bot Token', 'tgnotify' ) && ! is_locale_switched(), 'site template generation restores caller locale' );
     update_user_meta( $admin, 'locale', 'ru_RU' );
     verify( switch_to_user_locale( $admin ), 'core switches to Russian profile' );
@@ -72,6 +76,7 @@ try {
         && 'Форматирование сообщений' === $wp_settings_fields['tgnotify']['tgnotify_general_section']['tgnotify_parse_mode']['title'], 'actual settings labels localized' );
     // Exercise the real packaged view and the localized script configuration.
     $plugin->add_admin_menu();
+    update_user_meta( $admin, 'syntax_highlighting', 'true' );
     $plugin->enqueue_admin_assets( 'plugins.php' );
     verify( ! wp_script_is( 'tgnotify-admin', 'enqueued' ) && ! wp_style_is( 'tgnotify-admin', 'enqueued' ), 'settings assets absent on other admin screens' );
     $plugin->enqueue_admin_assets( 'toplevel_page_tgnotify' );
@@ -84,6 +89,8 @@ try {
         is_string( $script ) && str_starts_with( trim( $script ), $prefix ) ) );
     verify( 1 === count( $assignments ) && str_ends_with( trim( $assignments[0] ), ';' ), 'one registered admin configuration assignment' );
     $config = json_decode( substr( trim( $assignments[0] ), strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
+    verify( wp_script_is( 'code-editor', 'enqueued' ) && false === $config['codeEditor']['codemirror']['lint'] &&
+        in_array( 'code-editor', wp_scripts()->registered['tgnotify-admin']->deps, true ), 'core editor enqueued only on settings screen' );
     verify( $config['showToken'] === __( 'Show token', 'tgnotify' ) && $config['chatIdPlaceholder'] === 'ID чата', 'actual translated admin script configuration' );
     $_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=tgnotify';
     ob_start();
@@ -107,12 +114,13 @@ try {
         str_contains( $markup, 'id="tgnotify-import-modal"' ) && str_contains( $markup, 'id="tgnotify-chat-help"' ) &&
         str_contains( $markup, 'data-tgnotify-count="tgnotify-order-template"' ) &&
         str_contains( $markup, 'data-tag="{order_id}"' ) && str_contains( $markup, 'data-tag="{all_fields}"' ) &&
+        str_contains( $markup, 'data-tag="{event_title}"' ) && str_contains( $markup, 'data-tag="{status}"' ) && str_contains( $markup, 'data-tag="{customer_note}"' ) &&
         str_contains( $markup, 'type="radio" name="tgnotify_send_async" value="0"' ) &&
         str_contains( $markup, 'type="radio" name="tgnotify_send_async" value="1"' ), 'native modal, editor controls and unchanged delivery option names' );
     verify( str_contains( $markup, 'Источники уведомлений' ) && str_contains( $markup, 'Диагностика доставки' ) &&
         str_contains( $markup, 'Параметры отправки' ) && $config['dirty'] === 'Есть несохранённые изменения', 'new Russian layout and script strings in actual catalogs' );
     update_option( 'WPLANG', '' );
-    verify( str_starts_with( $plugin->get_default_order_template( 'MarkdownV2' ), '*New order \#{order_id}*' )
+    verify( str_starts_with( $plugin->get_default_order_template( 'MarkdownV2' ), '*{event_title} \#{order_id}*' )
         && str_starts_with( $plugin->get_default_cf7_template( 'HTML' ), '<b>New CF7 submission</b>' ), 'English site defaults despite Russian profile' );
     verify( 'ru_RU' === determine_locale() && 'Токен бота' === __( 'Bot Token', 'tgnotify' ), 'nested locale restoration retains Russian profile' );
     $custom = "*Сохранённый & custom* \!\n{all_fields}";

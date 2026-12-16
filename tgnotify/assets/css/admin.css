@@ -36,6 +36,7 @@
 .tgnotify-settings-grid > div, .tgnotify-editor-grid > * { min-width: 0; }
 .tgnotify-editor-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--tgnotify-gap); margin-top: 12px; }
 .tgnotify-editor-grid textarea { width: 100%; margin-top: 8px; resize: vertical; }
+.tgnotify-editor-grid .CodeMirror { margin-top: 8px; max-width: 100%; }
 .tgnotify-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .tgnotify-tags .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .tgnotify-tags code { background: transparent; padding: 0; }

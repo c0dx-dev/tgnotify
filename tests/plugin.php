@@ -95,8 +95,20 @@ expect( $assets[2][0] === 'inline' && $assets[2][1] === 'tgnotify-admin' && $ass
 $prefix = 'window.tgnotifyAdminConfig = ';
 expect( str_starts_with( $assets[2][2], $prefix ), 'namespaced configuration' );
 $config = json_decode( substr( $assets[2][2], strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
-expect( count( $config ) === 19 && $config['recipientOptionName'] === 'tgnotify_chat_recipients' && $config['showToken'] === 'Show token', 'only expected presentation config' );
+expect( count( $config ) === 21 && $config['recipientOptionName'] === 'tgnotify_chat_recipients' && $config['showToken'] === 'Show token', 'only expected presentation config' );
 expect( ! str_contains( $assets[2][2], 'TEST:FAKE' ), 'no token in script config' );
+expect( false === $config['codeEditor'] && isset( $config['templateDefaults']['HTML']['tgnotify-order-template'], $config['templateDefaults']['MarkdownV2']['tgnotify-cf7-template'] ), 'textarea fallback and format-specific defaults' );
+$GLOBALS['code_editor_enabled'] = true;
+$GLOBALS['admin_assets'] = [];
+$plugin->enqueue_admin_assets( 'toplevel_page_tgnotify' );
+$assets = $GLOBALS['admin_assets'];
+$config = json_decode( substr( $assets[2][2], strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
+expect( $assets[1][3] === [ 'jquery', 'code-editor' ] && false === $config['codeEditor']['codemirror']['lint'], 'native editor dependency and no document lint' );
+$GLOBALS['code_editor_enabled'] = false;
+$event = invoke( 'wc_event_template_placeholders', null, 'processing', 'Note <b> & {status}', 'HTML' );
+expect( $event['{event_title}'] === 'New order' && $event['{status}'] === ( function_exists( 'wc_get_order_status_name' ) ? 'Processing' : 'processing' ) && $event['{customer_note}'] === 'Note &lt;b&gt; &amp; {status}', 'new event placeholders and escaping' );
+$event = invoke( 'wc_event_template_placeholders', 'pending', 'processing', 'A_B!', 'MarkdownV2' );
+expect( $event['{event_title}'] === 'Order status changed' && $event['{customer_note}'] === 'A\_B\!', 'status title and MarkdownV2 escaping' );
 
 
 $GLOBALS['allowed'] = false;

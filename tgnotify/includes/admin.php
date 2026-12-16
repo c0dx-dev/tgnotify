@@ -62,7 +62,17 @@ trait C0DX_TGNotify_Admin {
         $css = 'assets/css/admin.css';
         $js = 'assets/js/admin.js';
         wp_enqueue_style( 'tgnotify-admin', plugins_url( $css, $plugin_file ), [], (string) filemtime( $root . '/' . $css ) );
-        wp_enqueue_script( 'tgnotify-admin', plugins_url( $js, $plugin_file ), [ 'jquery' ], (string) filemtime( $root . '/' . $js ), true );
+        // Honor the profile preference. Telegram fragments are not standalone HTML documents.
+        $editor = wp_enqueue_code_editor( [
+            'type' => 'text/html',
+            'codemirror' => [
+                'lint' => false, 'gutters' => [ 'CodeMirror-linenumbers' ],
+                'lineWrapping' => true, 'autoCloseTags' => false, 'autoCloseBrackets' => false,
+                'matchTags' => false,
+            ],
+        ] );
+        $dependencies = $editor ? [ 'jquery', 'code-editor' ] : [ 'jquery' ];
+        wp_enqueue_script( 'tgnotify-admin', plugins_url( $js, $plugin_file ), $dependencies, (string) filemtime( $root . '/' . $js ), true );
 
         // Only presentation strings and the option name, never credentials or recipients.
         $config = [
@@ -85,6 +95,17 @@ trait C0DX_TGNotify_Admin {
             'restore' => __( 'Restore the default template? Save settings to apply the change.', 'tgnotify' ),
             'tagCopied' => __( 'Copied.', 'tgnotify' ),
             'tagCopyFailed' => __( 'Could not copy. Copy manually.', 'tgnotify' ),
+            'codeEditor' => $editor ?: false,
+            'templateDefaults' => [
+                'HTML' => [
+                    'tgnotify-order-template' => $this->get_default_order_template( 'HTML' ),
+                    'tgnotify-cf7-template' => $this->get_default_cf7_template( 'HTML' ),
+                ],
+                'MarkdownV2' => [
+                    'tgnotify-order-template' => $this->get_default_order_template( 'MarkdownV2' ),
+                    'tgnotify-cf7-template' => $this->get_default_cf7_template( 'MarkdownV2' ),
+                ],
+            ],
         ];
         wp_add_inline_script( 'tgnotify-admin', 'window.tgnotifyAdminConfig = ' .
             wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
@@ -181,6 +202,7 @@ trait C0DX_TGNotify_Admin {
             'total'         => $this->with_site_locale( static fn() => __( '105.00 USD', 'tgnotify' ) ),
             'items'         => $this->with_site_locale( static fn() => __( "1 × Sample product\n2 × Accessory", 'tgnotify' ) ),
             'order_link'    => admin_url( 'edit.php?post_type=shop_order' ),
+            'customer_note' => $this->with_site_locale( static fn() => __( 'Please call before delivery.', 'tgnotify' ) ),
         ];
 
         $placeholders = [
@@ -193,7 +215,7 @@ trait C0DX_TGNotify_Admin {
             '{total}'         => $this->prepare_text_for_parse_mode( $sample['total'], $parse_mode ),
             '{items}'         => $this->prepare_text_for_parse_mode( $sample['items'], $parse_mode ),
             '{order_link}'    => $this->prepare_url_for_parse_mode( $sample['order_link'], $parse_mode ),
-        ];
+        ] + $this->wc_event_template_placeholders( $sample['from_status'], $sample['to_status'], $sample['customer_note'], $parse_mode );
 
         $template = get_option( $this->option_prefix . 'order_template', '' );
         if ( ! is_string( $template ) || '' === $template ) { $template = $this->get_default_order_template( $parse_mode ); }

@@ -54,15 +54,23 @@ PHP
 php tests/localization.php php
 php tests/localization.php mo
 
-# This stage touches source semantics; do not repeat integration tests on UI-only branches.
+# Only the integration affected by the current substage is exercised.
 if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ]; then
   php tests/event-sources.php
+fi
+if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ] || [ "${TGNOTIFY_TEST_WC_TEMPLATES:-0}" = "1" ]; then
   export TGNOTIFY_WC_VERSION=10.3.0
   curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/woocommerce.$TGNOTIFY_WC_VERSION.zip" -o "$work/wc.zip"
   unzip -q "$work/wc.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
   php tests/woocommerce-install.php
   php tests/woocommerce-install.php hpos
-  php tests/woocommerce-events.php
+  if [ "${TGNOTIFY_TEST_WC_TEMPLATES:-0}" = "1" ]; then
+    php tests/woocommerce-templates.php
+  else
+    php tests/woocommerce-events.php
+  fi
+fi
+if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ]; then
   export TGNOTIFY_CF7_VERSION=6.1
   curl --fail --silent --show-error --location --retry 3 "https://downloads.wordpress.org/plugin/contact-form-7.$TGNOTIFY_CF7_VERSION.zip" -o "$work/cf7.zip"
   unzip -q "$work/cf7.zip" -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
