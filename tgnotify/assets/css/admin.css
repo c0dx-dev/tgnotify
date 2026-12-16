@@ -1,0 +1,109 @@
+.tgnotify-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100000;
+}
+.tgnotify-modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+}
+.tgnotify-modal__dialog {
+    position: relative;
+    max-width: 860px;
+    margin: 60px auto;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+    max-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+}
+.tgnotify-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e2e4e7;
+}
+.tgnotify-modal__body {
+    padding: 0 20px 20px;
+    overflow: auto;
+}
+.tgnotify-modal__close {
+    font-size: 26px;
+    line-height: 1;
+    color: #646970;
+}
+.tgnotify-modal__close:hover,
+.tgnotify-modal__close:focus {
+    color: #1d2327;
+}
+.tgnotify-modal .tgnotify-about-content h1,
+.tgnotify-modal .tgnotify-about-content h2 {
+    margin-top: 1.2em;
+}
+.tgnotify-modal .tgnotify-about-content pre {
+    background: #f6f7f7;
+    padding: 12px;
+    overflow: auto;
+    border-radius: 4px;
+}
+.tgnotify-invalid {
+    border-color: #d63638 !important;
+    box-shadow: 0 0 0 1px rgba(214, 54, 56, 0.2);
+}
+#tgnotify-chat-ids-feedback {
+    display: none;
+    margin-top: 8px;
+    max-width: 760px;
+}
+.tgnotify-chat-recipient-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) auto auto;
+    gap: 8px;
+    align-items: center;
+    max-width: 900px;
+    margin-bottom: 8px;
+}
+.tgnotify-chat-recipient-row .regular-text {
+    width: 100%;
+}
+.tgnotify-bulk-import {
+    max-width: 900px;
+    margin: 12px 0;
+    padding: 10px 12px;
+    border: 1px solid #c3c4c7;
+    background: #fff;
+}
+.tgnotify-bulk-import summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+@media (max-width: 782px) {
+    .tgnotify-chat-recipient-row {
+        grid-template-columns: 1fr;
+    }
+    .tgnotify-chat-recipient-row .tgnotify-remove-recipient {
+        justify-self: start;
+    }
+}
+
+.tgnotify-cf7-form-choice {
+    display: block;
+    margin-bottom: 4px;
+}
+.tgnotify-test-source {
+    margin-bottom: 15px;
+}
+.tgnotify-clear-queue {
+    margin-top: 15px;
+}
+.tgnotify-update-status {
+    max-width: 680px;
+    margin-bottom: 20px;
+}

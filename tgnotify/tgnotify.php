@@ -23,6 +23,7 @@ require_once __DIR__ . '/updater.php';
 C0DX_TGNotify_Updater::register();
 
 require_once __DIR__ . '/includes/settings.php';
+require_once __DIR__ . '/views/fields.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/woocommerce.php';
 require_once __DIR__ . '/includes/cf7.php';
@@ -69,6 +70,7 @@ class C0DX_TGNotify {
 
         add_action( 'init', [ $this, 'load_textdomain' ] );
         add_action( 'admin_menu', [ $this, 'add_admin_menu' ] );
+        add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_assets' ] );
         add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), [ $this, 'plugin_action_links' ] );
         add_action( 'admin_init', [ $this, 'register_settings' ] );
         add_action( 'admin_post_tgnotify_save_test_message', [ $this, 'handle_test_message' ] );

@@ -90,7 +90,7 @@ need( ! array_filter( $pot, static fn( $v ) => '' !== $v ), 'POT must contain un
 $php = require $root . '/languages/tgnotify-ru_RU.l10n.php';
 need( $po === $php['messages'] && 'ru_RU' === $php['language'], 'PO and PHP catalogs differ' );
 $used = [];
-$files = array_merge( glob( $root . '/*.php' ), glob( $root . '/includes/*.php' ) );
+$files = array_merge( glob( $root . '/*.php' ), glob( $root . '/includes/*.php' ), glob( $root . '/views/*.php' ) );
 $names = ['__', 'esc_html__', 'esc_attr__', 'esc_html_e', 'esc_attr_e', '_e'];
 foreach ( $files as $file ) {
     $tokens = array_values( array_filter( token_get_all( file_get_contents( $file ) ), static fn( $t ) => ! is_array( $t ) || ! in_array( $t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true ) ) );

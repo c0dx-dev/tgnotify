@@ -50,6 +50,7 @@ function stop_at( string $expected, callable $call ): void {
 reset_state();
 $plugin = new C0DX_TGNotify();
 foreach ( [
+    'admin_enqueue_scripts' => [ 'enqueue_admin_assets', 1 ],
     'wpcf7_mail_sent' => [ 'on_cf7_mail_sent', 1 ],
     'tgnotify_send_queued_messages' => [ 'process_message_queue', 1 ],
     'admin_post_tgnotify_save_test_message' => [ 'handle_test_message', 1 ],
@@ -72,6 +73,31 @@ expect( isset( $GLOBALS['registered_filters']['plugin_action_links_tgnotify/tgno
 $plugin->load_textdomain();
 expect( $GLOBALS['language_args'] === [ 'tgnotify', false, 'tgnotify/languages' ], 'language path' );
 expect( str_contains( invoke( 'get_about_content' ), 'Telegram' ), 'bundled help' );
+
+// Only the registered, authorized settings screen may enqueue its local assets.
+$GLOBALS['admin_assets'] = [];
+$plugin->enqueue_admin_assets( 'toplevel_page_tgnotify' );
+expect( [] === $GLOBALS['admin_assets'], 'no assets before menu registration' );
+$plugin->add_admin_menu();
+$plugin->enqueue_admin_assets( 'plugins.php' );
+$plugin->enqueue_admin_assets( '' );
+expect( [] === $GLOBALS['admin_assets'], 'no assets on unrelated admin screens' );
+$GLOBALS['allowed'] = false;
+$plugin->enqueue_admin_assets( 'toplevel_page_tgnotify' );
+expect( [] === $GLOBALS['admin_assets'], 'no assets without capability' );
+$GLOBALS['allowed'] = true;
+$plugin->enqueue_admin_assets( 'toplevel_page_tgnotify' );
+$assets = $GLOBALS['admin_assets'];
+expect( count( $assets ) === 3, 'one stylesheet, one script and localized config' );
+expect( $assets[0] === [ 'style', 'tgnotify-admin', 'https://example.test/wp-content/plugins/tgnotify/assets/css/admin.css', [], (string) filemtime( $plugin_dir . '/assets/css/admin.css' ) ], 'local stylesheet and cache version' );
+expect( $assets[1] === [ 'script', 'tgnotify-admin', 'https://example.test/wp-content/plugins/tgnotify/assets/js/admin.js', [ 'jquery' ], (string) filemtime( $plugin_dir . '/assets/js/admin.js' ), true ], 'local footer script and core jQuery dependency' );
+expect( $assets[2][0] === 'inline' && $assets[2][1] === 'tgnotify-admin' && $assets[2][3] === 'before', 'config precedes script' );
+$prefix = 'window.tgnotifyAdminConfig = ';
+expect( str_starts_with( $assets[2][2], $prefix ), 'namespaced configuration' );
+$config = json_decode( substr( $assets[2][2], strlen( $prefix ), -1 ), true, 512, JSON_THROW_ON_ERROR );
+expect( count( $config ) === 11 && $config['recipientOptionName'] === 'tgnotify_chat_recipients' && $config['showToken'] === 'Show token', 'only expected presentation config' );
+expect( ! str_contains( $assets[2][2], 'TEST:FAKE' ), 'no token in script config' );
+
 
 $GLOBALS['allowed'] = false;
 $plugin->register_settings();

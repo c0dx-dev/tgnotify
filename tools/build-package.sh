@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
 rm -rf build/tgnotify build/tgnotify.zip
-mkdir -p build/tgnotify/includes build/tgnotify/languages
+mkdir -p build/tgnotify/includes build/tgnotify/languages build/tgnotify/views build/tgnotify/assets/css build/tgnotify/assets/js
 files=(
   .htaccess
   about.html
@@ -12,6 +12,11 @@ files=(
   updater.php
   includes/settings.php
   includes/admin.php
+  views/fields.php
+  views/settings.php
+  views/update-status.php
+  assets/css/admin.css
+  assets/js/admin.js
   includes/woocommerce.php
   includes/cf7.php
   includes/formatter.php
@@ -36,7 +41,7 @@ done
 cp LICENSE build/tgnotify/
 (cd build && zip -q -r tgnotify.zip tgnotify)
 unzip -t build/tgnotify.zip
-diff -u <(printf '%s\n' 'tgnotify/' 'tgnotify/includes/' 'tgnotify/languages/' 'tgnotify/LICENSE' "${files[@]/#/tgnotify/}" | sort) <(unzip -Z1 build/tgnotify.zip | sort)
+diff -u <(printf '%s\n' 'tgnotify/' 'tgnotify/includes/' 'tgnotify/languages/' 'tgnotify/views/' 'tgnotify/assets/' 'tgnotify/assets/css/' 'tgnotify/assets/js/' 'tgnotify/LICENSE' "${files[@]/#/tgnotify/}" | sort) <(unzip -Z1 build/tgnotify.zip | sort)
 
 # Exercise the extracted package, not just the source checkout.
 package_dir=$(mktemp -d)

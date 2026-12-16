@@ -32,6 +32,11 @@ function plugin_basename( $path ) { return basename( dirname( $path ) ) . '/' . 
 function trailingslashit( $path ) { return rtrim( $path, '/\\' ) . '/'; }
 function load_plugin_textdomain( ...$args ) { $GLOBALS['language_args'] = $args; }
 function admin_url( $path = '' ) { return 'https://example.test/wp-admin/' . $path; }
+function add_menu_page( $title, $menu, $capability, $slug, ...$args ) { return 'toplevel_page_' . $slug; }
+function plugins_url( $path, $plugin ) { return 'https://example.test/wp-content/plugins/' . basename( dirname( $plugin ) ) . '/' . $path; }
+function wp_enqueue_style( ...$args ) { $GLOBALS['admin_assets'][] = array_merge( [ 'style' ], $args ); }
+function wp_enqueue_script( ...$args ) { $GLOBALS['admin_assets'][] = array_merge( [ 'script' ], $args ); }
+function wp_add_inline_script( ...$args ) { $GLOBALS['admin_assets'][] = array_merge( [ 'inline' ], $args ); return true; }
 function current_user_can( $cap ) { return $GLOBALS['allowed'] && 'manage_options' === $cap; }
 function wp_die( $message ) { throw new Test_Admin_Stop( 'permission' ); }
 function check_admin_referer( $action, $field ) {
@@ -59,7 +64,7 @@ function delete_transient( $key ) {
 function wp_next_scheduled( $hook ) { return $GLOBALS['scheduled'][$hook] ?? false; }
 function wp_schedule_single_event( $time, $hook ) { $GLOBALS['scheduled'][$hook] = $time; return true; }
 function is_wp_error( $value ) { return $value instanceof WP_Error; }
-function wp_json_encode( $value ) { return json_encode( $value ); }
+function wp_json_encode( $value, $flags = 0, $depth = 512 ) { return json_encode( $value, $flags, $depth ); }
 function wp_remote_post( $url, $args ) {
     $GLOBALS['requests'][] = [ 'url' => $url, 'args' => $args, 'body' => json_decode( $args['body'], true, 512, JSON_THROW_ON_ERROR ) ];
     if ( $GLOBALS['responses'] ) { return array_shift( $GLOBALS['responses'] ); }
