@@ -5,11 +5,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="card tgnotify-card tgnotify-update-status">
     <h2><?php esc_html_e( 'Plugin updates', 'tgnotify' ); ?></h2>
-    <p><?php echo esc_html( sprintf( __( 'Update channel: %s', 'tgnotify' ), $channel ) ); ?></p>
-    <p role="status"><?php echo esc_html( self::status_message( $status ) ); ?></p>
-    <?php if ( $status['checked_at'] ) : ?>
-        <p class="description"><?php echo esc_html( sprintf( __( 'Last check: %s', 'tgnotify' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $status['checked_at'] ) ) ); ?></p>
-    <?php endif; ?>
+    <div class="tgnotify-spread tgnotify-update-channel"><span class="description"><?php esc_html_e( 'Update channel', 'tgnotify' ); ?></span><strong><?php echo esc_html( $channel ); ?></strong></div>
+    <?php
+    $state = match ( $status['state'] ) {
+        'current' => 'success',
+        'available', 'incompatible', 'no_package' => 'warning',
+        'error' => 'error',
+        default => 'neutral',
+    };
+    $icon = match ( $state ) {
+        'success' => 'dashicons-yes-alt', 'warning' => 'dashicons-warning',
+        'error' => 'dashicons-dismiss', default => 'dashicons-info-outline',
+    };
+    ?>
+    <p class="tgnotify-state tgnotify-state--<?php echo esc_attr( $state ); ?>" role="status"><span class="dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span><span><?php echo esc_html( self::status_message( $status ) ); ?></span></p>
+    <p class="description"><?php esc_html_e( 'Last check', 'tgnotify' ); ?></p>
+    <p class="tgnotify-fact-value"><?php echo esc_html( $status['checked_at'] ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $status['checked_at'] ) : __( 'No data', 'tgnotify' ) ); ?></p>
     <p class="tgnotify-card-bottom tgnotify-actions"><a class="button" href="<?php echo esc_url( self::check_url( 'settings' ) ); ?>"><?php esc_html_e( 'Check for updates', 'tgnotify' ); ?></a>
         <?php $update_url = self::native_update_url( $status ); ?>
         <?php if ( '' !== $update_url ) : ?>

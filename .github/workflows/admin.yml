@@ -32,9 +32,10 @@ jobs:
         run: |
           sudo systemctl start mysql.service
           mysql -uroot -proot -e "CREATE DATABASE tgnotify; CREATE USER 'tgnotify'@'localhost' IDENTIFIED BY 'test-db'; GRANT ALL PRIVILEGES ON tgnotify.* TO 'tgnotify'@'localhost';"
-      - name: Check packaged admin interface and native update link in WordPress
+      - name: Check packaged admin interface, visual states and native update link in WordPress
         env:
           TGNOTIFY_TEST_UPDATE_UI: ${{ github.ref_name == 'feature/admin-design' && '1' || '0' }}
+          TGNOTIFY_TEST_UI_REFINEMENT: ${{ github.ref_name == 'feature/admin-design' && '1' || '0' }}
         run: bash tools/test-admin.sh
       - name: Upload installable ZIP
         uses: actions/upload-artifact@v7.0.2

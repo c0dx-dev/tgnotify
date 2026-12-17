@@ -40,7 +40,7 @@ msgstr ""
 msgid "Access denied."
 msgstr ""
 
-msgid "Active"
+msgid "Activate the required plugin to use notifications. Saved settings are retained."
 msgstr ""
 
 msgid "Add recipient"
@@ -262,13 +262,13 @@ msgstr ""
 msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
 msgstr ""
 
-msgid "Inactive or not installed"
-msgstr ""
-
 msgid "Installed version: %s"
 msgstr ""
 
-msgid "Last check: %s"
+msgid "Last check"
+msgstr ""
+
+msgid "Last confirmed successful delivery"
 msgstr ""
 
 msgid "Last confirmed successful notification: %s"
@@ -316,6 +316,9 @@ msgstr ""
 msgid "Next cron event: %s"
 msgstr ""
 
+msgid "Next delivery attempt"
+msgstr ""
+
 msgid "Next delivery attempt: %s"
 msgstr ""
 
@@ -358,6 +361,12 @@ msgstr ""
 msgid "Not estimated"
 msgstr ""
 
+msgid "Not saved"
+msgstr ""
+
+msgid "Not scheduled"
+msgstr ""
+
 msgid "Note:"
 msgstr ""
 
@@ -374,6 +383,12 @@ msgid "Notification sources"
 msgstr ""
 
 msgid "Notifications awaiting delivery: %d."
+msgstr ""
+
+msgid "Notifications disabled"
+msgstr ""
+
+msgid "Notifications enabled"
 msgstr ""
 
 msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
@@ -410,6 +425,18 @@ msgid "Order total"
 msgstr ""
 
 msgid "Please call before delivery."
+msgstr ""
+
+msgid "Plugin active"
+msgstr ""
+
+msgid "Plugin deactivated"
+msgstr ""
+
+msgid "Plugin not installed"
+msgstr ""
+
+msgid "Plugin unavailable"
 msgstr ""
 
 msgid "Plugin updates"
@@ -476,6 +503,9 @@ msgid "Send synthetic data for the chosen form using saved settings. No form sub
 msgstr ""
 
 msgid "Send test"
+msgstr ""
+
+msgid "Sending unavailable"
 msgstr ""
 
 msgid "Sends in the current request without automatic retries."
@@ -631,7 +661,7 @@ msgstr ""
 msgid "Update available: %s."
 msgstr ""
 
-msgid "Update channel: %s"
+msgid "Update channel"
 msgstr ""
 
 msgid "Update now"
@@ -649,10 +679,10 @@ msgstr ""
 msgid "Waiting for delivery"
 msgstr ""
 
-msgid "WooCommerce notifications"
+msgid "WooCommerce and Contact Form 7 notifications in Telegram"
 msgstr ""
 
-msgid "WooCommerce order and Contact Form 7 submission notifications in Telegram"
+msgid "WooCommerce notifications"
 msgstr ""
 
 msgid "WooCommerce order template"

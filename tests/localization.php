@@ -126,6 +126,13 @@ try {
         str_contains( $markup, 'data-tgnotify-test-example="clear"' ) &&
         ! str_contains( $markup, 'maxlength="4096"' ), 'separate arbitrary test format, multiline editor and explicit examples without source limit' );
     verify( ! str_contains( $markup, 'id="tgnotify-update-now"' ), 'no native update button without cached offer' );
+    verify( str_contains( $markup, 'Уведомления WooCommerce и Contact Form 7 в Telegram' ) &&
+        str_contains( $markup, 'Плагин не установлен' ) && str_contains( $markup, 'Отправка недоступна' ) &&
+        str_contains( $markup, 'Уведомления включены' ) && str_contains( $markup, 'Уведомления отключены' ), 'approved subtitle and localized integration state labels' );
+    verify( str_contains( $markup, 'tgnotify-delivery-times' ) && str_contains( $markup, 'tgnotify-update-channel' ) &&
+        str_contains( $markup, 'data-clean-state=' ) && str_contains( $markup, 'tgnotify-state-text' ) &&
+        str_contains( $markup, 'dashicons-visibility' ) && str_contains( $markup, 'dashicons-admin-page' ),
+        'delivery hierarchy, save state and token icon controls rendered' );
     verify( str_contains( $markup, 'Источники уведомлений' ) && str_contains( $markup, 'Диагностика доставки' ) &&
         str_contains( $markup, 'Параметры отправки' ) && $config['dirty'] === 'Есть несохранённые изменения', 'new Russian layout and script strings in actual catalogs' );
     update_option( 'WPLANG', '' );

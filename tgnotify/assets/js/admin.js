@@ -16,10 +16,34 @@
                 event.returnValue = '';
             }
         }
+        function updateState( $state, tone, icon, text ) {
+            $state.removeClass( 'tgnotify-state--success tgnotify-state--warning tgnotify-state--error tgnotify-state--neutral' )
+                .addClass( 'tgnotify-state--' + tone );
+            $state.find( '.dashicons' ).attr( 'class', 'dashicons ' + ( icon || '' ) ).prop( 'hidden', ! icon );
+            $state.find( '.tgnotify-state-text' ).text( text );
+        }
+        function updateSourceStates() {
+            $settings.find( '[data-tgnotify-source]' ).each( function() {
+                var $group = $( this );
+                var $state = $group.find( '.tgnotify-source-state' );
+                if ( $state.attr( 'data-available' ) !== '1' ) { return; }
+                var $inputs = $group.find( 'input[type="checkbox"]' );
+                var enabled = $inputs.filter( ':checked' ).length > 0;
+                var pending = $inputs.toArray().some( function( input ) { return input.checked !== input.defaultChecked; } );
+                var text = $state.attr( enabled ? 'data-enabled-label' : 'data-disabled-label' );
+                if ( pending ) { text += ' — ' + $state.attr( 'data-pending-label' ); }
+                updateState( $state, pending ? 'warning' : ( enabled ? 'success' : 'neutral' ),
+                    pending ? 'dashicons-warning' : ( enabled ? 'dashicons-yes-alt' : 'dashicons-minus' ), text );
+            } );
+        }
         function updateDirty() {
             var dirty = isDirty();
             var $saveState = $( '#tgnotify-save-state' );
-            $saveState.text( dirty ? config.dirty : ( $saveState.attr( 'data-clean-label' ) || config.clean ) );
+            var saved = $saveState.attr( 'data-clean-state' ) === 'saved';
+            updateState( $saveState, dirty ? 'warning' : ( saved ? 'success' : 'neutral' ),
+                dirty ? 'dashicons-warning' : ( saved ? 'dashicons-yes-alt' : '' ),
+                dirty ? config.dirty : ( $saveState.attr( 'data-clean-label' ) || config.clean ) );
+            updateSourceStates();
             if ( dirty ) { window.addEventListener( 'beforeunload', beforeUnload ); }
             else { window.removeEventListener( 'beforeunload', beforeUnload ); }
         }
@@ -33,7 +57,33 @@
             this.closest( 'dialog' ).close();
         } );
         $( '.tgnotify-modal' ).each( function() {
+            // Require both the press and release to occur on the actual backdrop.
+            // A drag beginning within a dialog must not accidentally dismiss it.
+            var backdropPress = false;
+            var backdropRelease = false;
+            function onBackdrop( event ) {
+                if ( event.target !== this ) { return false; }
+                var rect = this.getBoundingClientRect();
+                return event.clientX < rect.left || event.clientX >= rect.right ||
+                    event.clientY < rect.top || event.clientY >= rect.bottom;
+            }
+            this.addEventListener( 'pointerdown', function( event ) {
+                backdropPress = event.isPrimary && event.button === 0 && onBackdrop.call( this, event );
+                backdropRelease = false;
+            } );
+            this.addEventListener( 'pointerup', function( event ) {
+                backdropRelease = event.isPrimary && onBackdrop.call( this, event );
+            } );
+            this.addEventListener( 'pointercancel', function() {
+                backdropPress = backdropRelease = false;
+            } );
+            this.addEventListener( 'click', function( event ) {
+                var dismiss = backdropPress && backdropRelease && onBackdrop.call( this, event );
+                backdropPress = backdropRelease = false;
+                if ( dismiss && this.open ) { this.close(); }
+            } );
             this.addEventListener( 'close', function() {
+                backdropPress = backdropRelease = false;
                 var trigger = opener.get( this );
                 if ( trigger && trigger.isConnected ) { trigger.focus(); }
             } );
@@ -209,7 +259,9 @@
             $tokenToggle.on( 'click', function() {
                 var show = $token.attr( 'type' ) === 'password';
                 $token.attr( 'type', show ? 'text' : 'password' );
-                $tokenToggle.attr( 'aria-pressed', show ? 'true' : 'false' ).text( show ? hideToken : showToken );
+                $tokenToggle.attr( { 'aria-pressed': show ? 'true' : 'false', 'aria-label': show ? hideToken : showToken,
+                    'title': show ? hideToken : showToken } ).find( '.dashicons' )
+                    .toggleClass( 'dashicons-visibility', ! show ).toggleClass( 'dashicons-hidden', show );
                 $tokenFeedback.text( '' );
             } );
             $tokenCopy.on( 'click', function() {

@@ -9,14 +9,16 @@ $settings_saved = ! empty( $_GET['settings-updated'] ) && ! empty( $settings_mes
 $plugin_data = get_file_data( dirname( __DIR__ ) . '/tgnotify.php', [ 'version' => 'Version' ] );
 $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
 $wc_active = function_exists( 'wc_get_order' );
-$cf7_active = post_type_exists( 'wpcf7_contact_form' );
+$cf7_active = class_exists( 'WPCF7_ContactForm' ) && post_type_exists( 'wpcf7_contact_form' );
+$wc_state = $this->integration_state( $wc_active, 'woocommerce/woocommerce.php', 'woocommerce' );
+$cf7_state = $this->integration_state( $cf7_active, 'contact-form-7/wp-contact-form-7.php', 'contact-form-7' );
 $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $queue_overview['capacity_warning'] ) ||
     ! empty( $queue_overview['repeated_failure_warning'] ) || ! empty( $queue_overview['error'] );
 ?>
 <div class="wrap tgnotify-admin">
     <header class="tgnotify-header">
         <div class="tgnotify-spread"><h1><?php esc_html_e( 'c0dx: TGNotify', 'tgnotify' ); ?></h1><span class="description" title="<?php echo esc_attr( sprintf( __( 'Installed version: %s', 'tgnotify' ), $plugin_data['version'] ) ); ?>">v<?php echo esc_html( $plugin_data['version'] ); ?></span></div>
-        <p class="description"><?php esc_html_e( 'WooCommerce order and Contact Form 7 submission notifications in Telegram', 'tgnotify' ); ?></p>
+        <p class="description"><?php esc_html_e( 'WooCommerce and Contact Form 7 notifications in Telegram', 'tgnotify' ); ?></p>
         <div class="tgnotify-spread">
             <div><?php if ( $about_content ) : ?><button type="button" class="button" data-tgnotify-open="tgnotify-about-modal" aria-haspopup="dialog" aria-controls="tgnotify-about-modal"><?php esc_html_e( 'Description and examples', 'tgnotify' ); ?></button><?php endif; ?></div>
             <div class="tgnotify-actions"><a href="https://github.com/c0dx-dev/tgnotify" target="_blank" rel="noopener noreferrer">GitHub</a><span aria-hidden="true">·</span><a href="https://c0dx.ru/" target="_blank" rel="noopener noreferrer">c0dx.ru</a></div>
@@ -29,11 +31,17 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             <?php if ( isset( $queue_overview['error'] ) ) : ?>
                 <div class="notice notice-error inline"><p><?php echo esc_html( $queue_overview['error'] ); ?></p></div>
             <?php else : ?>
-                <p><span class="dashicons <?php echo $diagnostic_warning ? 'dashicons-warning' : ( $queue_count ? 'dashicons-clock' : 'dashicons-yes-alt' ); ?>" aria-hidden="true"></span>
+                <p class="tgnotify-state tgnotify-state--<?php echo $diagnostic_warning ? 'warning' : ( $queue_count ? 'neutral' : 'success' ); ?>"><span class="dashicons <?php echo $diagnostic_warning ? 'dashicons-warning' : ( $queue_count ? 'dashicons-clock' : 'dashicons-yes-alt' ); ?>" aria-hidden="true"></span>
                 <strong><?php echo esc_html( $queue_count ? sprintf( __( 'Notifications awaiting delivery: %d.', 'tgnotify' ), $queue_count ) : __( 'The message queue is empty.', 'tgnotify' ) ); ?></strong></p>
-                <div class="tgnotify-facts"><div><p class="description"><?php esc_html_e( 'Waiting for delivery', 'tgnotify' ); ?></p><strong class="tgnotify-queue-number"><?php echo esc_html( (string) $queue_count ); ?></strong></div>
-                <div><p class="description"><?php echo esc_html( sprintf( __( 'Last confirmed successful notification: %s', 'tgnotify' ), ! empty( $queue_overview['last_success'] ) ? wp_date( $date_format, $queue_overview['last_success'] ) : __( 'No data', 'tgnotify' ) ) ); ?></p>
-                <p class="description"><?php echo esc_html( ! empty( $queue_overview['earliest_attempt'] ) ? sprintf( __( 'Next delivery attempt: %s', 'tgnotify' ), wp_date( $date_format, $queue_overview['earliest_attempt'] ) ) : __( 'No delivery attempt is scheduled.', 'tgnotify' ) ); ?></p></div></div>
+                <div class="tgnotify-facts">
+                    <div class="tgnotify-queue-fact"><p class="description"><?php esc_html_e( 'Waiting for delivery', 'tgnotify' ); ?></p><strong class="tgnotify-queue-number"><?php echo esc_html( (string) $queue_count ); ?></strong></div>
+                    <div class="tgnotify-delivery-times">
+                        <p class="description"><?php esc_html_e( 'Last confirmed successful delivery', 'tgnotify' ); ?></p>
+                        <p class="tgnotify-fact-value"><?php echo esc_html( ! empty( $queue_overview['last_success'] ) ? wp_date( $date_format, $queue_overview['last_success'] ) : __( 'No data', 'tgnotify' ) ); ?></p>
+                        <p class="description"><?php esc_html_e( 'Next delivery attempt', 'tgnotify' ); ?></p>
+                        <p class="tgnotify-fact-value"><?php echo esc_html( ! empty( $queue_overview['earliest_attempt'] ) ? wp_date( $date_format, $queue_overview['earliest_attempt'] ) : __( 'Not scheduled', 'tgnotify' ) ); ?></p>
+                    </div>
+                </div>
                 <?php if ( ! empty( $queue_overview['capacity_warning'] ) ) : ?><div class="notice notice-warning inline"><p><?php esc_html_e( 'Delivery queue is nearing capacity.', 'tgnotify' ); ?></p></div><?php endif; ?>
                 <?php if ( ! empty( $queue_overview['blocked_token'] ) ) : ?><div class="notice notice-warning inline"><p><?php echo esc_html( sprintf( __( '%d notifications paused because the bot token changed.', 'tgnotify' ), $queue_overview['blocked_token'] ) ); ?></p></div><?php endif; ?>
                 <?php if ( ! empty( $queue_overview['repeated_failure_warning'] ) ) : ?><div class="notice notice-warning inline"><p><?php esc_html_e( 'Repeated delivery failures have been observed over at least ten minutes.', 'tgnotify' ); ?></p></div><?php endif; ?>
@@ -48,11 +56,15 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
         <div class="tgnotify-grid">
             <section class="card tgnotify-card">
                 <h2><?php esc_html_e( 'Notification sources', 'tgnotify' ); ?></h2>
-                <div class="tgnotify-spread"><h3>WooCommerce</h3><span class="description"><?php echo esc_html( $wc_active ? __( 'Active', 'tgnotify' ) : __( 'Inactive or not installed', 'tgnotify' ) ); ?></span></div>
-                <?php $this->render_enable_wc_field(); $this->render_enable_wc_status_field(); ?>
+                <div data-tgnotify-source="wc">
+                    <div class="tgnotify-spread"><h3>WooCommerce</h3><?php $this->render_integration_state( $wc_state ); ?></div>
+                    <?php $this->render_notification_state( 'wc', $wc_active ); $this->render_enable_wc_field( $wc_active ); $this->render_enable_wc_status_field( $wc_active ); ?>
+                </div>
                 <hr />
-                <div class="tgnotify-spread"><h3>Contact Form 7</h3><span class="description"><?php echo esc_html( $cf7_active ? __( 'Active', 'tgnotify' ) : __( 'Inactive or not installed', 'tgnotify' ) ); ?></span></div>
-                <?php $this->render_enable_cf7_field(); ?>
+                <div data-tgnotify-source="cf7">
+                    <div class="tgnotify-spread"><h3>Contact Form 7</h3><?php $this->render_integration_state( $cf7_state ); ?></div>
+                    <?php $this->render_notification_state( 'cf7', $cf7_active ); $this->render_enable_cf7_field( $cf7_active ); ?>
+                </div>
             </section>
             <section class="card tgnotify-card">
                 <h2><?php esc_html_e( 'Telegram connection', 'tgnotify' ); ?></h2>
@@ -75,7 +87,7 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             </div><div><h3><?php esc_html_e( 'Delivery mode', 'tgnotify' ); ?></h3><?php $this->render_send_async_field(); ?></div></div>
         </section>
         <section class="card tgnotify-card">
-            <div class="tgnotify-spread"><h2>WooCommerce</h2><span class="description"><?php echo esc_html( $wc_active ? __( 'Active', 'tgnotify' ) : __( 'Inactive or not installed', 'tgnotify' ) ); ?></span></div>
+            <div class="tgnotify-spread"><h2>WooCommerce</h2><?php $this->render_integration_state( $wc_state ); ?></div>
             <div class="tgnotify-editor-grid"><div>
     <div class="tgnotify-spread"><label for="tgnotify-order-template"><strong><?php esc_html_e( 'Message template', 'tgnotify' ); ?></strong></label><span class="description tgnotify-format-label"><?php echo esc_html( $parse_mode ); ?></span></div>
     <?php $this->render_order_template_field(); ?>
@@ -98,7 +110,7 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
 <div class="tgnotify-actions"><button type="submit" class="button" form="tgnotify-test-order"><?php esc_html_e( 'Send a test order', 'tgnotify' ); ?></button><span class="description"><?php esc_html_e( 'Send sample order data using the current template.', 'tgnotify' ); ?></span></div>
         </section>
         <section class="card tgnotify-card">
-            <div class="tgnotify-spread"><h2>Contact Form 7</h2><span class="description"><?php echo esc_html( $cf7_active ? __( 'Active', 'tgnotify' ) : __( 'Inactive or not installed', 'tgnotify' ) ); ?></span></div>
+            <div class="tgnotify-spread"><h2>Contact Form 7</h2><?php $this->render_integration_state( $cf7_state ); ?></div>
             <h3><?php esc_html_e( 'Select CF7 forms for notifications', 'tgnotify' ); ?></h3>
             <?php $this->render_cf7_forms_field(); ?>
             <hr />
@@ -153,7 +165,7 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             <?php submit_button( __( 'Send test', 'tgnotify' ), 'secondary', 'submit', false ); ?>
         </form>
     </section>
-    <div class="tgnotify-savebar card"><button type="submit" form="tgnotify-settings" class="button button-primary"><?php esc_html_e( 'Save settings', 'tgnotify' ); ?></button><span id="tgnotify-save-state" class="description" role="status" data-clean-label="<?php echo esc_attr( $settings_saved ? __( 'Settings saved.', 'default' ) : __( 'No unsaved changes', 'tgnotify' ) ); ?>"><?php echo esc_html( $settings_saved ? __( 'Settings saved.', 'default' ) : __( 'No unsaved changes', 'tgnotify' ) ); ?></span></div>
+    <div class="tgnotify-savebar card"><button type="submit" form="tgnotify-settings" class="button button-primary"><?php esc_html_e( 'Save settings', 'tgnotify' ); ?></button><span id="tgnotify-save-state" class="tgnotify-state tgnotify-state--<?php echo $settings_saved ? 'success' : 'neutral'; ?>" role="status" data-clean-state="<?php echo $settings_saved ? 'saved' : 'clean'; ?>" data-clean-label="<?php echo esc_attr( $settings_saved ? __( 'Settings saved.', 'default' ) : __( 'No unsaved changes', 'tgnotify' ) ); ?>"><span class="dashicons dashicons-yes-alt" aria-hidden="true" <?php echo $settings_saved ? '' : 'hidden'; ?>></span><span class="tgnotify-state-text"><?php echo esc_html( $settings_saved ? __( 'Settings saved.', 'default' ) : __( 'No unsaved changes', 'tgnotify' ) ); ?></span></span></div>
     <footer class="tgnotify-spread tgnotify-footer"><span><?php esc_html_e( 'Developed by c0dx', 'tgnotify' ); ?></span><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT License</a></footer>
     <form id="tgnotify-test-order" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tgnotify-action-form">
     <?php wp_nonce_field( 'tgnotify_test_order', 'tgnotify_test_order_nonce' ); ?>

@@ -1,4 +1,4 @@
-/* Layout only: core wp-admin supplies typography, controls, cards and color schemes. */
+/* Local layout and semantic states; wp-admin supplies typography, controls and profile accent. */
 .tgnotify-admin { --tgnotify-gap: 16px; max-width: 1440px; }
 .tgnotify-admin .tgnotify-header { margin-bottom: var(--tgnotify-gap); }
 .tgnotify-admin .tgnotify-header h1 { margin: 0; }
@@ -16,11 +16,32 @@
 .tgnotify-admin .tgnotify-card > hr { margin: 12px 0; }
 .tgnotify-admin .tgnotify-card-bottom { margin-top: auto; padding-top: 12px; }
 .tgnotify-admin .tgnotify-status-grid > :only-child { grid-column: 1 / -1; }
-.tgnotify-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
-.tgnotify-queue-number { font-size: 1.8em; }
+.tgnotify-admin .tgnotify-state { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.tgnotify-admin .tgnotify-state .dashicons { flex: 0 0 auto; }
+.tgnotify-admin .tgnotify-state .dashicons[hidden] { display: none; }
+.tgnotify-admin .tgnotify-state--success { color: #008a20; }
+.tgnotify-admin .tgnotify-state--warning { color: #996800; }
+.tgnotify-admin .tgnotify-state--error { color: #b32d2e; }
+.tgnotify-admin .tgnotify-state--neutral { color: #646970; }
+.tgnotify-admin .tgnotify-source-state { margin: 8px 0 4px; }
+.tgnotify-admin .tgnotify-facts {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 16px; border-top: 1px solid #dcdcde; padding-top: 12px; margin: 4px 0 12px;
+}
+.tgnotify-admin .tgnotify-delivery-times { border-inline-start: 1px solid #dcdcde; padding-inline-start: 16px; min-width: 0; }
+.tgnotify-admin .tgnotify-facts p, .tgnotify-admin .tgnotify-update-status > .description { margin: 0 0 6px; }
+.tgnotify-admin .tgnotify-fact-value { margin: 0 0 12px; font-weight: 500; overflow-wrap: anywhere; }
+.tgnotify-admin .tgnotify-delivery-times .tgnotify-fact-value:last-child { margin-bottom: 0; }
+.tgnotify-admin .tgnotify-queue-number { font-size: 2em; line-height: 1.3; }
+.tgnotify-admin .tgnotify-update-channel { margin: 4px 0 0; padding-bottom: 12px; border-bottom: 1px solid #dcdcde; }
+.tgnotify-admin .tgnotify-update-status .tgnotify-state { margin-top: 12px; }
+.tgnotify-admin .tgnotify-status-grid .tgnotify-card-bottom { margin-bottom: 0; }
+.tgnotify-admin .tgnotify-status-grid { align-items: stretch; }
 .tgnotify-admin .tgnotify-choice { display: block; margin: 6px 0; }
 .tgnotify-admin .tgnotify-token-line { margin-top: 8px; }
-.tgnotify-token-line input[type=password], .tgnotify-token-line input[type=text] { flex: 1 1 160px; min-width: 0; width: auto; }
+.tgnotify-token-line input[type=password], .tgnotify-token-line input[type=text] { flex: 1 1 100px; min-width: 0; width: auto; }
+.tgnotify-admin .tgnotify-icon-button:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 34px; padding: 0 8px; }
+.tgnotify-admin .tgnotify-icon-button .dashicons { line-height: 1; }
 .tgnotify-admin .tgnotify-recipient-heading, .tgnotify-admin .tgnotify-chat-recipient-row {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(84px, auto) minmax(48px, auto) auto;
     gap: 8px; align-items: center; margin-bottom: 8px;
@@ -58,12 +79,15 @@
 .tgnotify-modal pre { overflow: auto; white-space: pre-wrap; }
 @media (max-width: 1050px) {
     .tgnotify-admin .tgnotify-editor-grid { grid-template-columns: minmax(0, 1fr); }
+    .tgnotify-admin .tgnotify-facts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .tgnotify-admin .tgnotify-delivery-times { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid #dcdcde; padding-top: 12px; }
 }
 @media (max-width: 900px) {
     .tgnotify-admin .tgnotify-recipient-heading { display: none; }
     .tgnotify-admin .tgnotify-chat-recipient-row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 0; border-top: 1px solid #dcdcde; }
     .tgnotify-recipient-id, .tgnotify-recipient-label { grid-column: 1 / -1; }
-    .tgnotify-recipient-source { text-align: left; }
+    .tgnotify-recipient-source { display: inline-flex; align-items: center; gap: 8px; text-align: left; min-width: 0; }
+    .tgnotify-recipient-source input { flex: 0 0 auto; }
     .tgnotify-admin .tgnotify-field-caption { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
     .tgnotify-recipient-label .tgnotify-field-caption, .tgnotify-recipient-id .tgnotify-field-caption { display: block; margin-bottom: 4px; }
     .tgnotify-remove-recipient { justify-self: start; }

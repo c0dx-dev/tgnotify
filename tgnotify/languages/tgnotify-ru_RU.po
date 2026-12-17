@@ -40,8 +40,8 @@ msgstr "ID личного чата обычно выглядит как 20001234
 msgid "Access denied."
 msgstr "Нет доступа"
 
-msgid "Active"
-msgstr "Активен"
+msgid "Activate the required plugin to use notifications. Saved settings are retained."
+msgstr "Активируйте необходимый плагин для отправки уведомлений. Сохранённые настройки не изменены."
 
 msgid "Add recipient"
 msgstr "Добавить получателя"
@@ -262,14 +262,14 @@ msgstr "Как получить ID чата?"
 msgid "In MarkdownV2, escape reserved characters _ * [ ] ( ) ~ ` > # + - = | { } . ! with a backslash. Escape the backslash itself with another backslash."
 msgstr "В MarkdownV2 перед специальными символами _ * [ ] ( ) ~ ` > # + - = | { } . ! необходимо ставить обратную косую черту. Саму обратную косую черту нужно экранировать второй."
 
-msgid "Inactive or not installed"
-msgstr "Не активен или не установлен"
-
 msgid "Installed version: %s"
 msgstr "Установленная версия: %s"
 
-msgid "Last check: %s"
-msgstr "Последняя проверка: %s"
+msgid "Last check"
+msgstr "Последняя проверка"
+
+msgid "Last confirmed successful delivery"
+msgstr "Последняя подтверждённая доставка"
 
 msgid "Last confirmed successful notification: %s"
 msgstr "Последняя подтверждённая успешная доставка: %s"
@@ -316,6 +316,9 @@ msgstr "Код нового статуса"
 msgid "Next cron event: %s"
 msgstr "Следующее cron-событие: %s"
 
+msgid "Next delivery attempt"
+msgstr "Ближайшая попытка отправки"
+
 msgid "Next delivery attempt: %s"
 msgstr "Ближайшая попытка отправки: %s"
 
@@ -358,6 +361,12 @@ msgstr "Нет несохранённых изменений"
 msgid "Not estimated"
 msgstr "Не определена"
 
+msgid "Not saved"
+msgstr "Не сохранено"
+
+msgid "Not scheduled"
+msgstr "Не запланирована"
+
 msgid "Note:"
 msgstr "Внимание:"
 
@@ -375,6 +384,12 @@ msgstr "Источники уведомлений"
 
 msgid "Notifications awaiting delivery: %d."
 msgstr "Ожидают отправки: %d."
+
+msgid "Notifications disabled"
+msgstr "Уведомления отключены"
+
+msgid "Notifications enabled"
+msgstr "Уведомления включены"
 
 msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
 msgstr "Сохранились данные старой очереди TGNotify. Дождитесь её обработки или явно очистите её на предыдущей версии перед переключением доставки."
@@ -411,6 +426,18 @@ msgstr "Сумма заказа"
 
 msgid "Please call before delivery."
 msgstr "Пожалуйста, позвоните перед доставкой."
+
+msgid "Plugin active"
+msgstr "Плагин активен"
+
+msgid "Plugin deactivated"
+msgstr "Плагин деактивирован"
+
+msgid "Plugin not installed"
+msgstr "Плагин не установлен"
+
+msgid "Plugin unavailable"
+msgstr "Плагин недоступен"
 
 msgid "Plugin updates"
 msgstr "Обновления плагина"
@@ -477,6 +504,9 @@ msgstr "Отправка тестовых данных выбранной фор
 
 msgid "Send test"
 msgstr "Отправить тест"
+
+msgid "Sending unavailable"
+msgstr "Отправка недоступна"
 
 msgid "Sends in the current request without automatic retries."
 msgstr "Отправка в текущем запросе без автоматических повторных попыток."
@@ -631,8 +661,8 @@ msgstr "Есть несохранённые изменения"
 msgid "Update available: %s."
 msgstr "Доступно обновление: %s."
 
-msgid "Update channel: %s"
-msgstr "Канал обновлений: %s"
+msgid "Update channel"
+msgstr "Канал обновлений"
 
 msgid "Update now"
 msgstr "Обновить"
@@ -649,11 +679,11 @@ msgstr "Версия %s требует более новой версии WordPr
 msgid "Waiting for delivery"
 msgstr "Ожидают отправки"
 
+msgid "WooCommerce and Contact Form 7 notifications in Telegram"
+msgstr "Уведомления WooCommerce и Contact Form 7 в Telegram"
+
 msgid "WooCommerce notifications"
 msgstr "Уведомления WooCommerce"
-
-msgid "WooCommerce order and Contact Form 7 submission notifications in Telegram"
-msgstr "Уведомления о заказах WooCommerce и сообщениях Contact Form 7 в Telegram"
 
 msgid "WooCommerce order template"
 msgstr "Шаблон для заказов WooCommerce"

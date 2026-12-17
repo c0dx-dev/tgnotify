@@ -24,10 +24,10 @@ trait C0DX_TGNotify_Admin_Fields {
                 '<input type="password" id="tgnotify-bot-token" name="%1$s" value="%2$s" class="regular-text" autocomplete="new-password" />',
                 esc_attr( $option_name ), esc_attr( $value )
             );
-            echo '<button type="button" class="button" id="tgnotify-token-toggle" aria-controls="tgnotify-bot-token" aria-pressed="false" hidden>' .
-                esc_html__( 'Show token', 'tgnotify' ) . '</button>' .
-                '<button type="button" class="button" id="tgnotify-token-copy" hidden>' .
-                esc_html__( 'Copy token', 'tgnotify' ) . '</button></div>' .
+            printf( '<button type="button" class="button tgnotify-icon-button" id="tgnotify-token-toggle" aria-controls="tgnotify-bot-token" aria-pressed="false" aria-label="%1$s" title="%1$s" hidden><span class="dashicons dashicons-visibility" aria-hidden="true"></span></button>' .
+                '<button type="button" class="button tgnotify-icon-button" id="tgnotify-token-copy" aria-label="%2$s" title="%2$s" hidden><span class="dashicons dashicons-admin-page" aria-hidden="true"></span></button>',
+                esc_attr__( 'Show token', 'tgnotify' ), esc_attr__( 'Copy token', 'tgnotify' ) );
+            echo '</div>' .
                 '<p class="description">' . esc_html__( 'Token from BotFather, for example 123456:ABC-DEF...', 'tgnotify' ) . '</p>' .
                 '<span id="tgnotify-token-feedback" role="status" aria-live="polite"></span>';
         }
@@ -122,27 +122,65 @@ trait C0DX_TGNotify_Admin_Fields {
         );
     }
 
-    private function render_event_source( string $key, string $label ): void {
+    /** UI-only availability: runtime APIs take precedence over installed metadata. */
+    private function integration_state( bool $available, string $basename, string $domain ): string {
+        if ( $available ) { return 'active'; }
+        foreach ( get_plugins() as $file => $data ) {
+            if ( $basename === $file || $domain === ( $data['TextDomain'] ?? '' ) ) {
+                return is_plugin_active( $file ) ? 'unavailable' : 'inactive';
+            }
+        }
+        return 'missing';
+    }
+
+    private function render_integration_state( string $state ): void {
+        $text = match ( $state ) {
+            'active' => __( 'Plugin active', 'tgnotify' ),
+            'inactive' => __( 'Plugin deactivated', 'tgnotify' ),
+            'unavailable' => __( 'Plugin unavailable', 'tgnotify' ),
+            default => __( 'Plugin not installed', 'tgnotify' ),
+        };
+        printf( '<span class="tgnotify-state tgnotify-state--%1$s"><span class="dashicons %2$s" aria-hidden="true"></span>%3$s</span>',
+            'active' === $state ? 'success' : 'error', 'active' === $state ? 'dashicons-yes-alt' : 'dashicons-dismiss', esc_html( $text ) );
+    }
+
+    private function render_notification_state( string $source, bool $available ): void {
+        $saved = $this->get_event_sources();
+        $enabled = 'wc' === $source ? ( $saved['wc_new'] || $saved['wc_status'] ) : $saved['cf7'];
+        $state = ! $available ? 'error' : ( $enabled ? 'success' : 'neutral' );
+        $icon = ! $available ? 'dashicons-dismiss' : ( $enabled ? 'dashicons-yes-alt' : 'dashicons-minus' );
+        $label = ! $available ? __( 'Sending unavailable', 'tgnotify' ) : ( $enabled ? __( 'Notifications enabled', 'tgnotify' ) : __( 'Notifications disabled', 'tgnotify' ) );
+        printf( '<p class="tgnotify-state tgnotify-source-state tgnotify-state--%1$s" role="status" data-available="%2$s" data-enabled-label="%3$s" data-disabled-label="%4$s" data-pending-label="%5$s"><span class="dashicons %6$s" aria-hidden="true"></span><span class="tgnotify-state-text">%7$s</span></p>',
+            $state, $available ? '1' : '0', esc_attr__( 'Notifications enabled', 'tgnotify' ), esc_attr__( 'Notifications disabled', 'tgnotify' ),
+            esc_attr__( 'Not saved', 'tgnotify' ), $icon, esc_html( $label ) );
+        if ( ! $available ) {
+            echo '<p class="description">' . esc_html__( 'Activate the required plugin to use notifications. Saved settings are retained.', 'tgnotify' ) . '</p>';
+        }
+    }
+
+    private function render_event_source( string $key, string $label, bool $available ): void {
         $name = $this->option_prefix . 'event_sources_v1[' . $key . ']';
+        $enabled = $this->get_event_sources()[$key];
+        // Disabled inputs do not submit. Preserve the existing value with the hidden field;
+        // the complete three-key Settings API contract remains unchanged.
         printf(
-            '<input type="hidden" name="%1$s" value="0" /><label class="tgnotify-choice"><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
-            esc_attr( $name ),
-            checked( $this->get_event_sources()[$key], true, false ),
-            esc_html( $label )
+            '<input type="hidden" name="%1$s" value="%4$s" /><label class="tgnotify-choice"><input type="checkbox" name="%1$s" value="1" %2$s %5$s /> %3$s</label>',
+            esc_attr( $name ), checked( $enabled, true, false ), esc_html( $label ),
+            ! $available && $enabled ? '1' : '0', disabled( $available, false, false )
         );
     }
 
-    public function render_enable_wc_field() {
-        $this->render_event_source( 'wc_new', __( 'New orders', 'tgnotify' ) );
+    public function render_enable_wc_field( $available = true ) {
+        $this->render_event_source( 'wc_new', __( 'New orders', 'tgnotify' ), false !== $available );
     }
 
-    public function render_enable_wc_status_field() {
-        $this->render_event_source( 'wc_status', __( 'Subsequent order status changes', 'tgnotify' ) );
+    public function render_enable_wc_status_field( $available = true ) {
+        $this->render_event_source( 'wc_status', __( 'Subsequent order status changes', 'tgnotify' ), false !== $available );
         echo '<p class="description">' . esc_html__( 'Only new status events are affected; accepted notifications remain in the queue.', 'tgnotify' ) . '</p>';
     }
 
-    public function render_enable_cf7_field() {
-        $this->render_event_source( 'cf7', __( 'Enable Contact Form 7 notifications.', 'tgnotify' ) );
+    public function render_enable_cf7_field( $available = true ) {
+        $this->render_event_source( 'cf7', __( 'Enable Contact Form 7 notifications.', 'tgnotify' ), false !== $available );
     }
 
     public function render_cf7_forms_field() {
