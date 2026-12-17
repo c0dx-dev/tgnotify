@@ -65,7 +65,7 @@ try {
     // Reconstruct submitted successful controls, changing only the available CF7 setting.
     $submitted = [];
     foreach ( $dom->query( '//input[@name and not(@disabled)]' ) as $input ) {
-        preg_match( '/^tgnotify_event_sources_v1\[([a-z_]+)\]$/', $input->getAttribute( 'name' ), $key );
+        preg_match( '/^tgnotify_event_sources_v1\[(wc_new|wc_status|cf7)\]$/', $input->getAttribute( 'name' ), $key );
         if ( !$key ) { continue; }
         if ( $input->getAttribute( 'type' ) === 'hidden' ) {
             $submitted[$key[1]] = $input->getAttribute( 'value' );
