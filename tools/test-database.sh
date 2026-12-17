@@ -63,6 +63,7 @@ if [ -n "${TGNOTIFY_CF7_VERSION:-}" ]; then
   for scenario in success repeat skip invalid acceptance spam abort mail-failed excluded disabled markdown async oversize; do
     php tests/cf7-real.php "$scenario"
   done
+  php tests/cf7-settings.php
   exit 0
 fi
 if [ "$#" -gt 2 ]; then
@@ -79,6 +80,8 @@ if [ "$#" -gt 2 ]; then
   php tests/woocommerce-install.php
   php tests/woocommerce-install.php hpos
   php tests/woocommerce-real.php hpos
+  php tests/woocommerce-templates.php
+  php tests/woocommerce-events.php
   exit 0
 fi
 php tests/queue-admission.php

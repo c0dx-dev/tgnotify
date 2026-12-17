@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## 3.0.0
+
+First stable release of c0dx: TGNotify. A clean installation is required when replacing older builds that used a different main PHP filename. Routine updates between standardized builds preserve settings and delivery data.
 
 - Reworked the administration interface with responsive layout, delivery and update status cards, semantic status indicators, modal dialogs and a sticky save panel.
 - Added independent notification controls for new WooCommerce orders, subsequent order status changes and Contact Form 7, with explicit dependency availability.
@@ -13,6 +15,8 @@ All notable changes to this project are documented in this file.
 - Extended synthetic order and CF7 tests and added multiline custom test messages with independent formatting and length-check examples.
 - Added a native WordPress update action when a valid compatible update is offered.
 - Revised Russian and English documentation and bundled help.
+
+Operational limits: Telegram permits 4096 characters after parsing formatting; oversized notifications are not automatically truncated or split. Background delivery depends on WP-Cron. Before changing the bot token or recipients, finish or explicitly cancel outstanding jobs and check the queue. An in-progress request cannot be recalled reliably. Extended configuration-change and lifecycle handling remain outside this release.
 
 ## 2.3.1-beta.2
 

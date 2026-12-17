@@ -67,7 +67,7 @@ fi
 if [ "${TGNOTIFY_TEST_MESSAGE:-0}" = "1" ]; then
   php tests/test-message.php
 fi
-if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ]; then
+if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ] || [ "${TGNOTIFY_TEST_EVENT_SETTINGS:-0}" = "1" ]; then
   php tests/event-sources.php
 fi
 if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ] || [ "${TGNOTIFY_TEST_WC_TEMPLATES:-0}" = "1" ]; then

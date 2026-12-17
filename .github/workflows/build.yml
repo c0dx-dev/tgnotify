@@ -8,7 +8,6 @@ on:
       - 'fix/**'
       # Explicit presentation-only work uses the targeted Admin interface workflow.
       - '!feature/ui/**'
-      - '!feature/admin-design'
     paths-ignore:
       - 'tgnotify/assets/css/**'
       - 'README.md'
@@ -136,7 +135,9 @@ jobs:
           fi
       - name: Create installable ZIP
         shell: bash
-        run: bash tools/build-package.sh
+        run: |
+          bash tools/build-package.sh
+          sha256sum build/tgnotify.zip
       - name: Upload installable ZIP
         uses: actions/upload-artifact@v7.0.2
         with:
