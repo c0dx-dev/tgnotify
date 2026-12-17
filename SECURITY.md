@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security reports concerning the current release series are welcome. Pre-releases are not intended for production use. A stable release has not yet been published.
+Security reports concerning the current release series are welcome. Use the latest stable release on production websites. Pre-releases are intended for testing.
 
 ## Reporting a vulnerability
 

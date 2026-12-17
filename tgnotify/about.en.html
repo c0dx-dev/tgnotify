@@ -15,7 +15,7 @@
         <ul>
             <li>New WooCommerce order notifications; subsequent status notifications are optional and off by default.</li>
             <li>Contact Form 7 notifications on its <code>wpcf7_mail_sent</code> event, including intentionally skipped email if CF7 reports success. This is not proof of actual email delivery.</li>
-            <li>Named recipients with WooCommerce, CF7 or both assignments, individual and bulk entry, public channel usernames.</li>
+            <li>Recipients with optional aliases and WooCommerce, CF7 or both assignments, individual and bulk entry, public channel usernames.</li>
             <li>Templates with placeholders, HTML or MarkdownV2 formatting, background delivery with retries and test messages.</li>
             <li>CPT and HPOS order storage through WooCommerce CRUD.</li>
         </ul>
@@ -71,7 +71,18 @@
     </section>
     <section>
         <h2>Queue and diagnostics</h2>
-        <p>The queue overview displays counts and limited result codes. Clearing the queue requests cancellation of already accepted jobs; an HTTP request already started cannot be recalled. Diagnostics show safe categories rather than raw Telegram responses. A successful response confirms API acceptance, not that a person has read the message.</p>
+        <p>The queue overview displays counts, delivery history, limited result codes, the next delivery attempt and the next WP-Cron event. Clearing the queue requests cancellation of already accepted jobs; an HTTP request already started cannot be recalled. Diagnostics show safe categories rather than raw Telegram responses. A successful response confirms API acceptance, not that a person has read the message.</p>
+    </section>
+    <section>
+        <h2>Test notifications</h2>
+        <p>Test order, test CF7 form and custom message actions are available for checking the configuration. Tests use saved recipients and the saved delivery mode. Order and form tests use synthetic data; no actual orders, submissions or email messages are created.</p>
+        <p>In the CF7 template section, a form can be selected to discover available placeholders and send a test. In the custom message section, HTML or MarkdownV2 can be selected independently of the global format. The formatted length estimate is approximate; complex markup is ultimately checked by Telegram.</p>
+        <p>Verify actual delivery by checking that the test message arrives in Telegram. An empty queue alone does not demonstrate that delivery is working.</p>
+    </section>
+    <section>
+        <h2>Updates</h2>
+        <p>Check for a new version using the Check for updates button in TGNotify settings or the corresponding action on the WordPress Plugins page. When WordPress offers a valid update, installation uses the native WordPress updater.</p>
+        <p>There is no need to uninstall TGNotify for a routine update. A website backup is recommended before updating. Updates require access to GitHub; the native WordPress update list also requires access to <code>api.wordpress.org</code>.</p>
     </section>
     <section>
         <h2>HTML templates</h2>

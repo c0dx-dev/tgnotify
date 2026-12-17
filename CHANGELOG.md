@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+- Reworked the administration interface with responsive layout, delivery and update status cards, semantic status indicators, modal dialogs and a sticky save panel.
+- Added independent notification controls for new WooCommerce orders, subsequent order status changes and Contact Form 7, with explicit dependency availability.
+- Added explicit selection of all or individual CF7 forms and discovery of supported form fields.
+- Improved recipient management, bulk entry and chat ID help.
+- Added editable standard templates, native WordPress code editor support, character counts and explicit default/custom states. Existing custom templates are preserved.
+- Added localized order event titles, order status labels and an optional customer-note placeholder.
+- Extended synthetic order and CF7 tests and added multiline custom test messages with independent formatting and length-check examples.
+- Added a native WordPress update action when a valid compatible update is offered.
+- Revised Russian and English documentation and bundled help.
+
 ## 2.3.1-beta.2
 
 Pre-release; not intended for production use.
