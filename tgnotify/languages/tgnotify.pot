@@ -208,10 +208,10 @@ msgstr ""
 msgid "Developed by c0dx"
 msgstr ""
 
-msgid "Do not use getUpdates with an active webhook or another update receiver. Use that receiver's existing update data instead; do not remove its webhook or change its offset. Never share your bot token or API response."
+msgid "Enable Contact Form 7 notifications."
 msgstr ""
 
-msgid "Enable Contact Form 7 notifications."
+msgid "Enter a chat ID for each recipient and select WooCommerce, CF7 or both. The optional alias is only used in the administration area."
 msgstr ""
 
 msgid "Enter chat IDs separated by newlines, commas or semicolons. To assign an alias at once, use the format ID | Alias."
@@ -235,13 +235,10 @@ msgstr ""
 msgid "Fill with characters:"
 msgstr ""
 
-msgid "Find the matching update in the response: message.chat.id for a private chat or group, channel_post.chat.id for a channel. Copy the full numeric ID, including any minus sign."
+msgid "Finding a group or channel chat ID"
 msgstr ""
 
-msgid "For a dedicated bot not used by another update receiver, call getUpdates using a trusted local API client. Use your actual token in place of BOT_TOKEN, without sending it to third-party services."
-msgstr ""
-
-msgid "For a public channel, use its @username directly. Add the bot as an administrator with permission to post messages."
+msgid "Finding your personal chat ID"
 msgstr ""
 
 msgid "Form for placeholders and test"
@@ -251,6 +248,9 @@ msgid "Form title"
 msgstr ""
 
 msgid "Format for this test"
+msgstr ""
+
+msgid "Forward a non-confidential test message from the group or channel to %s, or use the bot in a dedicated test chat. If the response includes the original chat metadata, find its chat.id and copy the full number, including the minus sign."
 msgstr ""
 
 msgid "General settings"
@@ -265,7 +265,10 @@ msgstr ""
 msgid "Go to installed plugins"
 msgstr ""
 
-msgid "Group: add the bot and send a command addressed to it, for example /start@YourBotUsername."
+msgid "Group and channel numeric IDs are negative and often begin with -100."
+msgstr ""
+
+msgid "Group or channel:"
 msgstr ""
 
 msgid "HTML example"
@@ -409,12 +412,6 @@ msgstr ""
 msgid "Notifications enabled"
 msgstr ""
 
-msgid "Obtain a numeric chat ID using your own bot"
-msgstr ""
-
-msgid "Official Telegram Bot API documentation"
-msgstr ""
-
 msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
 msgstr ""
 
@@ -448,6 +445,9 @@ msgstr ""
 msgid "Order total"
 msgstr ""
 
+msgid "Personal chat:"
+msgstr ""
+
 msgid "Please call before delivery."
 msgstr ""
 
@@ -469,10 +469,7 @@ msgstr ""
 msgid "Previous status code"
 msgstr ""
 
-msgid "Private channel: add the bot as an administrator with posting permission, then publish a new post."
-msgstr ""
-
-msgid "Private chat: open your bot in Telegram and send /start."
+msgid "Public channel:"
 msgstr ""
 
 msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
@@ -554,6 +551,9 @@ msgid "Source characters:"
 msgstr ""
 
 msgid "Stable"
+msgstr ""
+
+msgid "Start %1$s or %2$s in Telegram and send a message. The bot may show your user ID."
 msgstr ""
 
 msgid "Subsequent order status changes"
@@ -679,6 +679,9 @@ msgstr ""
 msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
 msgstr ""
 
+msgid "Third-party bots may be unavailable or unable to reveal the original chat ID. Never share your bot token or confidential messages with them."
+msgstr ""
+
 msgid "Token copied."
 msgstr ""
 
@@ -728,6 +731,9 @@ msgid "WooCommerce status changes"
 msgstr ""
 
 msgid "You are not allowed to update plugins."
+msgstr ""
+
+msgid "Your own notification bot must have permission to send to the recipient. For a personal chat, start your own bot first; for a channel, grant it permission to publish messages."
 msgstr ""
 
 msgid "c0dx: TGNotify"

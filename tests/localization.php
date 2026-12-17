@@ -135,7 +135,8 @@ try {
         'delivery hierarchy, save state and token icon controls rendered' );
     verify( $config['description'] === 'Псевдоним' && str_contains( $markup, 'Добавить в список' ) &&
         strpos( $markup, 'data-tgnotify-open="tgnotify-chat-help"' ) < strpos( $markup, 'id="tgnotify-chat-recipient-list"' ) &&
-        str_contains( $markup, 'message.chat.id' ) && str_contains( $markup, 'channel_post.chat.id' ), 'localized alias, bulk action and actionable chat help' );
+        str_contains( $markup, 'class="tgnotify-help-link-text"' ) && str_contains( $markup, 'https://t.me/getmyid_bot' ) &&
+        str_contains( $markup, 'https://t.me/ShowJsonBot' ) && str_contains( $markup, 'Как узнать ID чата группы или канала' ), 'localized alias, bulk action and actionable chat help' );
     verify( str_contains( $markup, 'data-tgnotify-source-summary="wc"' ) &&
         str_contains( $markup, 'data-tgnotify-source-summary="cf7"' ) &&
         substr_count( $markup, 'data-tgnotify-template>' ) === 2 &&

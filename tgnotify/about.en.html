@@ -52,9 +52,9 @@
             <li>Public channel: <code>@channelusername</code>.</li>
         </ul>
         <p>Group and channel numeric IDs are negative and often begin with <code>-100</code>. Use <strong>Add recipient</strong> and <strong>Remove</strong> to manage rows. Removal requires confirmation. Previously saved legacy IDs are shown in the recipient list and saved as individual recipients.</p>
-        <p>The help link above the recipient list explains how to retrieve a numeric ID through your own bot and the Telegram Bot API, without using third-party bots.</p>
+        <p>The help link above the recipient list contains a short version of the instructions below.</p>
         <h3>Finding a chat ID</h3>
-        <p>A third-party ID bot such as <a href="https://t.me/getmyid_bot" target="_blank" rel="noopener noreferrer">@getmyid_bot</a> or <a href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer">@userinfobot</a> may report your user ID. For a group or channel, a JSON inspection bot such as <a href="https://t.me/ShowJsonBot" target="_blank" rel="noopener noreferrer">@ShowJsonBot</a> may show the <code>chat.id</code> field for a suitable test message. Never share confidential messages or tokens with third-party bots; their availability is not guaranteed. Ensure your own bot has permission to send to the recipient.</p>
+        <p>A third-party ID bot such as <a href="https://t.me/getmyid_bot" target="_blank" rel="noopener noreferrer">@getmyid_bot</a> or <a href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer">@userinfobot</a> may report your user ID. For a group or channel, a JSON inspection bot such as <a href="https://t.me/ShowJsonBot" target="_blank" rel="noopener noreferrer">@ShowJsonBot</a> may show the original <code>chat.id</code> for a non-confidential test message, if the original chat metadata is available. Never share confidential messages or tokens with third-party bots; their availability is not guaranteed. Ensure your own bot has permission to send to the recipient.</p>
         <h3>Bulk Chat ID input</h3>
         <p>Separate IDs with newlines, commas or semicolons. The optional format is <code>ID | Alias</code>.</p>
         <pre><code>123456789 | Alex

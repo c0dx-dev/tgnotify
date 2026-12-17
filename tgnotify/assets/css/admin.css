@@ -50,7 +50,9 @@
 .tgnotify-recipient-heading > span:nth-child(3), .tgnotify-recipient-heading > span:nth-child(4), .tgnotify-recipient-source { text-align: center; }
 .tgnotify-recipient-id input, .tgnotify-recipient-label input { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; }
 .tgnotify-recipient-help { margin: 4px 0; }
-.tgnotify-recipient-help .dashicons { vertical-align: middle; }
+.tgnotify-admin .tgnotify-recipient-help .button-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.tgnotify-admin .tgnotify-recipient-help .dashicons { flex: 0 0 auto; text-decoration: none; }
+.tgnotify-admin .tgnotify-help-link-text { text-decoration: underline; text-underline-offset: 2px; }
 .tgnotify-remove-recipient { justify-self: stretch; }
 .tgnotify-recipient-source input { margin: 0; }
 .tgnotify-admin .tgnotify-field-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

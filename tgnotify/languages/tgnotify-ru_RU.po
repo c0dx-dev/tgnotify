@@ -208,11 +208,11 @@ msgstr "Определяет способ оформления сообщени�
 msgid "Developed by c0dx"
 msgstr "Разработано c0dx"
 
-msgid "Do not use getUpdates with an active webhook or another update receiver. Use that receiver's existing update data instead; do not remove its webhook or change its offset. Never share your bot token or API response."
-msgstr "Не используйте getUpdates при активном webhook или другом обработчике обновлений. Воспользуйтесь уже полученными им данными, не удаляя webhook и не изменяя offset. Никому не передавайте токен бота или ответ API."
-
 msgid "Enable Contact Form 7 notifications."
 msgstr "Включить отправку уведомлений из Contact Form 7."
+
+msgid "Enter a chat ID for each recipient and select WooCommerce, CF7 or both. The optional alias is only used in the administration area."
+msgstr "Укажите ID чата каждого получателя и выберите WooCommerce, CF7 или оба источника. Необязательный псевдоним используется только в админке."
 
 msgid "Enter chat IDs separated by newlines, commas or semicolons. To assign an alias at once, use the format ID | Alias."
 msgstr "Введите ID чатов через новую строку, запятую или точку с запятой. Чтобы сразу назначить получателю псевдоним, используйте формат ID | Псевдоним."
@@ -235,14 +235,11 @@ msgstr "Поле по имени"
 msgid "Fill with characters:"
 msgstr "Заполнить символами:"
 
-msgid "Find the matching update in the response: message.chat.id for a private chat or group, channel_post.chat.id for a channel. Copy the full numeric ID, including any minus sign."
-msgstr "Найдите нужное обновление в ответе: message.chat.id для личного чата или группы, channel_post.chat.id для канала. Скопируйте числовой ID полностью, включая знак минуса, если он есть."
+msgid "Finding a group or channel chat ID"
+msgstr "Как узнать ID чата группы или канала"
 
-msgid "For a dedicated bot not used by another update receiver, call getUpdates using a trusted local API client. Use your actual token in place of BOT_TOKEN, without sending it to third-party services."
-msgstr "Для собственного бота, не используемого другим обработчиком обновлений, вызовите getUpdates через доверенный локальный API-клиент. Подставьте вместо BOT_TOKEN свой токен, не передавая его сторонним сервисам."
-
-msgid "For a public channel, use its @username directly. Add the bot as an administrator with permission to post messages."
-msgstr "Для публичного канала можно сразу указать его @username. Добавьте бота в администраторы с правом публикации сообщений."
+msgid "Finding your personal chat ID"
+msgstr "Как узнать свой ID чата"
 
 msgid "Form for placeholders and test"
 msgstr "Форма для плейсхолдеров и теста"
@@ -252,6 +249,9 @@ msgstr "Название формы"
 
 msgid "Format for this test"
 msgstr "Формат для этого теста"
+
+msgid "Forward a non-confidential test message from the group or channel to %s, or use the bot in a dedicated test chat. If the response includes the original chat metadata, find its chat.id and copy the full number, including the minus sign."
+msgstr "Перешлите тестовое сообщение без конфиденциальных данных из группы или канала боту %s либо используйте его в отдельном тестовом чате. Если в ответе есть данные исходного чата, найдите его chat.id и скопируйте число полностью, включая знак минуса."
 
 msgid "General settings"
 msgstr "Основные настройки"
@@ -265,8 +265,11 @@ msgstr "На GitHub доступна новая версия, но WordPress н�
 msgid "Go to installed plugins"
 msgstr "Перейти к списку плагинов"
 
-msgid "Group: add the bot and send a command addressed to it, for example /start@YourBotUsername."
-msgstr "Группа: добавьте бота и отправьте адресованную ему команду, например /start@YourBotUsername."
+msgid "Group and channel numeric IDs are negative and often begin with -100."
+msgstr "Числовые ID групп и каналов отрицательные и часто начинаются с -100."
+
+msgid "Group or channel:"
+msgstr "Группа или канал:"
 
 msgid "HTML example"
 msgstr "Пример HTML"
@@ -409,12 +412,6 @@ msgstr "Уведомления отключены"
 msgid "Notifications enabled"
 msgstr "Уведомления включены"
 
-msgid "Obtain a numeric chat ID using your own bot"
-msgstr "Получение числового ID чата через собственного бота"
-
-msgid "Official Telegram Bot API documentation"
-msgstr "Официальная документация Telegram Bot API"
-
 msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
 msgstr "Сохранились данные старой очереди TGNotify. Дождитесь её обработки или явно очистите её на предыдущей версии перед переключением доставки."
 
@@ -448,6 +445,9 @@ msgstr "Статус заказа изменён"
 msgid "Order total"
 msgstr "Сумма заказа"
 
+msgid "Personal chat:"
+msgstr "Личный чат:"
+
 msgid "Please call before delivery."
 msgstr "Пожалуйста, позвоните перед доставкой."
 
@@ -469,11 +469,8 @@ msgstr "Обновления плагина"
 msgid "Previous status code"
 msgstr "Код предыдущего статуса"
 
-msgid "Private channel: add the bot as an administrator with posting permission, then publish a new post."
-msgstr "Закрытый канал: добавьте бота в администраторы с правом публикации и опубликуйте новую запись."
-
-msgid "Private chat: open your bot in Telegram and send /start."
-msgstr "Личный чат: откройте своего бота в Telegram и отправьте /start."
+msgid "Public channel:"
+msgstr "Публичный канал:"
 
 msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
 msgstr "Готовы: %1$d; отложены: %2$d; обрабатываются: %3$d; отменяются: %4$d; просрочены: %5$d."
@@ -555,6 +552,9 @@ msgstr "Символов в исходнике:"
 
 msgid "Stable"
 msgstr "Стабильный"
+
+msgid "Start %1$s or %2$s in Telegram and send a message. The bot may show your user ID."
+msgstr "Запустите %1$s или %2$s в Telegram и отправьте сообщение. Бот может показать ваш ID пользователя."
 
 msgid "Subsequent order status changes"
 msgstr "Последующие изменения статусов заказов"
@@ -679,6 +679,9 @@ msgstr "Тест использует сохранённых получател�
 msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
 msgstr "Токен задан через константу TGNOTIFY_BOT_TOKEN и не выводится в интерфейсе."
 
+msgid "Third-party bots may be unavailable or unable to reveal the original chat ID. Never share your bot token or confidential messages with them."
+msgstr "Сторонние боты могут быть недоступны или не показывать ID исходного чата. Не передавайте им токен своего бота или конфиденциальные сообщения."
+
 msgid "Token copied."
 msgstr "Токен скопирован."
 
@@ -729,6 +732,9 @@ msgstr "Изменения статусов WooCommerce"
 
 msgid "You are not allowed to update plugins."
 msgstr "У вас нет прав на обновление плагинов."
+
+msgid "Your own notification bot must have permission to send to the recipient. For a personal chat, start your own bot first; for a channel, grant it permission to publish messages."
+msgstr "Ваш бот уведомлений должен иметь право отправлять сообщения получателю. Для личного чата сначала запустите своего бота, для канала предоставьте ему право публикации сообщений."
 
 msgid "c0dx: TGNotify"
 msgstr "c0dx: TGNotify"

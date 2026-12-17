@@ -63,8 +63,11 @@ try {
         $dom->query( './label[2]/input', $row )->item(0)->getAttribute('name') === 'tgnotify_chat_recipients[0][label]', 'recipient row order and stored field names' );
     verify( $dom->query( '//button[@id="tgnotify-import-recipients"]' )->item(0)->textContent === 'Add to list' &&
         strpos( $markup, 'data-tgnotify-open="tgnotify-chat-help"' ) < strpos( $markup, 'id="tgnotify-chat-recipient-list"' ), 'bulk action and help location' );
-    verify( str_contains( $markup, 'message.chat.id' ) && str_contains( $markup, 'channel_post.chat.id' ) &&
-        str_contains( $markup, 'https://api.telegram.org/botBOT_TOKEN/getUpdates' ), 'actual numeric ID instructions with placeholder token only' );
+    verify( str_contains( $markup, 'class="tgnotify-help-link-text"' ) &&
+        str_contains( $markup, 'https://t.me/getmyid_bot' ) && str_contains( $markup, 'https://t.me/userinfobot' ) &&
+        str_contains( $markup, 'https://t.me/ShowJsonBot' ) && str_contains( $markup, 'chat.id' ) &&
+        ! str_contains( $markup, 'getUpdates' ) && ! str_contains( $markup, 'core.telegram.org/bots/api' ),
+        'compact recipient help with separate icon/text and existing helper bots, no API guide' );
     update_option( 'tgnotify_event_sources_v1', ['wc_new'=>false,'wc_status'=>true,'cf7'=>false] );
     $method = new ReflectionMethod( $plugin, 'render_notification_state' );
     if ( PHP_VERSION_ID < 80100 ) { $method->setAccessible( true ); }

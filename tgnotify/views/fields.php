@@ -41,8 +41,8 @@ trait C0DX_TGNotify_Admin_Fields {
         if ( empty( $recipients ) ) {
             $recipients[] = [ 'id' => '', 'label' => '', 'wc' => true, 'cf7' => true ];
         }
-        echo '<div class="tgnotify-recipient-help"><button type="button" class="button-link" data-tgnotify-open="tgnotify-chat-help" aria-haspopup="dialog" aria-controls="tgnotify-chat-help"><span class="dashicons dashicons-editor-help" aria-hidden="true"></span> ' .
-            esc_html__( 'How to obtain a chat ID?', 'tgnotify' ) . '</button></div>';
+        echo '<div class="tgnotify-recipient-help"><button type="button" class="button-link" data-tgnotify-open="tgnotify-chat-help" aria-haspopup="dialog" aria-controls="tgnotify-chat-help"><span class="dashicons dashicons-editor-help" aria-hidden="true"></span><span class="tgnotify-help-link-text">' .
+            esc_html__( 'How to obtain a chat ID?', 'tgnotify' ) . '</span></button></div>';
         echo '<div class="tgnotify-recipient-heading" aria-hidden="true"><span>' . esc_html__( 'Chat ID', 'tgnotify' ) .
             '</span><span>' . esc_html__( 'Alias', 'tgnotify' ) . '</span><span>WooCommerce</span><span>CF7</span><span></span></div>';
         echo '<div id="tgnotify-chat-recipient-list" data-next-index="' . esc_attr( (string) count( $recipients ) ) . '">';
@@ -81,17 +81,21 @@ trait C0DX_TGNotify_Admin_Fields {
         echo '<dialog class="tgnotify-modal" id="tgnotify-chat-help" aria-labelledby="tgnotify-chat-help-title"><div class="tgnotify-modal__header"><h2 id="tgnotify-chat-help-title">' .
             esc_html__( 'How to obtain a chat ID?', 'tgnotify' ) . '</h2><button type="button" class="button-link" data-tgnotify-close aria-label="' .
             esc_attr__( 'Close', 'tgnotify' ) . '"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button></div><div class="tgnotify-modal__body"><p>' .
-            esc_html__( 'For a public channel, use its @username directly. Add the bot as an administrator with permission to post messages.', 'tgnotify' ) .
-            '</p><h3>' . esc_html__( 'Obtain a numeric chat ID using your own bot', 'tgnotify' ) . '</h3><ol><li>' .
-            esc_html__( 'Private chat: open your bot in Telegram and send /start.', 'tgnotify' ) . '</li><li>' .
-            esc_html__( 'Group: add the bot and send a command addressed to it, for example /start@YourBotUsername.', 'tgnotify' ) . '</li><li>' .
-            esc_html__( 'Private channel: add the bot as an administrator with posting permission, then publish a new post.', 'tgnotify' ) . '</li></ol><p>' .
-            esc_html__( 'For a dedicated bot not used by another update receiver, call getUpdates using a trusted local API client. Use your actual token in place of BOT_TOKEN, without sending it to third-party services.', 'tgnotify' ) .
-            '</p><pre><code>https://api.telegram.org/botBOT_TOKEN/getUpdates</code></pre><p>' .
-            esc_html__( 'Find the matching update in the response: message.chat.id for a private chat or group, channel_post.chat.id for a channel. Copy the full numeric ID, including any minus sign.', 'tgnotify' ) .
-            '</p><p>' . esc_html__( 'Do not use getUpdates with an active webhook or another update receiver. Use that receiver\'s existing update data instead; do not remove its webhook or change its offset. Never share your bot token or API response.', 'tgnotify' ) .
-            '</p><p><a href="https://core.telegram.org/bots/api#getupdates" target="_blank" rel="noopener noreferrer">' .
-            esc_html__( 'Official Telegram Bot API documentation', 'tgnotify' ) . '</a></p></div><div class="tgnotify-modal__footer"><button type="button" class="button" data-tgnotify-close>' . esc_html__( 'Close', 'tgnotify' ) . '</button></div></dialog>';
+            esc_html__( 'Enter a chat ID for each recipient and select WooCommerce, CF7 or both. The optional alias is only used in the administration area.', 'tgnotify' ) .
+            '</p><ul><li>' . esc_html__( 'Personal chat:', 'tgnotify' ) . ' <code>123456789</code></li><li>' .
+            esc_html__( 'Group or channel:', 'tgnotify' ) . ' <code>-1001234567890</code></li><li>' .
+            esc_html__( 'Public channel:', 'tgnotify' ) . ' <code>@channelusername</code></li></ul><p>' .
+            esc_html__( 'Group and channel numeric IDs are negative and often begin with -100.', 'tgnotify' ) .
+            '</p><h3>' . esc_html__( 'Finding your personal chat ID', 'tgnotify' ) . '</h3><p>' .
+            sprintf( esc_html__( 'Start %1$s or %2$s in Telegram and send a message. The bot may show your user ID.', 'tgnotify' ),
+                '<a href="https://t.me/getmyid_bot" target="_blank" rel="noopener noreferrer">@getmyid_bot</a>',
+                '<a href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer">@userinfobot</a>' ) .
+            '</p><h3>' . esc_html__( 'Finding a group or channel chat ID', 'tgnotify' ) . '</h3><p>' .
+            sprintf( esc_html__( 'Forward a non-confidential test message from the group or channel to %s, or use the bot in a dedicated test chat. If the response includes the original chat metadata, find its chat.id and copy the full number, including the minus sign.', 'tgnotify' ),
+                '<a href="https://t.me/ShowJsonBot" target="_blank" rel="noopener noreferrer">@ShowJsonBot</a>' ) .
+            '</p><p>' . esc_html__( 'Third-party bots may be unavailable or unable to reveal the original chat ID. Never share your bot token or confidential messages with them.', 'tgnotify' ) .
+            '</p><p>' . esc_html__( 'Your own notification bot must have permission to send to the recipient. For a personal chat, start your own bot first; for a channel, grant it permission to publish messages.', 'tgnotify' ) .
+            '</p></div><div class="tgnotify-modal__footer"><button type="button" class="button" data-tgnotify-close>' . esc_html__( 'Close', 'tgnotify' ) . '</button></div></dialog>';
         if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
             echo '<p class="description"><strong>' . esc_html__( 'Note:', 'tgnotify' ) . '</strong> ' .
                 esc_html__( 'The TGNOTIFY_CHAT_IDS constant overrides delivery recipients. The saved rows remain available as labels and fallback configuration.', 'tgnotify' ) . '</p>';
