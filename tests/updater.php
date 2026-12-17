@@ -41,6 +41,16 @@ class WP_Error {
 }
 function is_wp_error( $value ): bool { return $value instanceof WP_Error; }
 function __( $text, $domain ) { return $text; }
+$can_update = $can_manage = $plugin_active = true;
+$multisite = false;
+function current_user_can( $cap ) { return $cap === 'update_plugins' ? $GLOBALS['can_update'] : ( $cap === 'manage_options' && $GLOBALS['can_manage'] ); }
+function is_multisite() { return $GLOBALS['multisite']; }
+function is_plugin_active( $plugin ) { return $plugin === 'tgnotify/tgnotify.php' && $GLOBALS['plugin_active']; }
+function admin_url( $path ) { return 'https://example.test/wp-admin/' . $path; }
+function network_admin_url( $path ) { return 'https://example.test/wp-admin/network/' . $path; }
+function wp_nonce_url( $url, $action ) { return $url . '&_wpnonce=' . rawurlencode( $action ); }
+function esc_url( $url ) { return $url; }
+function esc_html__( $text, $domain ) { return $text; }
 $transients = []; $requests = 0; $http = []; $ttl = null;
 function get_site_transient( $key ) { global $transients; return $transients[$key] ?? false; }
 function set_site_transient( $key, $value, $expiration ) { global $transients, $ttl; $transients[$key] = $value; $ttl = $expiration; }
@@ -80,6 +90,36 @@ $transients['update_plugins'] = (object) [ 'response' => [ $plugin => $item ] ];
 $extra = [ 'plugin' => $plugin, 'action' => 'update' ];
 ensure( C0DX_TGNotify_Updater::native_offer_available( '2.3.1' ), 'native offer matches GitHub candidate' );
 ensure( ! C0DX_TGNotify_Updater::native_offer_available( '2.3.2' ), 'unrelated cached offer does not prove availability' );
+$native_url = new ReflectionMethod( C0DX_TGNotify_Updater::class, 'native_update_url' );
+if ( PHP_VERSION_ID < 80100 ) { $native_url->setAccessible( true ); }
+$available = ['state'=>'available','version'=>'2.3.1'];
+$expected_path = 'update.php?action=upgrade-plugin&plugin=tgnotify%2Ftgnotify.php&_wpnonce=upgrade-plugin_tgnotify%2Ftgnotify.php';
+ensure( $native_url->invoke( null, $available ) === admin_url( $expected_path ), 'native site update link with core nonce' );
+$multisite = true;
+ensure( $native_url->invoke( null, $available ) === network_admin_url( $expected_path ), 'native network update link' );
+$multisite = false;
+$can_update = false;
+ensure( $native_url->invoke( null, $available ) === '', 'no update link without capability' );
+$can_update = true;
+foreach ( ['unchecked','current','incompatible','error','not_found','empty','no_package'] as $state ) {
+    ensure( $native_url->invoke( null, ['state'=>$state,'version'=>'2.3.1'] ) === '', 'no install link in ' . $state );
+}
+ensure( $native_url->invoke( null, ['state'=>'available','version'=>'2.3.2'] ) === '', 'no link for mismatched cached version' );
+foreach ( ['package'=>'https://example.test/invalid.zip','tgnotify_digest'=>'bad','tgnotify_channel'=>'testing','requires'=>'99.0','tgnotify_prerelease'=>true] as $key=>$bad ) {
+    $transients['update_plugins']->response[$plugin] = (object) array_merge( (array) $item, [$key=>$bad] );
+    ensure( $native_url->invoke( null, $available ) === '', 'no link for invalid offer ' . $key );
+}
+$transients['update_plugins']->response[$plugin] = $item;
+$core_actions = ['plugins_page'=>'core link'];
+$actions = C0DX_TGNotify_Updater::update_complete_actions( $core_actions, $plugin );
+ensure( $actions['plugins_page'] === 'core link' && str_contains( $actions['tgnotify_settings'], admin_url( 'admin.php?page=tgnotify' ) ), 'return link preserves core actions' );
+ensure( C0DX_TGNotify_Updater::update_complete_actions( $core_actions, 'other/plugin.php' ) === $core_actions, 'other plugin update actions untouched' );
+$can_manage = false;
+ensure( C0DX_TGNotify_Updater::update_complete_actions( $core_actions, $plugin ) === $core_actions, 'return link requires settings permission' );
+$can_manage = true;
+$plugin_active = false;
+ensure( C0DX_TGNotify_Updater::update_complete_actions( $core_actions, $plugin ) === $core_actions, 'no dead settings link for inactive plugin' );
+$plugin_active = true;
 foreach ( [ '2.3.1', '3.0.0' ] as $installed_version ) {
     $fixture = (object) [ 'response' => [ $plugin => $item, 'other/plugin.php' => (object) [ 'new_version' => '5.0' ] ] ];
     $filtered = C0DX_TGNotify_Updater::filter_cached( $fixture );

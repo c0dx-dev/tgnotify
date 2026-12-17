@@ -439,6 +439,9 @@ msgstr "Восстановить шаблон"
 msgid "Restore the default template? Save settings to apply the change."
 msgstr "Восстановить стандартный шаблон? Для применения сохраните настройки."
 
+msgid "Return to TGNotify settings"
+msgstr "Вернуться к настройкам TGNotify"
+
 msgid "Sample option"
 msgstr "Тестовый вариант"
 
@@ -630,6 +633,9 @@ msgstr "Доступно обновление: %s."
 
 msgid "Update channel: %s"
 msgstr "Канал обновлений: %s"
+
+msgid "Update now"
+msgstr "Обновить"
 
 msgid "Use placeholders that will be replaced with actual values."
 msgstr "Используйте плейсхолдеры, которые будут заменены реальными значениями."

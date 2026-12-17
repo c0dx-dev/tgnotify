@@ -16,6 +16,7 @@ final class C0DX_TGNotify_Updater {
         add_filter( 'upgrader_pre_download', [ self::class, 'download' ], 10, 4 );
         add_filter( 'upgrader_source_selection', [ self::class, 'validate_source' ], 10, 4 );
         add_filter( 'auto_update_plugin', [ self::class, 'auto_update' ], 10, 2 );
+        add_filter( 'update_plugin_complete_actions', [ self::class, 'update_complete_actions' ], 10, 2 );
         add_filter( 'plugin_action_links_' . self::PLUGIN, [ self::class, 'action_link' ] );
         add_filter( 'network_admin_plugin_action_links_' . self::PLUGIN, [ self::class, 'action_link' ] );
         add_action( 'admin_post_tgnotify_check_updates', [ self::class, 'force_check' ] );
@@ -162,6 +163,30 @@ final class C0DX_TGNotify_Updater {
 
     private static function check_url( string $destination ): string {
         return wp_nonce_url( admin_url( 'admin-post.php?action=tgnotify_check_updates&return_to=' . $destination ), 'tgnotify_check_updates' );
+    }
+
+    /** Link to core's single-plugin updater only when both cached states agree. */
+    private static function native_update_url( array $status ): string {
+        if ( ! current_user_can( 'update_plugins' ) || 'available' !== ( $status['state'] ?? null ) ||
+            ! is_string( $status['version'] ?? null ) || ! self::native_offer_available( $status['version'] ) ) {
+            return '';
+        }
+        $path = 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( self::PLUGIN );
+        $url = is_multisite() ? network_admin_url( $path ) : admin_url( $path );
+        return wp_nonce_url( $url, 'upgrade-plugin_' . self::PLUGIN );
+    }
+
+    /** Preserve core's result/actions; offer a route back only on our own update. */
+    public static function update_complete_actions( array $actions, string $plugin ): array {
+        if ( self::PLUGIN === $plugin && current_user_can( 'update_plugins' ) && current_user_can( 'manage_options' ) ) {
+            // In network admin the plugin settings belong to a site, not a network screen.
+            // Network context may not have TGNotify active on the current site.
+            if ( function_exists( 'is_plugin_active' ) && is_plugin_active( self::PLUGIN ) ) {
+                $actions['tgnotify_settings'] = '<a href="' . esc_url( admin_url( 'admin.php?page=tgnotify' ) ) .
+                    '" target="_parent">' . esc_html__( 'Return to TGNotify settings', 'tgnotify' ) . '</a>';
+            }
+        }
+        return $actions;
     }
 
     public static function render_status(): void {

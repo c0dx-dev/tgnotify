@@ -125,6 +125,7 @@ try {
         str_contains( $markup, 'data-tgnotify-test-example="unicode"' ) &&
         str_contains( $markup, 'data-tgnotify-test-example="clear"' ) &&
         ! str_contains( $markup, 'maxlength="4096"' ), 'separate arbitrary test format, multiline editor and explicit examples without source limit' );
+    verify( ! str_contains( $markup, 'id="tgnotify-update-now"' ), 'no native update button without cached offer' );
     verify( str_contains( $markup, 'Источники уведомлений' ) && str_contains( $markup, 'Диагностика доставки' ) &&
         str_contains( $markup, 'Параметры отправки' ) && $config['dirty'] === 'Есть несохранённые изменения', 'new Russian layout and script strings in actual catalogs' );
     update_option( 'WPLANG', '' );

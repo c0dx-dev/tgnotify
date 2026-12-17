@@ -193,6 +193,7 @@ E-mail: {email}
         'Repeated delivery failures have been observed over at least ten minutes.' => 'Повторные ошибки доставки наблюдаются в течение как минимум десяти минут.',
         'Restore default template' => 'Восстановить шаблон',
         'Restore the default template? Save settings to apply the change.' => 'Восстановить стандартный шаблон? Для применения сохраните настройки.',
+        'Return to TGNotify settings' => 'Вернуться к настройкам TGNotify',
         'Sample option' => 'Тестовый вариант',
         'Sample text' => 'Тестовый текст',
         'Sample text
@@ -259,6 +260,7 @@ Second line' => 'Тестовый текст
         'Unsaved changes' => 'Есть несохранённые изменения',
         'Update available: %s.' => 'Доступно обновление: %s.',
         'Update channel: %s' => 'Канал обновлений: %s',
+        'Update now' => 'Обновить',
         'Use placeholders that will be replaced with actual values.' => 'Используйте плейсхолдеры, которые будут заменены реальными значениями.',
         'Uses WP-Cron, with possible delays and limited retries.' => 'Используется WP-Cron, возможны задержки и ограниченные повторные попытки.',
         'Version %s requires a newer WordPress or PHP version.' => 'Версия %s требует более новой версии WordPress или PHP.',

@@ -439,6 +439,9 @@ msgstr ""
 msgid "Restore the default template? Save settings to apply the change."
 msgstr ""
 
+msgid "Return to TGNotify settings"
+msgstr ""
+
 msgid "Sample option"
 msgstr ""
 
@@ -629,6 +632,9 @@ msgid "Update available: %s."
 msgstr ""
 
 msgid "Update channel: %s"
+msgstr ""
+
+msgid "Update now"
 msgstr ""
 
 msgid "Use placeholders that will be replaced with actual values."
