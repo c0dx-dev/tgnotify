@@ -133,6 +133,15 @@ try {
         str_contains( $markup, 'data-clean-state=' ) && str_contains( $markup, 'tgnotify-state-text' ) &&
         str_contains( $markup, 'dashicons-visibility' ) && str_contains( $markup, 'dashicons-admin-page' ),
         'delivery hierarchy, save state and token icon controls rendered' );
+    verify( $config['description'] === 'Псевдоним' && str_contains( $markup, 'Добавить в список' ) &&
+        strpos( $markup, 'data-tgnotify-open="tgnotify-chat-help"' ) < strpos( $markup, 'id="tgnotify-chat-recipient-list"' ) &&
+        str_contains( $markup, 'message.chat.id' ) && str_contains( $markup, 'channel_post.chat.id' ), 'localized alias, bulk action and actionable chat help' );
+    verify( str_contains( $markup, 'data-tgnotify-source-summary="wc"' ) &&
+        str_contains( $markup, 'data-tgnotify-source-summary="cf7"' ) &&
+        substr_count( $markup, 'data-tgnotify-template>' ) === 2 &&
+        str_contains( $markup, 'Ограничение Telegram: 4096 символов' ), 'template state mirrors, editable enhancement hooks and Telegram limit' );
+    verify( str_contains( $markup, 'История доставки' ) && str_contains( $markup, 'Планировщик' ) &&
+        str_contains( $markup, 'Нет данных' ), 'diagnostic sections and explicit no-data values' );
     verify( str_contains( $markup, 'Источники уведомлений' ) && str_contains( $markup, 'Диагностика доставки' ) &&
         str_contains( $markup, 'Параметры отправки' ) && $config['dirty'] === 'Есть несохранённые изменения', 'new Russian layout and script strings in actual catalogs' );
     update_option( 'WPLANG', '' );

@@ -13,7 +13,7 @@ The plugin supports multiple named recipients, configurable message templates, H
 - Notifications for new WooCommerce orders; subsequent order status notifications are optional and off by default.
 - Notifications when Contact Form 7 reports the `wpcf7_mail_sent` event (including intentionally skipped email if CF7 reports success).
 - Multiple Telegram chats, groups or channels with admin-only labels.
-- Bulk recipient import with optional `ID | Name` labels.
+- Bulk recipient import with optional `ID | Alias` labels.
 - Numeric chat IDs and public channels such as `@channelusername`.
 - Separate message templates for WooCommerce and Contact Form 7.
 - HTML and MarkdownV2 parse modes.
@@ -85,7 +85,7 @@ Never commit a real bot token to a repository or publish it in an issue, screens
 Each recipient consists of:
 
 - **Chat ID** — a personal chat, group or channel identifier;
-- **Description** — an optional admin-only label.
+- **Alias** — an optional admin-only label.
 
 Illustrative examples only; replace them with your actual recipient IDs:
 
@@ -140,7 +140,7 @@ TGNotify adds a notification channel; it does not replace WordPress, WooCommerce
 
 The interface follows the WordPress user locale (Russian or English fallback); empty templates use the site language. Saved custom templates are never translated automatically.
 
-Telegram limits a message to 4096 characters after parsing formatting. Oversized messages are refused with a diagnostic; they are not silently truncated or split. Complex markup is checked by Telegram itself, and a confirmed size refusal is not retried. Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.
+Telegram limits a message to 4096 characters after parsing formatting. Oversized messages are refused with a diagnostic; they are not silently truncated or split. Complex markup is checked by Telegram itself, and a confirmed size refusal is not retried. The standard template is editable immediately; restoring it returns to the default for the selected format. An empty stored template continues to mean the default. Existing custom templates are not converted when the format changes.
 
 ## Diagnostics and privacy
 

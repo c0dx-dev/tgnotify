@@ -41,19 +41,21 @@ trait C0DX_TGNotify_Admin_Fields {
         if ( empty( $recipients ) ) {
             $recipients[] = [ 'id' => '', 'label' => '', 'wc' => true, 'cf7' => true ];
         }
-        echo '<div class="tgnotify-recipient-heading" aria-hidden="true"><span>' . esc_html__( 'Description', 'tgnotify' ) .
-            '</span><span>' . esc_html__( 'Chat ID', 'tgnotify' ) . '</span><span>WooCommerce</span><span>CF7</span><span></span></div>';
+        echo '<div class="tgnotify-recipient-help"><button type="button" class="button-link" data-tgnotify-open="tgnotify-chat-help" aria-haspopup="dialog" aria-controls="tgnotify-chat-help"><span class="dashicons dashicons-editor-help" aria-hidden="true"></span> ' .
+            esc_html__( 'How to obtain a chat ID?', 'tgnotify' ) . '</button></div>';
+        echo '<div class="tgnotify-recipient-heading" aria-hidden="true"><span>' . esc_html__( 'Chat ID', 'tgnotify' ) .
+            '</span><span>' . esc_html__( 'Alias', 'tgnotify' ) . '</span><span>WooCommerce</span><span>CF7</span><span></span></div>';
         echo '<div id="tgnotify-chat-recipient-list" data-next-index="' . esc_attr( (string) count( $recipients ) ) . '">';
         foreach ( $recipients as $index => $recipient ) {
             echo '<div class="tgnotify-chat-recipient-row">';
             printf(
-                '<label class="tgnotify-recipient-label"><span class="tgnotify-field-caption">%5$s</span><input type="text" class="regular-text tgnotify-chat-label" name="%1$s[%2$d][label]" value="%3$s" placeholder="%4$s" /></label>',
-                esc_attr( $option_name ), (int) $index, esc_attr( (string) ( $recipient['label'] ?? '' ) ),
-                esc_attr__( 'Description (name, channel, etc.)', 'tgnotify' ), esc_html__( 'Description', 'tgnotify' )
-            );
-            printf(
                 '<label class="tgnotify-recipient-id"><span class="tgnotify-field-caption">%4$s</span><input type="text" class="regular-text tgnotify-chat-id" name="%1$s[%2$d][id]" value="%3$s" placeholder="%4$s" autocomplete="off" /></label>',
                 esc_attr( $option_name ), (int) $index, esc_attr( (string) ( $recipient['id'] ?? '' ) ), esc_attr__( 'Chat ID', 'tgnotify' )
+            );
+            printf(
+                '<label class="tgnotify-recipient-label"><span class="tgnotify-field-caption">%5$s</span><input type="text" class="regular-text tgnotify-chat-label" name="%1$s[%2$d][label]" value="%3$s" placeholder="%4$s" /></label>',
+                esc_attr( $option_name ), (int) $index, esc_attr( (string) ( $recipient['label'] ?? '' ) ),
+                esc_attr__( 'Alias (name, channel, etc.)', 'tgnotify' ), esc_html__( 'Alias', 'tgnotify' )
             );
             foreach ( [ 'wc' => 'WooCommerce', 'cf7' => 'CF7' ] as $source => $caption ) {
                 printf( '<label class="tgnotify-recipient-source"><input type="checkbox" name="%1$s[%2$d][%3$s]" value="1" %4$s /><span class="tgnotify-field-caption">%5$s</span></label>',
@@ -69,22 +71,27 @@ trait C0DX_TGNotify_Admin_Fields {
         echo '<dialog class="tgnotify-modal" id="tgnotify-import-modal" aria-labelledby="tgnotify-import-title"><div class="tgnotify-modal__header"><h2 id="tgnotify-import-title">' .
             esc_html__( 'Bulk Chat ID input', 'tgnotify' ) . '</h2><button type="button" class="button-link" data-tgnotify-close aria-label="' .
             esc_attr__( 'Close', 'tgnotify' ) . '"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button></div><div class="tgnotify-modal__body">';
-        echo '<p class="description">' . esc_html__( 'Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name.', 'tgnotify' ) . '</p>';
+        echo '<p class="description">' . esc_html__( 'Enter chat IDs separated by newlines, commas or semicolons. To assign an alias at once, use the format ID | Alias.', 'tgnotify' ) . '</p>';
         printf( '<textarea id="tgnotify-chat-bulk" rows="6" class="large-text code" aria-label="%1$s" placeholder="%2$s"></textarea>',
             esc_attr__( 'Bulk Chat ID input', 'tgnotify' ), esc_attr( __( "200012345 | Alex\n-100123456789 | Work group", 'tgnotify' ) ) );
         echo '<p class="description">' . esc_html__( 'Existing recipients are not replaced. New rows have both assignments. Save settings to apply.', 'tgnotify' ) . '</p></div>';
         echo '<div class="tgnotify-modal__footer"><button type="button" class="button" data-tgnotify-close>' . esc_html__( 'Cancel', 'tgnotify' ) . '</button>' .
-            '<button type="button" class="button button-primary" id="tgnotify-import-recipients">' . esc_html__( 'Convert to rows', 'tgnotify' ) . '</button></div></dialog>';
-        echo '<div class="tgnotify-spread"><p class="description">' .
-            esc_html__( 'The description is used only in the administration area and is not sent to Telegram.', 'tgnotify' ) . '</p>';
-        echo '<button type="button" class="button-link" data-tgnotify-open="tgnotify-chat-help" aria-haspopup="dialog" aria-controls="tgnotify-chat-help">' .
-            esc_html__( 'How to obtain a chat ID?', 'tgnotify' ) . '</button></div>';
+            '<button type="button" class="button button-primary" id="tgnotify-import-recipients">' . esc_html__( 'Add to list', 'tgnotify' ) . '</button></div></dialog>';
+        echo '<p class="description">' . esc_html__( 'The alias is used only in the administration area and is not sent to Telegram.', 'tgnotify' ) . '</p>';
         echo '<dialog class="tgnotify-modal" id="tgnotify-chat-help" aria-labelledby="tgnotify-chat-help-title"><div class="tgnotify-modal__header"><h2 id="tgnotify-chat-help-title">' .
             esc_html__( 'How to obtain a chat ID?', 'tgnotify' ) . '</h2><button type="button" class="button-link" data-tgnotify-close aria-label="' .
             esc_attr__( 'Close', 'tgnotify' ) . '"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button></div><div class="tgnotify-modal__body"><p>' .
-            esc_html__( 'A personal chat ID usually looks like 200012345. Group or channel IDs are negative and often start with -100, for example -100123456789. A public channel may also be specified as @channelusername.', 'tgnotify' ) .
-            '</p><p>' . esc_html__( 'Telegram bot must have access to the chat. Start a private chat with the bot first.', 'tgnotify' ) .
-            '</p></div><div class="tgnotify-modal__footer"><button type="button" class="button" data-tgnotify-close>' . esc_html__( 'Close', 'tgnotify' ) . '</button></div></dialog>';
+            esc_html__( 'For a public channel, use its @username directly. Add the bot as an administrator with permission to post messages.', 'tgnotify' ) .
+            '</p><h3>' . esc_html__( 'Obtain a numeric chat ID using your own bot', 'tgnotify' ) . '</h3><ol><li>' .
+            esc_html__( 'Private chat: open your bot in Telegram and send /start.', 'tgnotify' ) . '</li><li>' .
+            esc_html__( 'Group: add the bot and send a command addressed to it, for example /start@YourBotUsername.', 'tgnotify' ) . '</li><li>' .
+            esc_html__( 'Private channel: add the bot as an administrator with posting permission, then publish a new post.', 'tgnotify' ) . '</li></ol><p>' .
+            esc_html__( 'For a dedicated bot not used by another update receiver, call getUpdates using a trusted local API client. Use your actual token in place of BOT_TOKEN, without sending it to third-party services.', 'tgnotify' ) .
+            '</p><pre><code>https://api.telegram.org/botBOT_TOKEN/getUpdates</code></pre><p>' .
+            esc_html__( 'Find the matching update in the response: message.chat.id for a private chat or group, channel_post.chat.id for a channel. Copy the full numeric ID, including any minus sign.', 'tgnotify' ) .
+            '</p><p>' . esc_html__( 'Do not use getUpdates with an active webhook or another update receiver. Use that receiver\'s existing update data instead; do not remove its webhook or change its offset. Never share your bot token or API response.', 'tgnotify' ) .
+            '</p><p><a href="https://core.telegram.org/bots/api#getupdates" target="_blank" rel="noopener noreferrer">' .
+            esc_html__( 'Official Telegram Bot API documentation', 'tgnotify' ) . '</a></p></div><div class="tgnotify-modal__footer"><button type="button" class="button" data-tgnotify-close>' . esc_html__( 'Close', 'tgnotify' ) . '</button></div></dialog>';
         if ( defined( 'TGNOTIFY_CHAT_IDS' ) && TGNOTIFY_CHAT_IDS ) {
             echo '<p class="description"><strong>' . esc_html__( 'Note:', 'tgnotify' ) . '</strong> ' .
                 esc_html__( 'The TGNOTIFY_CHAT_IDS constant overrides delivery recipients. The saved rows remain available as labels and fallback configuration.', 'tgnotify' ) . '</p>';
@@ -144,16 +151,17 @@ trait C0DX_TGNotify_Admin_Fields {
             'active' === $state ? 'success' : 'error', 'active' === $state ? 'dashicons-yes-alt' : 'dashicons-dismiss', esc_html( $text ) );
     }
 
-    private function render_notification_state( string $source, bool $available ): void {
+    private function render_notification_state( string $source, bool $available, bool $summary = false ): void {
         $saved = $this->get_event_sources();
         $enabled = 'wc' === $source ? ( $saved['wc_new'] || $saved['wc_status'] ) : $saved['cf7'];
         $state = ! $available ? 'error' : ( $enabled ? 'success' : 'neutral' );
         $icon = ! $available ? 'dashicons-dismiss' : ( $enabled ? 'dashicons-yes-alt' : 'dashicons-minus' );
         $label = ! $available ? __( 'Sending unavailable', 'tgnotify' ) : ( $enabled ? __( 'Notifications enabled', 'tgnotify' ) : __( 'Notifications disabled', 'tgnotify' ) );
-        printf( '<p class="tgnotify-state tgnotify-source-state tgnotify-state--%1$s" role="status" data-available="%2$s" data-enabled-label="%3$s" data-disabled-label="%4$s" data-pending-label="%5$s"><span class="dashicons %6$s" aria-hidden="true"></span><span class="tgnotify-state-text">%7$s</span></p>',
+        printf( '<%8$s class="tgnotify-state tgnotify-source-state tgnotify-state--%1$s" role="status" data-available="%2$s" data-enabled-label="%3$s" data-disabled-label="%4$s" data-pending-label="%5$s"%9$s><span class="dashicons %6$s" aria-hidden="true"></span><span class="tgnotify-state-text">%7$s</span></%8$s>',
             $state, $available ? '1' : '0', esc_attr__( 'Notifications enabled', 'tgnotify' ), esc_attr__( 'Notifications disabled', 'tgnotify' ),
-            esc_attr__( 'Not saved', 'tgnotify' ), $icon, esc_html( $label ) );
-        if ( ! $available ) {
+            esc_attr__( 'Not saved', 'tgnotify' ), $icon, esc_html( $label ), $summary ? 'span' : 'p',
+            $summary ? ' data-tgnotify-source-summary="' . esc_attr( $source ) . '"' : '' );
+        if ( ! $available && ! $summary ) {
             echo '<p class="description">' . esc_html__( 'Activate the required plugin to use notifications. Saved settings are retained.', 'tgnotify' ) . '</p>';
         }
     }
@@ -244,7 +252,7 @@ trait C0DX_TGNotify_Admin_Fields {
     public function render_templates_section_intro() {
         echo '<p>' . esc_html__( 'Use placeholders that will be replaced with actual values.', 'tgnotify' ) . '</p>';
         echo '<p>' . esc_html__( 'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.', 'tgnotify' ) . '</p>';
-        echo '<p>' . esc_html__( 'Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting.', 'tgnotify' ) . '</p>';
+        echo '<p>' . esc_html__( 'Telegram allows 4096 characters after formatting. If the limit is exceeded, the notification is not sent. Messages are not truncated or split.', 'tgnotify' ) . '</p>';
         echo '<p><strong>' . esc_html__( 'Available placeholders', 'tgnotify' ) . '</strong></p>';
         echo '<ul>';
         echo '<li><code>{order_id}</code>, <code>{from_status}</code>, <code>{to_status}</code>, <code>{customer_name}</code>, <code>{phone}</code>, <code>{email}</code>, <code>{total}</code>, <code>{items}</code>, <code>{order_link}</code></li>';
@@ -256,7 +264,7 @@ trait C0DX_TGNotify_Admin_Fields {
         $value = get_option( $this->option_prefix . 'order_template', '' );
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         printf(
-            '<textarea id="tgnotify-order-template" name="%1$s" rows="12" class="large-text code" placeholder="%3$s">%2$s</textarea>',
+            '<textarea id="tgnotify-order-template" name="%1$s" rows="12" class="large-text code" placeholder="%3$s" data-tgnotify-template>%2$s</textarea>',
             esc_attr( $this->option_prefix . 'order_template' ),
             esc_textarea( $value ), esc_attr( $this->get_default_order_template( $parse_mode ) )
         );
@@ -269,7 +277,7 @@ trait C0DX_TGNotify_Admin_Fields {
         $value = get_option( $this->option_prefix . 'cf7_template', '' );
         $parse_mode = get_option( $this->option_prefix . 'parse_mode', 'HTML' );
         printf(
-            '<textarea id="tgnotify-cf7-template" name="%1$s" rows="8" class="large-text code" placeholder="%3$s">%2$s</textarea>',
+            '<textarea id="tgnotify-cf7-template" name="%1$s" rows="8" class="large-text code" placeholder="%3$s" data-tgnotify-template>%2$s</textarea>',
             esc_attr( $this->option_prefix . 'cf7_template' ),
             esc_textarea( $value ), esc_attr( $this->get_default_cf7_template( $parse_mode ) )
         );

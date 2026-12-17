@@ -45,20 +45,21 @@
     </section>
     <section>
         <h2>Notification recipients</h2>
-        <p>Add one row per recipient. Enter the Chat ID and a descriptive label, then select WooCommerce, CF7 or both. Labels stay in WordPress. Examples (replace them with your own identifiers):</p>
+        <p>Add one row per recipient. Enter the Chat ID and an optional alias, then select WooCommerce, CF7 or both. Aliases stay in WordPress. Examples (replace them with your own identifiers):</p>
         <ul>
             <li>Personal chat: <code>123456789</code>.</li>
             <li>Group or channel: <code>-1001234567890</code>.</li>
             <li>Public channel: <code>@channelusername</code>.</li>
         </ul>
         <p>Group and channel numeric IDs are negative and often begin with <code>-100</code>. Use <strong>Add recipient</strong> and <strong>Remove</strong> to manage rows. Removal requires confirmation. Previously saved legacy IDs are shown in the recipient list and saved as individual recipients.</p>
+        <p>The help link above the recipient list explains how to retrieve a numeric ID through your own bot and the Telegram Bot API, without using third-party bots.</p>
         <h3>Finding a chat ID</h3>
         <p>A third-party ID bot such as <a href="https://t.me/getmyid_bot" target="_blank" rel="noopener noreferrer">@getmyid_bot</a> or <a href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer">@userinfobot</a> may report your user ID. For a group or channel, a JSON inspection bot such as <a href="https://t.me/ShowJsonBot" target="_blank" rel="noopener noreferrer">@ShowJsonBot</a> may show the <code>chat.id</code> field for a suitable test message. Never share confidential messages or tokens with third-party bots; their availability is not guaranteed. Ensure your own bot has permission to send to the recipient.</p>
         <h3>Bulk Chat ID input</h3>
-        <p>Separate IDs with newlines, commas or semicolons. The optional format is <code>ID | Name</code>.</p>
+        <p>Separate IDs with newlines, commas or semicolons. The optional format is <code>ID | Alias</code>.</p>
         <pre><code>123456789 | Alex
 -1001234567890 | Work group</code></pre>
-        <p><strong>Convert to rows</strong> creates separate rows without adding existing IDs again.</p>
+        <p><strong>Add to list</strong> creates separate rows without adding existing IDs again. Save settings to apply the changes.</p>
         <h3>Chat IDs in wp-config.php</h3>
         <pre><code>define( 'TGNOTIFY_CHAT_IDS', '-1001234567890,@channelusername' );</code></pre>
         <p>The constant overrides delivery recipients; saved rows remain available as labels and fallback configuration.</p>
@@ -87,7 +88,7 @@ Items:
     </section>
     <section>
         <h2>MarkdownV2 templates</h2>
-        <p>Leave a template empty to use the standard template for the selected format and site language. The administration interface and this guide follow the current user locale. English is the fallback where translations are unavailable. Existing custom templates are not converted or translated when the format or language changes.</p>
+        <p>The standard template for the selected format and site language is editable immediately. Editing and saving it creates a custom template; restoring it returns to the standard template. If the JavaScript editor is unavailable, an empty field uses the standard template. The administration interface and this guide follow the current user locale. English is the fallback where translations are unavailable. Existing custom templates are not converted or translated when the format or language changes.</p>
         <p>Dynamic values are escaped automatically. Escape reserved symbols in static text with a backslash; escape the backslash itself with another backslash.</p>
         <pre><code>_ * [ ] ( ) ~ &#96; &gt; # + - = | { } . !</code></pre>
         <pre><code>*Order \#{order_id}*
@@ -133,7 +134,7 @@ Items:
             <li>Do not publish the bot token.</li>
             <li>TGNotify is a notification tool, not an order or submission archive. Maintain independent access to orders and form submissions. CF7 does not provide a submission archive by default.</li>
             <li>Delivery depends on the network, Telegram, configuration and, in background mode, WP-Cron.</li>
-            <li>Telegram allows 4096 characters after formatting. Oversized messages are refused with diagnostics; confirmed length refusals are not retried. Complex markup is checked by Telegram. No automatic truncation or splitting.</li>
+            <li>Telegram allows 4096 characters after formatting. When excess length is established, the notification is not sent and the reason is shown in diagnostics; confirmed length refusals are not retried. Complex markup is checked by Telegram. No automatic truncation or splitting.</li>
             <li>When enabled, distinct persisted status transitions are treated as separate events, including repeated pairs. Exactly-once delivery cannot be guaranteed during network failures.</li>
         </ul>
     </section>

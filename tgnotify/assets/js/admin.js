@@ -32,7 +32,8 @@
                 var pending = $inputs.toArray().some( function( input ) { return input.checked !== input.defaultChecked; } );
                 var text = $state.attr( enabled ? 'data-enabled-label' : 'data-disabled-label' );
                 if ( pending ) { text += ' — ' + $state.attr( 'data-pending-label' ); }
-                updateState( $state, pending ? 'warning' : ( enabled ? 'success' : 'neutral' ),
+                var $summary = $settings.find( '[data-tgnotify-source-summary="' + $group.attr( 'data-tgnotify-source' ) + '"]' );
+                updateState( $state.add( $summary ), pending ? 'warning' : ( enabled ? 'success' : 'neutral' ),
                     pending ? 'dashicons-warning' : ( enabled ? 'dashicons-yes-alt' : 'dashicons-minus' ), text );
             } );
         }
@@ -104,19 +105,39 @@
             submitting = true;
         } );
         $( window ).on( 'pageshow', function() { submitting = false; updateDirty(); } );
+        // Keep the persisted empty-default contract separate from the editable view.
+        // Without JS, the original named textarea remains the ordinary Settings API control.
+        var templates = {};
+        var updatingTemplate = false;
+        function currentFormat() { return $( '#tgnotify-parse-mode' ).val(); }
+        function defaultText( id ) {
+            var defaults = ( config.templateDefaults || {} )[ currentFormat() ] || {};
+            return typeof defaults[id] === 'string' ? defaults[id].replace( /\r\n?/g, '\n' ) : null;
+        }
+        function displayTemplate( state, value ) {
+            updatingTemplate = true;
+            try {
+                if ( editors[state.field.id] ) {
+                    if ( editors[state.field.id].getValue() !== value ) { editors[state.field.id].setValue( value ); }
+                    editors[state.field.id].save();
+                } else { state.field.value = value; }
+            } finally { updatingTemplate = false; }
+        }
+        function syncTemplate( state ) {
+            var value = state.field.value;
+            state.isDefault = value === '' || ( state.allowDefaultMatch && value === state.defaultText );
+            state.hidden.value = state.isDefault ? '' : value;
+        }
         function updateEditorLabels() {
-            var format = $( '#tgnotify-parse-mode' ).val();
-            $( '.tgnotify-format-label' ).text( format );
-            var defaults = ( config.templateDefaults || {} )[ format ] || {};
-            Object.keys( defaults ).forEach( function( id ) {
-                var field = document.getElementById( id );
-                if ( ! field ) { return; }
-                field.placeholder = defaults[id];
+            $( '.tgnotify-format-label' ).text( currentFormat() );
+            Object.keys( templates ).forEach( function( id ) {
+                var state = templates[id];
+                var $kind = $( '[data-tgnotify-template-kind="' + id + '"]' );
+                $kind.text( $kind.attr( state.isDefault ? 'data-default-label' : 'data-custom-label' ) ).prop( 'hidden', false );
                 var editor = editors[id];
                 if ( editor ) {
-                    var mode = format === 'MarkdownV2' ? 'markdown' : 'htmlmixed';
+                    var mode = currentFormat() === 'MarkdownV2' ? 'markdown' : 'htmlmixed';
                     if ( editor.getOption( 'mode' ) !== mode ) { editor.setOption( 'mode', mode ); }
-                    if ( editor.getOption( 'placeholder' ) !== defaults[id] ) { editor.setOption( 'placeholder', defaults[id] ); }
                 }
             } );
             $( '[data-tgnotify-count]' ).each( function() {
@@ -124,45 +145,101 @@
                 this.textContent = field ? Array.from( field.value ).length : 0;
             } );
         }
+        function finishTemplateEdit( state ) {
+            if ( state.field.value === '' ) {
+                state.allowDefaultMatch = true;
+                state.isDefault = true;
+                state.hidden.value = '';
+                displayTemplate( state, state.defaultText );
+                updateEditorLabels();
+                updateDirty();
+            }
+        }
+        $( '[data-tgnotify-template]' ).each( function() {
+            var field = this;
+            var text = defaultText( field.id );
+            if ( text === null || ! field.name ) { return; }
+            var hidden = document.createElement( 'input' );
+            hidden.type = 'hidden';
+            hidden.name = field.name;
+            hidden.value = field.value;
+            field.before( hidden );
+            field.removeAttribute( 'name' );
+            field.removeAttribute( 'placeholder' );
+            var isDefault = field.value === '';
+            var state = templates[field.id] = { field: field, hidden: hidden, defaultText: text,
+                isDefault: isDefault, allowDefaultMatch: isDefault };
+            if ( isDefault ) { displayTemplate( state, text ); }
+            $( field ).on( 'input change', function() { syncTemplate( state ); } ).on( 'blur', function() {
+                finishTemplateEdit( state );
+            } );
+        } );
+        // Initial successful controls now contain the original stored values, not the previews.
+        initial = new URLSearchParams( new FormData( settings ) ).toString();
         if ( config.codeEditor && window.wp && wp.codeEditor && typeof wp.codeEditor.initialize === 'function' ) {
-            [ 'tgnotify-order-template', 'tgnotify-cf7-template' ].forEach( function( id ) {
-                var field = document.getElementById( id );
-                if ( ! field ) { return; }
+            Object.keys( templates ).forEach( function( id ) {
+                var state = templates[id];
                 var options = $.extend( true, {}, config.codeEditor );
-                options.codemirror.mode = $( '#tgnotify-parse-mode' ).val() === 'MarkdownV2' ? 'markdown' : 'htmlmixed';
-                options.codemirror.placeholder = field.placeholder;
-                var instance = wp.codeEditor.initialize( $( field ), options );
+                options.codemirror.mode = currentFormat() === 'MarkdownV2' ? 'markdown' : 'htmlmixed';
+                var instance = wp.codeEditor.initialize( $( state.field ), options );
                 if ( ! instance || ! instance.codemirror ) { return; }
                 var editor = editors[id] = instance.codemirror;
                 editor.on( 'change', function() {
-                    editor.save(); // FormData, the counter and Settings API all read the textarea.
-                    updateDirty();
+                    editor.save();
+                    if ( updatingTemplate ) { return; }
+                    syncTemplate( state );
                     updateEditorLabels();
+                    updateDirty();
                 } );
+                editor.on( 'blur', function() { finishTemplateEdit( state ); } );
             } );
         }
+        $( '#tgnotify-parse-mode' ).on( 'change', function() {
+            Object.keys( templates ).forEach( function( id ) {
+                var state = templates[id];
+                var next = defaultText( id );
+                if ( next === null ) { return; }
+                state.defaultText = next;
+                if ( state.isDefault ) { displayTemplate( state, next ); }
+                // Do not reinterpret a saved/custom template, even if it equals the new default.
+            } );
+        } );
         $settings.on( 'input change', function() { updateDirty(); updateEditorLabels(); } );
         $settings.on( 'click', '[data-tgnotify-reset]', function() {
             if ( ! window.confirm( config.restore ) ) { return; }
             var id = this.dataset.tgnotifyReset;
-            if ( editors[id] ) {
-                editors[id].setValue( '' );
-                editors[id].save();
-                editors[id].focus();
-                updateDirty();
-                updateEditorLabels();
-            } else {
+            var state = templates[id];
+            if ( ! state ) {
                 $( document.getElementById( id ) ).val( '' ).trigger( 'input' ).focus();
+                return;
             }
+            state.isDefault = state.allowDefaultMatch = true;
+            state.hidden.value = '';
+            displayTemplate( state, state.defaultText );
+            if ( editors[id] ) { editors[id].focus(); }
+            else { state.field.focus(); }
+            updateDirty();
+            updateEditorLabels();
         } );
         $settings.on( 'click', '.tgnotify-copy-tag', function() {
-            var feedback = $( this ).closest( 'aside' ).find( '.tgnotify-copy-feedback' );
+            var $button = $( this );
+            var $aside = $button.closest( 'aside' );
+            var feedback = $aside.find( '.tgnotify-copy-feedback' );
+            var previous = $aside.data( 'tgnotify-copy-request' ) || 0;
+            var request = previous + 1;
+            $aside.data( 'tgnotify-copy-request', request );
+            $aside.find( '.tgnotify-copy-tag' ).removeClass( 'tgnotify-copy-confirmed' );
+            function report( success ) {
+                if ( $aside.data( 'tgnotify-copy-request' ) !== request ) { return; }
+                feedback.text( success ? config.tagCopied : config.tagCopyFailed );
+                if ( success ) { $button.addClass( 'tgnotify-copy-confirmed' ); }
+            }
             if ( navigator.clipboard && typeof navigator.clipboard.writeText === 'function' ) {
                 navigator.clipboard.writeText( this.dataset.tag ).then(
-                    function() { feedback.text( config.tagCopied ); },
-                    function() { feedback.text( config.tagCopyFailed ); }
+                    function() { report( true ); },
+                    function() { report( false ); }
                 );
-            } else { feedback.text( config.tagCopyFailed ); }
+            } else { report( false ); }
         } );
         updateEditorLabels();
 
@@ -304,7 +381,7 @@
                 $( '<span>' ).addClass( 'tgnotify-field-caption' ).text( chatIdPlaceholder ), $id );
             var $labelField = $( '<label>' ).addClass( 'tgnotify-recipient-label' ).append(
                 $( '<span>' ).addClass( 'tgnotify-field-caption' ).text( config.description ), $label );
-            $row.append( $labelField, $idField );
+            $row.append( $idField, $labelField );
             [ [ 'wc', 'WooCommerce' ], [ 'cf7', 'CF7' ] ].forEach( function( source ) {
                 var $checkbox = $( '<input>' ).attr( {
                     type: 'checkbox', name: prefix + '[' + source[0] + ']', value: '1'

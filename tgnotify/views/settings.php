@@ -87,11 +87,11 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             </div><div><h3><?php esc_html_e( 'Delivery mode', 'tgnotify' ); ?></h3><?php $this->render_send_async_field(); ?></div></div>
         </section>
         <section class="card tgnotify-card">
-            <div class="tgnotify-spread"><h2>WooCommerce</h2><?php $this->render_integration_state( $wc_state ); ?></div>
+            <div class="tgnotify-spread"><h2>WooCommerce</h2><?php $this->render_notification_state( 'wc', $wc_active, true ); ?></div>
             <div class="tgnotify-editor-grid"><div>
-    <div class="tgnotify-spread"><label for="tgnotify-order-template"><strong><?php esc_html_e( 'Message template', 'tgnotify' ); ?></strong></label><span class="description tgnotify-format-label"><?php echo esc_html( $parse_mode ); ?></span></div>
+    <div class="tgnotify-spread"><label for="tgnotify-order-template"><strong><?php esc_html_e( 'Message template', 'tgnotify' ); ?></strong></label><div class="tgnotify-actions"><span class="description" data-tgnotify-template-kind="tgnotify-order-template" data-default-label="<?php esc_attr_e( 'Default template', 'tgnotify' ); ?>" data-custom-label="<?php esc_attr_e( 'Custom template', 'tgnotify' ); ?>" hidden></span><span class="description tgnotify-format-label"><?php echo esc_html( $parse_mode ); ?></span></div></div>
     <?php $this->render_order_template_field(); ?>
-    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Source characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-order-template">0</span></span><span class="description" title="<?php esc_attr_e( 'Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting.', 'tgnotify' ); ?>"><?php esc_html_e( 'Message limit: 4096', 'tgnotify' ); ?></span></div>
+    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Template characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-order-template">0</span></span><span class="description" title="<?php esc_attr_e( 'Telegram allows 4096 characters after formatting. If the limit is exceeded, the notification is not sent. Messages are not truncated or split.', 'tgnotify' ); ?>"><?php esc_html_e( 'Telegram limit: 4096 characters', 'tgnotify' ); ?></span></div>
     <p class="description"><?php esc_html_e( 'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.', 'tgnotify' ); ?></p>
     <button type="button" class="button" data-tgnotify-reset="tgnotify-order-template"><?php esc_html_e( 'Restore default template', 'tgnotify' ); ?></button>
 </div><aside><h3><?php esc_html_e( 'Available placeholders', 'tgnotify' ); ?></h3><div class="tgnotify-tags"><button type="button" class="button button-small tgnotify-copy-tag" data-tag="{order_id}" title="<?php esc_attr_e( 'Order ID', 'tgnotify' ); ?>" aria-label="<?php esc_attr_e( 'Order ID', 'tgnotify' ); ?>: {order_id}"><code>{order_id}</code></button>
@@ -110,14 +110,14 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
 <div class="tgnotify-actions"><button type="submit" class="button" form="tgnotify-test-order"><?php esc_html_e( 'Send a test order', 'tgnotify' ); ?></button><span class="description"><?php esc_html_e( 'Send sample order data using the current template.', 'tgnotify' ); ?></span></div>
         </section>
         <section class="card tgnotify-card">
-            <div class="tgnotify-spread"><h2>Contact Form 7</h2><?php $this->render_integration_state( $cf7_state ); ?></div>
+            <div class="tgnotify-spread"><h2>Contact Form 7</h2><?php $this->render_notification_state( 'cf7', $cf7_active, true ); ?></div>
             <h3><?php esc_html_e( 'Select CF7 forms for notifications', 'tgnotify' ); ?></h3>
             <?php $this->render_cf7_forms_field(); ?>
             <hr />
             <div class="tgnotify-editor-grid"><div>
-    <div class="tgnotify-spread"><label for="tgnotify-cf7-template"><strong><?php esc_html_e( 'Message template', 'tgnotify' ); ?></strong></label><span class="description tgnotify-format-label"><?php echo esc_html( $parse_mode ); ?></span></div>
+    <div class="tgnotify-spread"><label for="tgnotify-cf7-template"><strong><?php esc_html_e( 'Message template', 'tgnotify' ); ?></strong></label><div class="tgnotify-actions"><span class="description" data-tgnotify-template-kind="tgnotify-cf7-template" data-default-label="<?php esc_attr_e( 'Default template', 'tgnotify' ); ?>" data-custom-label="<?php esc_attr_e( 'Custom template', 'tgnotify' ); ?>" hidden></span><span class="description tgnotify-format-label"><?php echo esc_html( $parse_mode ); ?></span></div></div>
     <?php $this->render_cf7_template_field(); ?>
-    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Source characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-cf7-template">0</span></span><span class="description" title="<?php esc_attr_e( 'Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting.', 'tgnotify' ); ?>"><?php esc_html_e( 'Message limit: 4096', 'tgnotify' ); ?></span></div>
+    <div class="tgnotify-spread"><span class="description"><?php esc_html_e( 'Template characters:', 'tgnotify' ); ?> <span data-tgnotify-count="tgnotify-cf7-template">0</span></span><span class="description" title="<?php esc_attr_e( 'Telegram allows 4096 characters after formatting. If the limit is exceeded, the notification is not sent. Messages are not truncated or split.', 'tgnotify' ); ?>"><?php esc_html_e( 'Telegram limit: 4096 characters', 'tgnotify' ); ?></span></div>
     <p class="description"><?php esc_html_e( 'Leave a template empty to use the default for the selected format. Existing custom templates are not converted when the format changes.', 'tgnotify' ); ?></p>
     <button type="button" class="button" data-tgnotify-reset="tgnotify-cf7-template"><?php esc_html_e( 'Restore default template', 'tgnotify' ); ?></button>
 </div><aside><h3><?php esc_html_e( 'Available placeholders', 'tgnotify' ); ?></h3><div class="tgnotify-tags"><button type="button" class="button button-small tgnotify-copy-tag" data-tag="{form_title}" title="<?php esc_attr_e( 'Form title', 'tgnotify' ); ?>" aria-label="<?php esc_attr_e( 'Form title', 'tgnotify' ); ?>: {form_title}"><code>{form_title}</code></button>
@@ -185,67 +185,42 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
     <?php endif; ?>
     <dialog id="tgnotify-diagnostics-modal" class="tgnotify-modal" aria-labelledby="tgnotify-diagnostics-modal-title">
     <div class="tgnotify-modal__header"><h2 id="tgnotify-diagnostics-modal-title"><?php esc_html_e( 'Delivery diagnostics', 'tgnotify' ); ?></h2><button type="button" class="button-link tgnotify-modal__close" data-tgnotify-close aria-label="<?php esc_attr_e( 'Close', 'tgnotify' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button></div>
-    <div class="tgnotify-modal__body">        <?php
+    <div class="tgnotify-modal__body tgnotify-diagnostics">
+        <?php
         $queue_count = (int) ( $queue_overview['count'] ?? 0 );
         $earliest_attempt = $queue_overview['earliest_attempt'] ?? null;
         $scheduled_time = $queue_overview['scheduled'] ?? null;
-
-        if ( isset( $queue_overview['error'] ) ) {
-            echo '<p>' . esc_html( $queue_overview['error'] ) . '</p>';
-        } elseif ( $queue_count > 0 ) {
-            printf(
-                '<p><strong>%s</strong> %s</p>',
-                esc_html__( 'Message queue:', 'tgnotify' ),
-                esc_html( sprintf( __( 'Notifications awaiting delivery: %d.', 'tgnotify' ), $queue_count ) )
-            );
-        } else {
-            echo '<p>' . esc_html__( 'The message queue is empty.', 'tgnotify' ) . '</p>';
-        }
-
-        if ( ! isset( $queue_overview['error'] ) ) {
-            printf( '<p>%s</p>', esc_html( sprintf(
-                __( 'Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d.', 'tgnotify' ),
-                (int) $queue_overview['due'], (int) $queue_overview['delayed'], (int) $queue_overview['processing'],
-                (int) $queue_overview['cancelling'], (int) $queue_overview['expired']
-            ) ) );
-            if ( ! empty( $queue_overview['blocked_token'] ) ) {
-                echo '<p><strong>' . esc_html( sprintf( __( '%d notifications paused because the bot token changed.', 'tgnotify' ), $queue_overview['blocked_token'] ) ) . '</strong></p>';
-            }
-            if ( ! empty( $queue_overview['capacity_warning'] ) ) {
-                echo '<p><strong>' . esc_html__( 'Delivery queue is nearing capacity.', 'tgnotify' ) . '</strong></p>';
-            }
-            if ( ! empty( $queue_overview['repeated_failure_warning'] ) ) {
-                echo '<p><strong>' . esc_html__( 'Repeated delivery failures have been observed over at least ten minutes.', 'tgnotify' ) . '</strong></p>';
-            }
-            foreach ( [ 'oldest' => __( 'Oldest queued notification: %s', 'tgnotify' ),
-                'last_success' => __( 'Last confirmed successful notification: %s', 'tgnotify' ),
-                'last_failure' => __( 'Last unsuccessful or incomplete notification: %s', 'tgnotify' ) ] as $key => $label ) {
-                if ( ! empty( $queue_overview[$key] ) ) {
-                    echo '<p>' . esc_html( sprintf( $label, wp_date( $date_format, $queue_overview[$key] ) ) ) . '</p>';
-                }
-            }
-            if ( ! empty( $queue_overview['last_failure_reasons'] ) ) {
-                echo '<p>' . esc_html( sprintf( __( 'Last result codes: %s', 'tgnotify' ), implode( ', ', $queue_overview['last_failure_reasons'] ) ) ) . '</p>';
-                if ( in_array( 'message_too_long', $queue_overview['last_failure_reasons'], true ) ) {
-                    echo '<p>' . esc_html__( 'Telegram refused an oversized message. Shorten the template or select fewer fields.', 'tgnotify' ) . '</p>';
-                }
-            }
-        }
-        if ( $earliest_attempt ) {
-            $formatted = wp_date( $date_format, $earliest_attempt );
-            echo '<p>' . sprintf( esc_html__( 'Next delivery attempt: %s', 'tgnotify' ), esc_html( $formatted ) ) . '</p>';
-        } else {
-            echo '<p>' . esc_html__( 'No delivery attempt is scheduled.', 'tgnotify' ) . '</p>';
-        }
-
-        if ( $scheduled_time ) {
-            $formatted_schedule = wp_date( $date_format, $scheduled_time );
-            echo '<p>' . sprintf( esc_html__( 'Next cron event: %s', 'tgnotify' ), esc_html( $formatted_schedule ) ) . '</p>';
-        } else {
-            echo '<p>' . esc_html__( 'No WP-Cron event is scheduled for the queue.', 'tgnotify' ) . '</p>';
-        }
+        $queue_available = ! isset( $queue_overview['error'] );
+        $display_time = static fn( $value ) => ! empty( $value ) ? wp_date( $date_format, $value ) : __( 'No data', 'tgnotify' );
         ?>
-<?php if ( $last_error ) : ?><h3><?php esc_html_e( 'Recent delivery problem', 'tgnotify' ); ?></h3><p><?php echo esc_html( wp_date( $date_format, $last_error['at'] ) . ' — ' . $last_error['message'] ); ?></p><?php endif; ?></div>
+        <section>
+            <h3><?php esc_html_e( 'Message queue:', 'tgnotify' ); ?></h3>
+            <?php if ( ! $queue_available ) : ?>
+                <p class="tgnotify-state tgnotify-state--error"><?php echo esc_html( $queue_overview['error'] ); ?></p>
+            <?php else : ?>
+                <p><?php echo esc_html( $queue_count ? sprintf( __( 'Notifications awaiting delivery: %d.', 'tgnotify' ), $queue_count ) : __( 'The message queue is empty.', 'tgnotify' ) ); ?></p>
+                <p><?php echo esc_html( sprintf( __( 'Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d.', 'tgnotify' ),
+                    (int) $queue_overview['due'], (int) $queue_overview['delayed'], (int) $queue_overview['processing'], (int) $queue_overview['cancelling'], (int) $queue_overview['expired'] ) ); ?></p>
+            <?php endif; ?>
+            <p><?php echo esc_html( sprintf( __( 'Oldest queued notification: %s', 'tgnotify' ), $display_time( $queue_overview['oldest'] ?? null ) ) ); ?></p>
+            <?php if ( ! empty( $queue_overview['blocked_token'] ) ) : ?><p class="tgnotify-state tgnotify-state--warning"><?php echo esc_html( sprintf( __( '%d notifications paused because the bot token changed.', 'tgnotify' ), $queue_overview['blocked_token'] ) ); ?></p><?php endif; ?>
+            <?php if ( ! empty( $queue_overview['capacity_warning'] ) ) : ?><p class="tgnotify-state tgnotify-state--warning"><?php esc_html_e( 'Delivery queue is nearing capacity.', 'tgnotify' ); ?></p><?php endif; ?>
+        </section>
+        <section>
+            <h3><?php esc_html_e( 'Delivery history', 'tgnotify' ); ?></h3>
+            <p><?php echo esc_html( sprintf( __( 'Last confirmed successful notification: %s', 'tgnotify' ), $display_time( $queue_overview['last_success'] ?? null ) ) ); ?></p>
+            <p><?php echo esc_html( sprintf( __( 'Last unsuccessful or incomplete notification: %s', 'tgnotify' ), $display_time( $queue_overview['last_failure'] ?? null ) ) ); ?></p>
+            <p><?php echo esc_html( sprintf( __( 'Last result codes: %s', 'tgnotify' ), ! empty( $queue_overview['last_failure_reasons'] ) ? implode( ', ', $queue_overview['last_failure_reasons'] ) : __( 'No data', 'tgnotify' ) ) ); ?></p>
+            <?php if ( in_array( 'message_too_long', $queue_overview['last_failure_reasons'] ?? [], true ) ) : ?><p><?php esc_html_e( 'Telegram refused an oversized message. Shorten the template or select fewer fields.', 'tgnotify' ); ?></p><?php endif; ?>
+            <?php if ( ! empty( $queue_overview['repeated_failure_warning'] ) ) : ?><p class="tgnotify-state tgnotify-state--warning"><?php esc_html_e( 'Repeated delivery failures have been observed over at least ten minutes.', 'tgnotify' ); ?></p><?php endif; ?>
+            <p><strong><?php esc_html_e( 'Recent delivery problem', 'tgnotify' ); ?>:</strong> <?php echo esc_html( $last_error ? wp_date( $date_format, $last_error['at'] ) . ' — ' . $last_error['message'] : __( 'No data', 'tgnotify' ) ); ?></p>
+        </section>
+        <section>
+            <h3><?php esc_html_e( 'Scheduler', 'tgnotify' ); ?></h3>
+            <p><?php echo esc_html( ! $queue_available ? sprintf( __( 'Next delivery attempt: %s', 'tgnotify' ), __( 'No data', 'tgnotify' ) ) : ( $earliest_attempt ? sprintf( __( 'Next delivery attempt: %s', 'tgnotify' ), $display_time( $earliest_attempt ) ) : __( 'No delivery attempt is scheduled.', 'tgnotify' ) ) ); ?></p>
+            <p><?php echo esc_html( $scheduled_time ? sprintf( __( 'Next cron event: %s', 'tgnotify' ), $display_time( $scheduled_time ) ) : __( 'No WP-Cron event is scheduled for the queue.', 'tgnotify' ) ); ?></p>
+        </section>
+    </div>
     <div class="tgnotify-modal__footer"><form method="post" class="tgnotify-action-form tgnotify-clear-queue" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
         <?php wp_nonce_field( 'tgnotify_clear_queue', 'tgnotify_clear_queue_nonce' ); ?>
         <input type="hidden" name="action" value="tgnotify_clear_queue" />

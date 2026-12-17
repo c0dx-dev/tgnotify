@@ -34,9 +34,6 @@ msgstr "<b>{event_title} #{order_id}</b>\nСтатус: {status}\nКлиент: 
 msgid "A message filter failed."
 msgstr "Ошибка фильтра сообщения."
 
-msgid "A personal chat ID usually looks like 200012345. Group or channel IDs are negative and often start with -100, for example -100123456789. A public channel may also be specified as @channelusername."
-msgstr "ID личного чата обычно выглядит как 200012345. ID группы или канала отрицательный и часто начинается с -100, например -100123456789. Публичный канал также можно указать в виде @channelusername."
-
 msgid "Access denied."
 msgstr "Нет доступа"
 
@@ -46,8 +43,17 @@ msgstr "Активируйте необходимый плагин для отп
 msgid "Add recipient"
 msgstr "Добавить получателя"
 
+msgid "Add to list"
+msgstr "Добавить в список"
+
 msgid "Alex Smith"
 msgstr "Иван Иванов"
+
+msgid "Alias"
+msgstr "Псевдоним"
+
+msgid "Alias (name, channel, etc.)"
+msgstr "Псевдоним (имя, канал и т. п.)"
 
 msgid "All forms (including future forms)"
 msgstr "Все формы (включая будущие)"
@@ -124,9 +130,6 @@ msgstr "Contact Form 7 не установлен или не активен."
 msgid "Contact Form 7 notifications"
 msgstr "Уведомления Contact Form 7"
 
-msgid "Convert to rows"
-msgstr "Преобразовать в строки"
-
 msgid "Copied."
 msgstr "Скопировано."
 
@@ -151,6 +154,9 @@ msgstr "Не удалось скопировать. Скопируйте вру�
 msgid "Create a bot and obtain a token:"
 msgstr "Создать бота и получить токен:"
 
+msgid "Custom template"
+msgstr "Пользовательский шаблон"
+
 msgid "Customer email"
 msgstr "Электронная почта покупателя"
 
@@ -163,8 +169,14 @@ msgstr "Примечание покупателя"
 msgid "Customer phone"
 msgstr "Телефон покупателя"
 
+msgid "Default template"
+msgstr "Стандартный шаблон"
+
 msgid "Delivery diagnostics"
 msgstr "Диагностика доставки"
+
+msgid "Delivery history"
+msgstr "История доставки"
 
 msgid "Delivery mode"
 msgstr "Режим отправки"
@@ -184,12 +196,6 @@ msgstr "Состояние доставки"
 msgid "Delivery was refused because the database transaction boundary was not safe."
 msgstr "Доставка отклонена из-за небезопасного состояния транзакции базы данных."
 
-msgid "Description"
-msgstr "Описание"
-
-msgid "Description (name, channel, etc.)"
-msgstr "Описание (имя, канал и прочее)"
-
 msgid "Description and examples"
 msgstr "Описание и примеры"
 
@@ -202,11 +208,14 @@ msgstr "Определяет способ оформления сообщени�
 msgid "Developed by c0dx"
 msgstr "Разработано c0dx"
 
+msgid "Do not use getUpdates with an active webhook or another update receiver. Use that receiver's existing update data instead; do not remove its webhook or change its offset. Never share your bot token or API response."
+msgstr "Не используйте getUpdates при активном webhook или другом обработчике обновлений. Воспользуйтесь уже полученными им данными, не удаляя webhook и не изменяя offset. Никому не передавайте токен бота или ответ API."
+
 msgid "Enable Contact Form 7 notifications."
 msgstr "Включить отправку уведомлений из Contact Form 7."
 
-msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
-msgstr "Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя."
+msgid "Enter chat IDs separated by newlines, commas or semicolons. To assign an alias at once, use the format ID | Alias."
+msgstr "Введите ID чатов через новую строку, запятую или точку с запятой. Чтобы сразу назначить получателю псевдоним, используйте формат ID | Псевдоним."
 
 msgid "Estimated length exceeds 4096 characters. You can send the test to check the length validation."
 msgstr "Примерная длина превышает 4096 символов. Можно отправить тест для проверки ограничения длины."
@@ -225,6 +234,15 @@ msgstr "Поле по имени"
 
 msgid "Fill with characters:"
 msgstr "Заполнить символами:"
+
+msgid "Find the matching update in the response: message.chat.id for a private chat or group, channel_post.chat.id for a channel. Copy the full numeric ID, including any minus sign."
+msgstr "Найдите нужное обновление в ответе: message.chat.id для личного чата или группы, channel_post.chat.id для канала. Скопируйте числовой ID полностью, включая знак минуса, если он есть."
+
+msgid "For a dedicated bot not used by another update receiver, call getUpdates using a trusted local API client. Use your actual token in place of BOT_TOKEN, without sending it to third-party services."
+msgstr "Для собственного бота, не используемого другим обработчиком обновлений, вызовите getUpdates через доверенный локальный API-клиент. Подставьте вместо BOT_TOKEN свой токен, не передавая его сторонним сервисам."
+
+msgid "For a public channel, use its @username directly. Add the bot as an administrator with permission to post messages."
+msgstr "Для публичного канала можно сразу указать его @username. Добавьте бота в администраторы с правом публикации сообщений."
 
 msgid "Form for placeholders and test"
 msgstr "Форма для плейсхолдеров и теста"
@@ -246,6 +264,9 @@ msgstr "На GitHub доступна новая версия, но WordPress н�
 
 msgid "Go to installed plugins"
 msgstr "Перейти к списку плагинов"
+
+msgid "Group: add the bot and send a command addressed to it, for example /start@YourBotUsername."
+msgstr "Группа: добавьте бота и отправьте адресованную ему команду, например /start@YourBotUsername."
 
 msgid "HTML example"
 msgstr "Пример HTML"
@@ -291,9 +312,6 @@ msgstr "Пример MarkdownV2"
 
 msgid "Message formatting"
 msgstr "Форматирование сообщений"
-
-msgid "Message limit: 4096"
-msgstr "Лимит сообщения: 4096"
 
 msgid "Message queue:"
 msgstr "Очередь сообщений:"
@@ -391,6 +409,12 @@ msgstr "Уведомления отключены"
 msgid "Notifications enabled"
 msgstr "Уведомления включены"
 
+msgid "Obtain a numeric chat ID using your own bot"
+msgstr "Получение числового ID чата через собственного бота"
+
+msgid "Official Telegram Bot API documentation"
+msgstr "Официальная документация Telegram Bot API"
+
 msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
 msgstr "Сохранились данные старой очереди TGNotify. Дождитесь её обработки или явно очистите её на предыдущей версии перед переключением доставки."
 
@@ -445,6 +469,12 @@ msgstr "Обновления плагина"
 msgid "Previous status code"
 msgstr "Код предыдущего статуса"
 
+msgid "Private channel: add the bot as an administrator with posting permission, then publish a new post."
+msgstr "Закрытый канал: добавьте бота в администраторы с правом публикации и опубликуйте новую запись."
+
+msgid "Private chat: open your bot in Telegram and send /start."
+msgstr "Личный чат: откройте своего бота в Telegram и отправьте /start."
+
 msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
 msgstr "Готовы: %1$d; отложены: %2$d; обрабатываются: %3$d; отменяются: %4$d; просрочены: %5$d."
 
@@ -480,6 +510,9 @@ msgstr "Тестовый текст\nВторая строка"
 
 msgid "Save settings"
 msgstr "Сохранить настройки"
+
+msgid "Scheduler"
+msgstr "Планировщик"
 
 msgid "Select CF7 forms for notifications"
 msgstr "Выберите формы CF7 для уведомлений"
@@ -562,11 +595,8 @@ msgstr "Предложенное обновление TGNotify уже не но�
 msgid "TGNotify update metadata is missing or invalid. Check for updates again."
 msgstr "Метаданные обновления TGNotify отсутствуют или некорректны. Повторите проверку обновлений."
 
-msgid "Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting."
-msgstr "Telegram допускает 4096 символов после форматирования. Сообщения сверх лимита отклоняются без обрезания или разделения."
-
-msgid "Telegram bot must have access to the chat. Start a private chat with the bot first."
-msgstr "Бот должен иметь доступ к чату. Для личного чата сначала начните общение с ботом."
+msgid "Telegram allows 4096 characters after formatting. If the limit is exceeded, the notification is not sent. Messages are not truncated or split."
+msgstr "Telegram допускает до 4096 символов после форматирования. При установленном превышении уведомление не отправляется. Сообщения не обрезаются и не разбиваются на части."
 
 msgid "Telegram connection"
 msgstr "Подключение Telegram"
@@ -576,6 +606,9 @@ msgstr "Доставка в Telegram подтверждена не полнос�
 
 msgid "Telegram delivery was not fully confirmed. Delivered: %d."
 msgstr "Доставка в Telegram подтверждена не полностью. Доставлено: %d."
+
+msgid "Telegram limit: 4096 characters"
+msgstr "Ограничение Telegram: 4096 символов"
 
 msgid "Telegram message exceeds 4096 characters after formatting. No message was sent."
 msgstr "Сообщение превышает 4096 символов после форматирования. Сообщение не отправлено."
@@ -588,6 +621,9 @@ msgstr "Telegram отклонил слишком длинное сообщени
 
 msgid "Telegram refused an oversized message. Shorten the template or select fewer fields."
 msgstr "Telegram отклонил слишком длинное сообщение. Сократите шаблон или выберите меньше полей."
+
+msgid "Template characters:"
+msgstr "Символов в шаблоне:"
 
 msgid "Test form"
 msgstr "Тестовая форма"
@@ -619,11 +655,11 @@ msgstr "Неожиданная структура или версия устан
 msgid "The action uses saved settings. Continue and discard unsaved changes?"
 msgstr "Действие использует сохранённые настройки. Продолжить и отказаться от несохранённых изменений?"
 
+msgid "The alias is used only in the administration area and is not sent to Telegram."
+msgstr "Псевдоним используется только в админке и не передаётся в Telegram."
+
 msgid "The count is approximate. Telegram checks the final text and complex markup."
 msgstr "Подсчёт приблизительный. Telegram проверяет итоговый текст и сложную разметку."
-
-msgid "The description is used only in the administration area and is not sent to Telegram."
-msgstr "Произвольное имя используется только в админке и не передаётся в Telegram."
 
 msgid "The message queue is empty."
 msgstr "Очередь сообщений пуста."

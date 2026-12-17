@@ -55,6 +55,9 @@ php tests/localization.php php
 php tests/localization.php mo
 
 # Only the integration affected by the current substage is exercised.
+if [ "${TGNOTIFY_TEST_UI_SECOND_REFINEMENT:-0}" = "1" ]; then
+  php tests/ui-second-refinement.php
+fi
 if [ "${TGNOTIFY_TEST_UI_REFINEMENT:-0}" = "1" ]; then
   php tests/ui-refinement.php
 fi

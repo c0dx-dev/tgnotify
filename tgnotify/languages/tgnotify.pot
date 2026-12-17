@@ -34,9 +34,6 @@ msgstr ""
 msgid "A message filter failed."
 msgstr ""
 
-msgid "A personal chat ID usually looks like 200012345. Group or channel IDs are negative and often start with -100, for example -100123456789. A public channel may also be specified as @channelusername."
-msgstr ""
-
 msgid "Access denied."
 msgstr ""
 
@@ -46,7 +43,16 @@ msgstr ""
 msgid "Add recipient"
 msgstr ""
 
+msgid "Add to list"
+msgstr ""
+
 msgid "Alex Smith"
+msgstr ""
+
+msgid "Alias"
+msgstr ""
+
+msgid "Alias (name, channel, etc.)"
 msgstr ""
 
 msgid "All forms (including future forms)"
@@ -124,9 +130,6 @@ msgstr ""
 msgid "Contact Form 7 notifications"
 msgstr ""
 
-msgid "Convert to rows"
-msgstr ""
-
 msgid "Copied."
 msgstr ""
 
@@ -151,6 +154,9 @@ msgstr ""
 msgid "Create a bot and obtain a token:"
 msgstr ""
 
+msgid "Custom template"
+msgstr ""
+
 msgid "Customer email"
 msgstr ""
 
@@ -163,7 +169,13 @@ msgstr ""
 msgid "Customer phone"
 msgstr ""
 
+msgid "Default template"
+msgstr ""
+
 msgid "Delivery diagnostics"
+msgstr ""
+
+msgid "Delivery history"
 msgstr ""
 
 msgid "Delivery mode"
@@ -184,12 +196,6 @@ msgstr ""
 msgid "Delivery was refused because the database transaction boundary was not safe."
 msgstr ""
 
-msgid "Description"
-msgstr ""
-
-msgid "Description (name, channel, etc.)"
-msgstr ""
-
 msgid "Description and examples"
 msgstr ""
 
@@ -202,10 +208,13 @@ msgstr ""
 msgid "Developed by c0dx"
 msgstr ""
 
+msgid "Do not use getUpdates with an active webhook or another update receiver. Use that receiver's existing update data instead; do not remove its webhook or change its offset. Never share your bot token or API response."
+msgstr ""
+
 msgid "Enable Contact Form 7 notifications."
 msgstr ""
 
-msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
+msgid "Enter chat IDs separated by newlines, commas or semicolons. To assign an alias at once, use the format ID | Alias."
 msgstr ""
 
 msgid "Estimated length exceeds 4096 characters. You can send the test to check the length validation."
@@ -224,6 +233,15 @@ msgid "Field by name"
 msgstr ""
 
 msgid "Fill with characters:"
+msgstr ""
+
+msgid "Find the matching update in the response: message.chat.id for a private chat or group, channel_post.chat.id for a channel. Copy the full numeric ID, including any minus sign."
+msgstr ""
+
+msgid "For a dedicated bot not used by another update receiver, call getUpdates using a trusted local API client. Use your actual token in place of BOT_TOKEN, without sending it to third-party services."
+msgstr ""
+
+msgid "For a public channel, use its @username directly. Add the bot as an administrator with permission to post messages."
 msgstr ""
 
 msgid "Form for placeholders and test"
@@ -245,6 +263,9 @@ msgid "GitHub reports a newer release, but WordPress has not offered the update.
 msgstr ""
 
 msgid "Go to installed plugins"
+msgstr ""
+
+msgid "Group: add the bot and send a command addressed to it, for example /start@YourBotUsername."
 msgstr ""
 
 msgid "HTML example"
@@ -290,9 +311,6 @@ msgid "MarkdownV2 example"
 msgstr ""
 
 msgid "Message formatting"
-msgstr ""
-
-msgid "Message limit: 4096"
 msgstr ""
 
 msgid "Message queue:"
@@ -391,6 +409,12 @@ msgstr ""
 msgid "Notifications enabled"
 msgstr ""
 
+msgid "Obtain a numeric chat ID using your own bot"
+msgstr ""
+
+msgid "Official Telegram Bot API documentation"
+msgstr ""
+
 msgid "Old TGNotify queue data remains. Finish or explicitly clear it on the previous version before switching delivery."
 msgstr ""
 
@@ -445,6 +469,12 @@ msgstr ""
 msgid "Previous status code"
 msgstr ""
 
+msgid "Private channel: add the bot as an administrator with posting permission, then publish a new post."
+msgstr ""
+
+msgid "Private chat: open your bot in Telegram and send /start."
+msgstr ""
+
 msgid "Ready: %1$d; delayed: %2$d; processing: %3$d; cancelling: %4$d; expired: %5$d."
 msgstr ""
 
@@ -479,6 +509,9 @@ msgid "Sample text\nSecond line"
 msgstr ""
 
 msgid "Save settings"
+msgstr ""
+
+msgid "Scheduler"
 msgstr ""
 
 msgid "Select CF7 forms for notifications"
@@ -562,10 +595,7 @@ msgstr ""
 msgid "TGNotify update metadata is missing or invalid. Check for updates again."
 msgstr ""
 
-msgid "Telegram allows 4096 characters after formatting. Oversized messages are refused without truncation or splitting."
-msgstr ""
-
-msgid "Telegram bot must have access to the chat. Start a private chat with the bot first."
+msgid "Telegram allows 4096 characters after formatting. If the limit is exceeded, the notification is not sent. Messages are not truncated or split."
 msgstr ""
 
 msgid "Telegram connection"
@@ -575,6 +605,9 @@ msgid "Telegram delivery was not fully confirmed."
 msgstr ""
 
 msgid "Telegram delivery was not fully confirmed. Delivered: %d."
+msgstr ""
+
+msgid "Telegram limit: 4096 characters"
 msgstr ""
 
 msgid "Telegram message exceeds 4096 characters after formatting. No message was sent."
@@ -587,6 +620,9 @@ msgid "Telegram refused an oversized message (4096 characters after formatting).
 msgstr ""
 
 msgid "Telegram refused an oversized message. Shorten the template or select fewer fields."
+msgstr ""
+
+msgid "Template characters:"
 msgstr ""
 
 msgid "Test form"
@@ -619,10 +655,10 @@ msgstr ""
 msgid "The action uses saved settings. Continue and discard unsaved changes?"
 msgstr ""
 
-msgid "The count is approximate. Telegram checks the final text and complex markup."
+msgid "The alias is used only in the administration area and is not sent to Telegram."
 msgstr ""
 
-msgid "The description is used only in the administration area and is not sent to Telegram."
+msgid "The count is approximate. Telegram checks the final text and complex markup."
 msgstr ""
 
 msgid "The message queue is empty."
