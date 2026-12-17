@@ -117,6 +117,14 @@ try {
         str_contains( $markup, 'data-tag="{event_title}"' ) && str_contains( $markup, 'data-tag="{status}"' ) && str_contains( $markup, 'data-tag="{customer_note}"' ) &&
         str_contains( $markup, 'type="radio" name="tgnotify_send_async" value="0"' ) &&
         str_contains( $markup, 'type="radio" name="tgnotify_send_async" value="1"' ), 'native modal, editor controls and unchanged delivery option names' );
+    verify( str_contains( $markup, '<textarea id="tgnotify-test-text" name="tgnotify_test_message"' ) &&
+        str_contains( $markup, 'name="tgnotify_test_parse_mode"' ) &&
+        str_contains( $markup, 'data-tgnotify-test-length="4095"' ) &&
+        str_contains( $markup, 'data-tgnotify-test-length="4096"' ) &&
+        str_contains( $markup, 'data-tgnotify-test-length="4097"' ) &&
+        str_contains( $markup, 'data-tgnotify-test-example="unicode"' ) &&
+        str_contains( $markup, 'data-tgnotify-test-example="clear"' ) &&
+        ! str_contains( $markup, 'maxlength="4096"' ), 'separate arbitrary test format, multiline editor and explicit examples without source limit' );
     verify( str_contains( $markup, 'Источники уведомлений' ) && str_contains( $markup, 'Диагностика доставки' ) &&
         str_contains( $markup, 'Параметры отправки' ) && $config['dirty'] === 'Есть несохранённые изменения', 'new Russian layout and script strings in actual catalogs' );
     update_option( 'WPLANG', '' );

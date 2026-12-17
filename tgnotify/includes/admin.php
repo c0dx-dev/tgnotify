@@ -158,6 +158,20 @@ trait C0DX_TGNotify_Admin {
         require dirname( __DIR__ ) . '/views/settings.php';
     }
 
+    /** Preserve message source; the shared delivery path validates and formats it. */
+    private function get_test_message_input( $raw, $mode ) {
+        if ( ! is_string( $raw ) || ( null !== $mode && ! is_string( $mode ) ) ) {
+            return new WP_Error( 'tgnotify_queue_invalid_message', __( 'The notification is empty or invalid.', 'tgnotify' ) );
+        }
+        $message = wp_unslash( $raw );
+        $mode = null === $mode ? null : wp_unslash( $mode );
+        if ( '' === trim( $message ) || str_contains( $message, "\0" ) || 1 !== preg_match( '//u', $message ) ||
+            ( null !== $mode && ! in_array( $mode, [ 'HTML', 'MarkdownV2' ], true ) ) ) {
+            return new WP_Error( 'tgnotify_queue_invalid_message', __( 'The notification is empty or invalid.', 'tgnotify' ) );
+        }
+        return [ 'message' => str_replace( [ "\r\n", "\r" ], "\n", $message ), 'parse_mode' => $mode ];
+    }
+
     public function handle_test_message() {
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_die( esc_html( __( 'Access denied.', 'tgnotify' ) ) );
@@ -165,8 +179,13 @@ trait C0DX_TGNotify_Admin {
 
         check_admin_referer( 'tgnotify_test', 'tgnotify_test_nonce' );
 
-        $msg = isset( $_POST['tgnotify_test_message'] ) ? sanitize_text_field( wp_unslash( $_POST['tgnotify_test_message'] ) ) : 'Test message';
-        $res = $this->send_message_to_configured_chats( $msg );
+        $input = $this->get_test_message_input( $_POST['tgnotify_test_message'] ?? null, $_POST['tgnotify_test_parse_mode'] ?? null );
+        if ( is_wp_error( $input ) ) {
+            $this->record_delivery_error( $input );
+            $res = $input;
+        } else {
+            $res = $this->send_message_to_configured_chats( $input['message'], [], 'test', 'test', null, $input['parse_mode'] );
+        }
 
         if ( is_wp_error( $res ) ) {
             $this->set_admin_notice( $res->get_error_message(), 'error' );

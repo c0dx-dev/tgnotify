@@ -58,6 +58,9 @@ msgstr "Все переданные поля"
 msgid "An old TGNotify queue worker may still be active."
 msgstr "Возможно, ещё работает обработчик старой очереди TGNotify."
 
+msgid "Approximate length after formatting:"
+msgstr "Примерная длина после форматирования:"
+
 msgid "Assignments apply to enabled automatic notification sources."
 msgstr "Назначения применяются к включённым источникам автоматических уведомлений."
 
@@ -108,6 +111,9 @@ msgstr "Проверьте ID чата. Допустимы числовой ID, 
 
 msgid "Clear message queue"
 msgstr "Очистить очередь сообщений"
+
+msgid "Clear text"
+msgstr "Очистить текст"
 
 msgid "Close"
 msgstr "Закрыть"
@@ -202,6 +208,9 @@ msgstr "Включить отправку уведомлений из Contact Fo
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
 msgstr "Вставьте ID через новую строку, запятую или точку с запятой. При желании используйте формат ID | Имя."
 
+msgid "Estimated length exceeds 4096 characters. You can send the test to check the length validation."
+msgstr "Примерная длина превышает 4096 символов. Можно отправить тест для проверки ограничения длины."
+
 msgid "Event title"
 msgstr "Заголовок события"
 
@@ -214,11 +223,17 @@ msgstr "Существующие получатели не заменяются.
 msgid "Field by name"
 msgstr "Поле по имени"
 
+msgid "Fill with characters:"
+msgstr "Заполнить символами:"
+
 msgid "Form for placeholders and test"
 msgstr "Форма для плейсхолдеров и теста"
 
 msgid "Form title"
 msgstr "Название формы"
+
+msgid "Format for this test"
+msgstr "Формат для этого теста"
 
 msgid "General settings"
 msgstr "Основные настройки"
@@ -231,6 +246,9 @@ msgstr "На GitHub доступна новая версия, но WordPress н�
 
 msgid "Go to installed plugins"
 msgstr "Перейти к списку плагинов"
+
+msgid "HTML example"
+msgstr "Пример HTML"
 
 msgid "Hello! I would like to know the delivery time."
 msgstr "Здравствуйте! Хочу узнать про сроки доставки."
@@ -267,6 +285,9 @@ msgstr "Оставьте шаблон пустым, чтобы использо�
 
 msgid "Localized order status"
 msgstr "Название статуса заказа"
+
+msgid "MarkdownV2 example"
+msgstr "Пример MarkdownV2"
 
 msgid "Message formatting"
 msgstr "Форматирование сообщений"
@@ -333,6 +354,9 @@ msgstr "Нет токена для копирования."
 
 msgid "No unsaved changes"
 msgstr "Нет несохранённых изменений"
+
+msgid "Not estimated"
+msgstr "Не определена"
 
 msgid "Note:"
 msgstr "Внимание:"
@@ -541,9 +565,6 @@ msgstr "Тестовое сообщение"
 msgid "Test message text"
 msgstr "Текст тестового сообщения"
 
-msgid "Test message uses saved settings and recipients."
-msgstr "Тестовое сообщение использует сохранённые настройки и получателей."
-
 msgid "Test order sent."
 msgstr "Тестовый заказ отправлен."
 
@@ -565,6 +586,9 @@ msgstr "Неожиданная структура или версия устан
 msgid "The action uses saved settings. Continue and discard unsaved changes?"
 msgstr "Действие использует сохранённые настройки. Продолжить и отказаться от несохранённых изменений?"
 
+msgid "The count is approximate. Telegram checks the final text and complex markup."
+msgstr "Подсчёт приблизительный. Telegram проверяет итоговый текст и сложную разметку."
+
 msgid "The description is used only in the administration area and is not sent to Telegram."
 msgstr "Произвольное имя используется только в админке и не передаётся в Telegram."
 
@@ -580,6 +604,9 @@ msgstr "Уведомление некорректно или превышает 
 msgid "The selected CF7 form is no longer available. Reload the settings page."
 msgstr "Выбранная форма CF7 больше недоступна. Обновите страницу настроек."
 
+msgid "The test uses saved recipients and delivery mode. Its format does not change saved settings."
+msgstr "Тест использует сохранённых получателей и режим доставки. Его формат не изменяет сохранённые настройки."
+
 msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
 msgstr "Токен задан через константу TGNOTIFY_BOT_TOKEN и не выводится в интерфейсе."
 
@@ -591,6 +618,9 @@ msgstr "Токен от BotFather, например 123456:ABC-DEF..."
 
 msgid "Unavailable form"
 msgstr "Недоступная форма"
+
+msgid "Unicode example"
+msgstr "Пример Unicode"
 
 msgid "Unsaved changes"
 msgstr "Есть несохранённые изменения"

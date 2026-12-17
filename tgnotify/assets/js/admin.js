@@ -134,6 +134,67 @@
         $cf7Form.on( 'change', updateCf7Tags );
         if ( $cf7Form.length ) { updateCf7Tags(); }
 
+        // Approximate only straightforward source. The transport/API owns validation.
+        var $testText = $( '#tgnotify-test-text' );
+        var $testFormat = $( '#tgnotify-test-format' );
+        var $testControls = $( '#tgnotify-test-controls' );
+        function estimateTestLength( source, format ) {
+            var text;
+            if ( format === 'HTML' ) {
+                text = source.replace( /<br\s*\/?>/gi, '\n' ).replace( /<\/?(?:b|strong|i|em|u|code|pre)>/gi, '' );
+                if ( /[<>]/.test( text ) || /&(?!(?:amp|lt|gt|quot);)/.test( text ) ) { return null; }
+                text = text.replace( /&(amp|lt|gt|quot);/g, function( match, entity ) {
+                    return { amp: '&', lt: '<', gt: '>', quot: '"' }[entity];
+                } );
+            } else {
+                var complex = false;
+                text = source.replace( /\\[\x01-\x7e]|[\x60\[\]()>#\\]|[*_~|]/g, function( token ) {
+                    if ( token.length === 2 && token[0] === '\\' ) { return token.slice( 1 ); }
+                    if ( '*_~|'.indexOf( token ) !== -1 ) { return ''; }
+                    complex = true;
+                    return '';
+                } );
+                if ( complex ) { return null; }
+            }
+            return Array.from( text.replace( /[\p{Cc}\p{Cf}]/gu, function( ch ) {
+                return ch === '\n' ? ch : '';
+            } ).trim() ).length;
+        }
+        function updateTestCount() {
+            var source = $testText.val();
+            var estimate = estimateTestLength( source, $testFormat.val() );
+            var $estimate = $( '#tgnotify-test-estimate' );
+            $( '#tgnotify-test-source-count' ).text( Array.from( source ).length );
+            $estimate.text( estimate === null ? $estimate.attr( 'data-unknown' ) : estimate + ' / 4096' );
+            $( '#tgnotify-test-over-limit' ).prop( 'hidden', estimate === null || estimate <= 4096 );
+        }
+        if ( $testText.length && $testFormat.length ) {
+            $testText.on( 'input change', updateTestCount );
+            $testFormat.on( 'change', updateTestCount );
+            $testControls.on( 'click', '[data-tgnotify-test-example]', function() {
+                var example = this.dataset.tgnotifyTestExample;
+                var text = '';
+                if ( example === 'html' ) {
+                    $testFormat.val( 'HTML' );
+                    text = '<b>Bold</b>\n<i>Italic</i>\nA &amp; B';
+                } else if ( example === 'markdown' ) {
+                    $testFormat.val( 'MarkdownV2' );
+                    text = '*Bold*\n_Italic_\nA\\_B\\!';
+                } else if ( example === 'unicode' ) {
+                    text = 'Unicode: Кириллица · 日本語 · 😀\nSecond line';
+                } else if ( example !== 'clear' ) { return; }
+                $testText.val( text ).focus();
+                updateTestCount();
+            } ).on( 'click', '[data-tgnotify-test-length]', function() {
+                var length = Number( this.dataset.tgnotifyTestLength );
+                if ( [ 4095, 4096, 4097 ].indexOf( length ) === -1 ) { return; }
+                $testText.val( 'a'.repeat( length ) ).focus();
+                updateTestCount();
+            } );
+            $testControls.prop( 'hidden', false );
+            updateTestCount();
+        }
+
         var $token = $( '#tgnotify-bot-token' );
         var $tokenToggle = $( '#tgnotify-token-toggle' );
         var $tokenCopy = $( '#tgnotify-token-copy' );

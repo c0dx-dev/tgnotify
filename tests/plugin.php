@@ -220,6 +220,13 @@ foreach ( [
     expect( $GLOBALS['nonce_checks'] === [ $nonce ] && !$GLOBALS['requests'], 'invalid nonce stops action' );
 }
 $GLOBALS['valid_nonce'] = true;
+$raw_test = "<b>A</b>\r\nB\\!";
+$input = invoke( 'get_test_message_input', addslashes( $raw_test ), 'MarkdownV2' );
+expect( $input === [ 'message' => "<b>A</b>\nB\\!", 'parse_mode' => 'MarkdownV2' ], 'test input preserves source and normalizes line endings' );
+expect( invoke( 'get_test_message_input', 'Sample', null ) === ['message'=>'Sample','parse_mode'=>null], 'omitted local format uses saved mode' );
+foreach ( [[null,null], [[],null], [' ',null], ["A\0B",null], ["\xFF",null], ['A',[]], ['A','bad']] as [$raw,$format] ) {
+    expect( is_wp_error( invoke( 'get_test_message_input', $raw, $format ) ), 'invalid test input refused' );
+}
 // Successful admin actions and actual queue delivery are tested against WordPress/DB.
 
 if ( in_array( '--constants', $argv, true ) ) {

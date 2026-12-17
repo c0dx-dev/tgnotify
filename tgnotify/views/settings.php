@@ -120,9 +120,36 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
         <form id="tgnotify-test-message" class="tgnotify-action-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
             <?php wp_nonce_field( 'tgnotify_test', 'tgnotify_test_nonce' ); ?>
             <input type="hidden" name="action" value="tgnotify_save_test_message" />
+            <div class="tgnotify-actions">
+                <label for="tgnotify-test-format"><?php esc_html_e( 'Format for this test', 'tgnotify' ); ?></label>
+                <select id="tgnotify-test-format" name="tgnotify_test_parse_mode">
+                    <option value="HTML" <?php selected( 'MarkdownV2' !== $parse_mode ); ?>>HTML</option>
+                    <option value="MarkdownV2" <?php selected( 'MarkdownV2' === $parse_mode ); ?>>MarkdownV2</option>
+                </select>
+            </div>
             <label for="tgnotify-test-text" class="screen-reader-text"><?php esc_html_e( 'Test message text', 'tgnotify' ); ?></label>
-            <input type="text" id="tgnotify-test-text" name="tgnotify_test_message" class="large-text" placeholder="<?php esc_attr_e( 'Test message', 'tgnotify' ); ?>" />
-            <p class="description"><?php esc_html_e( 'Test message uses saved settings and recipients.', 'tgnotify' ); ?></p>
+            <textarea id="tgnotify-test-text" name="tgnotify_test_message" rows="6" class="large-text code" required placeholder="<?php esc_attr_e( 'Test message', 'tgnotify' ); ?>"></textarea>
+            <div id="tgnotify-test-controls" hidden>
+                <div class="tgnotify-spread">
+                    <span class="description"><?php esc_html_e( 'Source characters:', 'tgnotify' ); ?> <span id="tgnotify-test-source-count">0</span></span>
+                    <span class="description"><?php esc_html_e( 'Approximate length after formatting:', 'tgnotify' ); ?> <span id="tgnotify-test-estimate" data-unknown="<?php esc_attr_e( 'Not estimated', 'tgnotify' ); ?>">0 / 4096</span></span>
+                </div>
+                <p id="tgnotify-test-over-limit" class="description" role="status" hidden><?php esc_html_e( 'Estimated length exceeds 4096 characters. You can send the test to check the length validation.', 'tgnotify' ); ?></p>
+                <p class="description"><?php esc_html_e( 'The count is approximate. Telegram checks the final text and complex markup.', 'tgnotify' ); ?></p>
+                <div class="tgnotify-actions">
+                    <button type="button" class="button button-small" data-tgnotify-test-example="html"><?php esc_html_e( 'HTML example', 'tgnotify' ); ?></button>
+                    <button type="button" class="button button-small" data-tgnotify-test-example="markdown"><?php esc_html_e( 'MarkdownV2 example', 'tgnotify' ); ?></button>
+                    <button type="button" class="button button-small" data-tgnotify-test-example="unicode"><?php esc_html_e( 'Unicode example', 'tgnotify' ); ?></button>
+                </div>
+                <div class="tgnotify-actions tgnotify-test-lengths">
+                    <span class="description"><?php esc_html_e( 'Fill with characters:', 'tgnotify' ); ?></span>
+                    <?php foreach ( [ 4095, 4096, 4097 ] as $length ) : ?>
+                    <button type="button" class="button button-small" data-tgnotify-test-length="<?php echo esc_attr( (string) $length ); ?>"><?php echo esc_html( (string) $length ); ?></button>
+                    <?php endforeach; ?>
+                    <button type="button" class="button button-small" data-tgnotify-test-example="clear"><?php esc_html_e( 'Clear text', 'tgnotify' ); ?></button>
+                </div>
+            </div>
+            <p class="description"><?php esc_html_e( 'The test uses saved recipients and delivery mode. Its format does not change saved settings.', 'tgnotify' ); ?></p>
             <?php submit_button( __( 'Send test', 'tgnotify' ), 'secondary', 'submit', false ); ?>
         </form>
     </section>

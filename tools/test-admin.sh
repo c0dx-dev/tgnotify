@@ -55,6 +55,9 @@ php tests/localization.php php
 php tests/localization.php mo
 
 # Only the integration affected by the current substage is exercised.
+if [ "${TGNOTIFY_TEST_MESSAGE:-0}" = "1" ]; then
+  php tests/test-message.php
+fi
 if [ "${TGNOTIFY_TEST_EVENTS:-0}" = "1" ]; then
   php tests/event-sources.php
 fi

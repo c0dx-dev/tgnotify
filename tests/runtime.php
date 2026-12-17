@@ -268,9 +268,9 @@ verify(counts()['count']===0,'repaired worker delivers pending notification');
 
 // Authorized actual admin actions; intercept the redirect after WordPress verifies capability/nonce.
 wp_set_current_user((int)get_users(['role'=>'administrator','fields'=>'ID','number'=>1])[0]);
-function admin_action(string $method,string $action,string $field): void {
+function admin_action(string $method,string $action,string $field,array $fields=[]): void {
     global $plugin;
-    $_REQUEST=[$field=>wp_create_nonce($action)];
+    $_REQUEST=[$field=>wp_create_nonce($action)]+$fields;
     $_POST=$_REQUEST;
     $redirect=static function($url){throw new RuntimeException('fixture_redirect');};
     add_filter('wp_redirect',$redirect);
@@ -286,7 +286,7 @@ $requests=[];
 admin_action('handle_send_test_cf7','tgnotify_test_cf7','tgnotify_test_cf7_nonce');
 verify(chats()===['202','303'],'actual admin CF7 test source');
 $requests=[];
-admin_action('handle_test_message','tgnotify_test','tgnotify_test_nonce');
+admin_action('handle_test_message','tgnotify_test','tgnotify_test_nonce',['tgnotify_test_message'=>'Sample']);
 verify(chats()===['101','202','303'],'actual arbitrary test uses union');
 update_option('tgnotify_send_async',true);
 call_private('send_message_to_configured_chats','Clear me');

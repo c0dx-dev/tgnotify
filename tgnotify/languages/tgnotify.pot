@@ -58,6 +58,9 @@ msgstr ""
 msgid "An old TGNotify queue worker may still be active."
 msgstr ""
 
+msgid "Approximate length after formatting:"
+msgstr ""
+
 msgid "Assignments apply to enabled automatic notification sources."
 msgstr ""
 
@@ -107,6 +110,9 @@ msgid "Check the chat ID. Use a numeric ID, a negative group/channel ID or @chan
 msgstr ""
 
 msgid "Clear message queue"
+msgstr ""
+
+msgid "Clear text"
 msgstr ""
 
 msgid "Close"
@@ -202,6 +208,9 @@ msgstr ""
 msgid "Enter IDs separated by newlines, commas or semicolons. Optionally use ID | Name."
 msgstr ""
 
+msgid "Estimated length exceeds 4096 characters. You can send the test to check the length validation."
+msgstr ""
+
 msgid "Event title"
 msgstr ""
 
@@ -214,10 +223,16 @@ msgstr ""
 msgid "Field by name"
 msgstr ""
 
+msgid "Fill with characters:"
+msgstr ""
+
 msgid "Form for placeholders and test"
 msgstr ""
 
 msgid "Form title"
+msgstr ""
+
+msgid "Format for this test"
 msgstr ""
 
 msgid "General settings"
@@ -230,6 +245,9 @@ msgid "GitHub reports a newer release, but WordPress has not offered the update.
 msgstr ""
 
 msgid "Go to installed plugins"
+msgstr ""
+
+msgid "HTML example"
 msgstr ""
 
 msgid "Hello! I would like to know the delivery time."
@@ -266,6 +284,9 @@ msgid "Leave a template empty to use the default for the selected format. Existi
 msgstr ""
 
 msgid "Localized order status"
+msgstr ""
+
+msgid "MarkdownV2 example"
 msgstr ""
 
 msgid "Message formatting"
@@ -332,6 +353,9 @@ msgid "No token to copy."
 msgstr ""
 
 msgid "No unsaved changes"
+msgstr ""
+
+msgid "Not estimated"
 msgstr ""
 
 msgid "Note:"
@@ -541,9 +565,6 @@ msgstr ""
 msgid "Test message text"
 msgstr ""
 
-msgid "Test message uses saved settings and recipients."
-msgstr ""
-
 msgid "Test order sent."
 msgstr ""
 
@@ -565,6 +586,9 @@ msgstr ""
 msgid "The action uses saved settings. Continue and discard unsaved changes?"
 msgstr ""
 
+msgid "The count is approximate. Telegram checks the final text and complex markup."
+msgstr ""
+
 msgid "The description is used only in the administration area and is not sent to Telegram."
 msgstr ""
 
@@ -580,6 +604,9 @@ msgstr ""
 msgid "The selected CF7 form is no longer available. Reload the settings page."
 msgstr ""
 
+msgid "The test uses saved recipients and delivery mode. Its format does not change saved settings."
+msgstr ""
+
 msgid "The token is defined by TGNOTIFY_BOT_TOKEN and is not shown in the interface."
 msgstr ""
 
@@ -590,6 +617,9 @@ msgid "Token from BotFather, for example 123456:ABC-DEF..."
 msgstr ""
 
 msgid "Unavailable form"
+msgstr ""
+
+msgid "Unicode example"
 msgstr ""
 
 msgid "Unsaved changes"
