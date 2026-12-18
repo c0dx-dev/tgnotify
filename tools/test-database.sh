@@ -80,6 +80,13 @@ if [ "$#" -gt 2 ]; then
   php tests/woocommerce-install.php
   php tests/woocommerce-install.php hpos
   php tests/woocommerce-real.php hpos
+  # The lifecycle fixture loads source directly; the later admin-era tests
+  # require the installed package in WP_PLUGIN_DIR.
+  if ! bash tools/build-package.sh > "$work/package.log" 2>&1; then
+    cat "$work/package.log"
+    exit 1
+  fi
+  unzip -q build/tgnotify.zip -d "$TGNOTIFY_WP_ROOT/wp-content/plugins"
   php tests/woocommerce-templates.php
   php tests/woocommerce-events.php
   exit 0
