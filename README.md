@@ -154,6 +154,8 @@ Updates are distributed through GitHub Releases. When a compatible update is ava
 
 There is no need to uninstall TGNotify for a routine update. A website backup is recommended before updating.
 
+When upgrading from a pre-release that used the old transient-based queue (including the published 2.3.1 beta releases), complete or deliberately clear all outstanding deliveries on the previous version and wait for any active delivery requests to finish before upgrading. The new database-backed queue does not import pending legacy jobs automatically. If legacy queue data or a legacy worker lock remains, TGNotify refuses new delivery processing until the old queue is resolved.
+
 Checking for and downloading updates requires outbound HTTPS access to GitHub. The native WordPress update list also depends on access to `api.wordpress.org`. If that service is unavailable, WordPress may not offer an update even when a new release is available on GitHub. In this case, the installed version can be replaced manually using the new ZIP package.
 
 ## Limitations

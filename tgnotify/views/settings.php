@@ -24,7 +24,7 @@ $diagnostic_warning = ! empty( $queue_overview['blocked_token'] ) || ! empty( $q
             <div class="tgnotify-actions"><a href="https://github.com/c0dx-dev/tgnotify" target="_blank" rel="noopener noreferrer">GitHub</a><span aria-hidden="true">·</span><a href="https://c0dx.ru/" target="_blank" rel="noopener noreferrer">c0dx.ru</a></div>
         </div>
     </header>
-    <?php settings_errors(); ?>
+    <?php $this->render_action_notices( $settings_messages ); ?>
     <div class="tgnotify-grid tgnotify-status-grid">
         <section class="card tgnotify-card" aria-labelledby="tgnotify-delivery-title">
             <h2 id="tgnotify-delivery-title"><?php esc_html_e( 'Delivery status', 'tgnotify' ); ?></h2>

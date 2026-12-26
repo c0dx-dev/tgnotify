@@ -145,6 +145,42 @@ try {
         str_contains( $markup, 'Нет данных' ), 'diagnostic sections and explicit no-data values' );
     verify( str_contains( $markup, 'Источники уведомлений' ) && str_contains( $markup, 'Диагностика доставки' ) &&
         str_contains( $markup, 'Параметры отправки' ) && $config['dirty'] === 'Есть несохранённые изменения', 'new Russian layout and script strings in actual catalogs' );
+    // Exercise native settings-result and delivery-result notices in the real packaged view.
+    $previous_get = $_GET;
+    $previous_errors = $GLOBALS['wp_settings_errors'] ?? [];
+    try {
+        $_GET['settings-updated'] = 'true';
+        $GLOBALS['wp_settings_errors'] = [];
+        add_settings_error( 'general', 'settings_updated', 'Synthetic save result', 'updated' );
+        add_settings_error( 'tgnotify_cf7_enabled_forms', 'fixture_validation', 'Synthetic validation error', 'error' );
+        add_settings_error( 'unrelated_plugin', 'fixture_other', 'Unrelated settings message', 'warning' );
+        set_transient( 'tgnotify_delivery_notice_v1', ['message'=>'<script>synthetic</script> delivery', 'type'=>'warning'], 60 );
+        ob_start(); $plugin->settings_page(); $notice_markup = ob_get_clean();
+        $dom = new DOMDocument();
+        $dom->loadHTML( '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' . $notice_markup . '</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING );
+        $xpath = new DOMXPath( $dom );
+        $area = '//div[@class="tgnotify-action-notices"]';
+        verify( $xpath->query( $area . '/div' )->length === 3 &&
+            $xpath->query( $area . '/div[contains(@class,"inline") and contains(@class,"is-dismissible")]' )->length === 3,
+            'own action results remain in dismissible inline notices inside the floating container' );
+        verify( $xpath->query( $area . '/div[@id="setting-error-settings_updated" and contains(@class,"notice-success") and @role="status"]' )->length === 1 &&
+            $xpath->query( $area . '/div[@id="setting-error-fixture_validation" and contains(@class,"notice-error") and @role="alert"]' )->length === 1 &&
+            $xpath->query( $area . '/div[contains(@class,"notice-warning") and @role="alert"]' )->length === 1,
+            'native save, validation and delivery result retain semantic tones' );
+        verify( $xpath->query( $area . '//script' )->length === 0 && str_contains( $notice_markup, '&lt;script&gt;synthetic&lt;/script&gt;' ) &&
+            false === get_transient( 'tgnotify_delivery_notice_v1' ), 'delivery message escaped and consumed only in TGNotify settings' );
+        verify( $xpath->query( $area . '//div[@id="setting-error-fixture_other"]' )->length === 0 &&
+            $xpath->query( '//div[@id="setting-error-fixture_other" and not(contains(@class,"inline"))]' )->length === 1,
+            'unrelated settings message retains ordinary flow' );
+        $_GET = $previous_get;
+        $GLOBALS['wp_settings_errors'] = [];
+        ob_start(); $plugin->settings_page(); $empty_markup = ob_get_clean();
+        verify( ! str_contains( $empty_markup, 'tgnotify-action-notices' ), 'no empty floating notice container or repeated delivery result' );
+    } finally {
+        $_GET = $previous_get;
+        $GLOBALS['wp_settings_errors'] = $previous_errors;
+        delete_transient( 'tgnotify_delivery_notice_v1' );
+    }
     update_option( 'WPLANG', '' );
     verify( str_starts_with( $plugin->get_default_order_template( 'MarkdownV2' ), '*{event_title} \#{order_id}*' )
         && str_starts_with( $plugin->get_default_cf7_template( 'HTML' ), '<b>New CF7 submission</b>' ), 'English site defaults despite Russian profile' );

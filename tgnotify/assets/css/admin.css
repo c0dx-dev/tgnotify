@@ -1,6 +1,19 @@
 /* Local layout and semantic states; wp-admin supplies typography, controls and profile accent. */
 .tgnotify-admin { --tgnotify-gap: 16px; max-width: 1440px; }
 .tgnotify-admin .tgnotify-header { margin-bottom: var(--tgnotify-gap); }
+/* Action results float above the page, without adding height to the header.
+   Leave native notices in flow when JS is unavailable (no dismiss button). */
+.js .tgnotify-admin .tgnotify-action-notices {
+    position: fixed; top: 44px; inset-inline-end: 20px; z-index: 100;
+    width: min(36rem, calc(100% - 40px)); max-height: 45vh; overflow-y: auto;
+    box-sizing: border-box; pointer-events: none;
+}
+.tgnotify-admin .tgnotify-action-notices:empty { display: none; }
+.tgnotify-admin .tgnotify-action-notices > .notice { margin: 0 0 8px; overflow-wrap: anywhere; pointer-events: auto; }
+.js .tgnotify-admin .tgnotify-action-notices > .notice { box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+@media (max-width: 782px) {
+    .js .tgnotify-admin .tgnotify-action-notices { top: 56px; inset-inline-end: 12px; width: min(36rem, calc(100% - 24px)); }
+}
 .tgnotify-admin .tgnotify-header h1 { margin: 0; }
 .tgnotify-admin .tgnotify-header > .description { margin: 4px 0 12px; }
 .tgnotify-spread, .tgnotify-actions, .tgnotify-token-line, .tgnotify-savebar {

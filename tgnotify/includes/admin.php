@@ -126,24 +126,59 @@ trait C0DX_TGNotify_Admin {
         return $links;
     }
 
-    public function render_stored_admin_notice() {
-        if ( ! current_user_can( 'manage_options' ) ) {
-            return;
+    /** Render only this page's action results in an out-of-flow notice area. */
+    private function render_action_notices( array $settings_messages ): void {
+        $action_messages = [];
+        foreach ( $settings_messages as $notice ) {
+            $ours = str_starts_with( $notice['setting'], $this->option_prefix ) ||
+                ( ! empty( $_GET['settings-updated'] ) && 'general' === $notice['setting'] && 'settings_updated' === $notice['code'] );
+            if ( $ours ) {
+                $action_messages[] = $notice;
+            } else {
+                $this->render_settings_notice( $notice, false );
+            }
         }
 
-        $notice = get_transient( $this->notice_transient_key );
-        if ( ! $notice || empty( $notice['message'] ) ) {
-            return;
+        // Consume a test/queue result only on the TGNotify settings page.
+        $stored = get_transient( $this->notice_transient_key );
+        if ( $stored && ! empty( $stored['message'] ) ) {
+            delete_transient( $this->notice_transient_key );
+        } else {
+            $stored = null;
         }
+        if ( ! $action_messages && ! $stored ) { return; }
 
-        delete_transient( $this->notice_transient_key );
+        echo '<div class="tgnotify-action-notices">';
+        foreach ( $action_messages as $notice ) {
+            $this->render_settings_notice( $notice, true );
+        }
+        if ( $stored ) {
+            $this->render_action_notice( esc_html( $stored['message'] ), $stored['type'] ?? 'info' );
+        }
+        echo '</div>';
+    }
 
-        $type = sanitize_html_class( $notice['type'] ?? 'info' );
-        printf(
-            '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
-            esc_attr( $type ),
-            esc_html( $notice['message'] )
-        );
+    private function render_settings_notice( array $notice, bool $floating ): void {
+        $type = 'updated' === $notice['type'] ? 'success' : $notice['type'];
+        $message = '<strong>' . wp_kses_post( $notice['message'] ) . '</strong>';
+        $id = 'setting-error-' . $notice['code'];
+        if ( $floating ) {
+            $this->render_action_notice( $message, $type, $id );
+        } else {
+            // Keep unrelated Settings API messages in the ordinary WordPress flow.
+            $class = in_array( $type, [ 'success', 'error', 'warning', 'info' ], true ) ? 'notice-' . $type : $type;
+            printf( '<div id="%1$s" class="notice %2$s settings-error is-dismissible"><p>%3$s</p></div>',
+                esc_attr( $id ), esc_attr( $class ), $message );
+        }
+    }
+
+    private function render_action_notice( string $message, string $type, string $id = '' ): void {
+        $type = in_array( $type, [ 'success', 'error', 'warning', 'info' ], true ) ? $type : 'info';
+        $classes = 'notice notice-' . $type . ' is-dismissible inline' . ( $id ? ' settings-error' : '' );
+        // WordPress deliberately leaves inline notices in place and adds its native close button.
+        printf( '<div%1$s class="%2$s" role="%3$s"><p>%4$s</p></div>',
+            $id ? ' id="' . esc_attr( $id ) . '"' : '', esc_attr( $classes ),
+            in_array( $type, [ 'error', 'warning' ], true ) ? 'alert' : 'status', $message );
     }
 
     public function settings_page() {

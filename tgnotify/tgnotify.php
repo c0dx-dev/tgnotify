@@ -78,7 +78,6 @@ class C0DX_TGNotify {
         add_action( 'admin_post_tgnotify_clear_queue', [ $this, 'handle_clear_queue' ] );
         add_action( 'admin_post_tgnotify_send_test_order', [ $this, 'handle_send_test_order' ] );
         add_action( 'admin_post_tgnotify_send_test_cf7', [ $this, 'handle_send_test_cf7' ] );
-        add_action( 'admin_notices', [ $this, 'render_stored_admin_notice' ] );
 
         add_action( 'wpcf7_mail_sent', [ $this, 'on_cf7_mail_sent' ], 10, 1 );
 

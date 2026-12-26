@@ -4,9 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## 3.0.0
 
-First stable release of c0dx: TGNotify. A clean installation is required when replacing older builds that used a different main PHP filename. Routine updates between standardized builds preserve settings and delivery data.
+First stable release of c0dx: TGNotify. A clean installation is required when replacing older builds that used a different main PHP filename. Routine updates between builds using the current database-backed queue preserve settings and delivery data. Before upgrading from a build using the old transient queue (including the published 2.3.1 beta releases), finish or deliberately clear outstanding deliveries on the previous version and wait for any active delivery requests to finish. Legacy pending jobs are not imported automatically.
 
-- Reworked the administration interface with responsive layout, delivery and update status cards, semantic status indicators, modal dialogs and a sticky save panel.
+- Replaced transient-based delivery storage with a dedicated InnoDB queue, including atomic job admission and worker claims, bounded processing, retries for eligible undelivered recipients and safe cleanup.
+- Reworked WooCommerce event identity and deduplication to distinguish new orders from subsequent valid status transitions across CPT and HPOS.
+- Improved delivery diagnostics, validation, escaping and handling of sensitive information.
+- Reworked the administration interface with responsive layout, delivery and update status cards, semantic status indicators, modal dialogs, a sticky save panel and floating action-result notices.
 - Added independent notification controls for new WooCommerce orders, subsequent order status changes and Contact Form 7, with explicit dependency availability.
 - Added explicit selection of all or individual CF7 forms and discovery of supported form fields.
 - Improved recipient management, bulk entry and chat ID help.
